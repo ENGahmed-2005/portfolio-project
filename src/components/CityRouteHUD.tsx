@@ -14,13 +14,16 @@ export type CityRouteHUDProps = {
   /** Completion fraction (0–1). */
   fraction: number;
   parking: boolean;
+  missionLabel?: string;
+  arrivalAction?: string;
+  arrivalHelper?: string;
   onCancel: () => void;
   onRetry: () => void;
   onInteract: () => void;
 };
 
 export default function CityRouteHUD({
-  lang, name, status, mode, remaining, angle, fraction, parking,
+  lang, name, status, mode, remaining, angle, fraction, parking, missionLabel, arrivalAction, arrivalHelper,
   onCancel, onRetry, onInteract,
 }: CityRouteHUDProps) {
   const ar = lang === "ar";
@@ -43,7 +46,7 @@ export default function CityRouteHUD({
         : t("Route active", "المسار نشط");
   const helper = status === "planning" ? t("Planning your next turn…", "نحدد الطريق التالي…")
     : status === "no-route" ? t("Try again from a different position or travel mode.", "حاول مجددًا من موقع أو طريقة تنقّل مختلفة.")
-      : arrived ? (parking ? t("Exit the car before visiting the station.", "انزل من السيارة أولًا لزيارة المحطة.") : t("You can now visit the station.", "يمكنك الآن زيارة المحطة."))
+      : arrived ? (parking ? t("Exit the car before visiting the station.", "انزل من السيارة أولًا لزيارة المحطة.") : (arrivalHelper??t("You can now visit the station.", "يمكنك الآن زيارة المحطة.")))
         : direction;
   return (
     <section className="city-route-hud" dir={ar ? "rtl" : "ltr"} data-route-status={status} aria-labelledby={id}>
@@ -56,7 +59,7 @@ export default function CityRouteHUD({
           ) : <span>{arrived ? "✓" : status === "no-route" ? "!" : "·"}</span>}
         </div>
         <div className="crh-copy">
-          <div className="crh-eyebrow"><span aria-live="polite" aria-atomic="true">{label}</span><span>{mode === "walk" ? t("Walking", "مشياً") : t("Driving", "قيادة")}</span></div>
+          <div className="crh-eyebrow"><span aria-live="polite" aria-atomic="true">{label}</span>{missionLabel&&<span className="crh-courier-label">{missionLabel}</span>}<span>{mode === "walk" ? t("Walking", "مشياً") : t("Driving", "قيادة")}</span></div>
           <strong id={id} title={name}>{name}</strong>
           <div className="crh-detail">
             <span>{helper}</span>
@@ -64,7 +67,7 @@ export default function CityRouteHUD({
           </div>
         </div>
         <div className="crh-actions">
-          {arrived && <button type="button" className="crh-primary" onClick={onInteract}>{parking ? t("Exit car", "انزل") : t("Visit", "زيارة")}</button>}
+          {arrived && <button type="button" className="crh-primary" onClick={onInteract}>{parking ? t("Exit car", "انزل") : (arrivalAction??t("Visit", "زيارة"))}</button>}
           {status === "no-route" && <button type="button" className="crh-primary" onClick={onRetry}>{t("Retry", "أعد المحاولة")}</button>}
           <button type="button" className="crh-cancel" onClick={onCancel} aria-label={t("Cancel route", "إلغاء المسار")} title={t("Cancel route", "إلغاء المسار")}>×</button>
         </div>

@@ -7,6 +7,8 @@ import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCitySchoolCourtyard} from "./citySchoolCourtyard";
 import {addCityCafeTerrace} from "./cityCafeTerrace";
 import {addCityResidentialCorner,isResidentialCorner} from "./cityResidentialCorner";
+import {addCityWelcomePavilion} from "./cityWelcomePavilion";
+import {welcomePavilionObstacles} from "@/lib/cityWelcomePavilionData";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalPlaza} from "./cityCoastalPlaza";
@@ -21,10 +23,11 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,hills,heightAt,coastalAvenueX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
-export type CitySnapshot={x:number;z:number;speed:number;heading?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot};
+export type CitySnapshot={x:number;z:number;speed:number;heading?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot};
 export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;dispose:()=>void};
 type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;onBreak:(id:string)=>void;onVisit:(id:CityId)=>void;collected?:string[];destroyed?:string[];boost?:boolean;quality?:boolean;onArenaCue?:(kind:"burst"|"collect"|"stage"|"wrong")=>void};
 
+let nextTravelEpoch=0;
 export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
  const gl=renderer.getContext(),debug=gl.getExtension("WEBGL_debug_renderer_info"),renderName=debug?String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)):"";const software=/swiftshader|llvmpipe|software|softpipe/i.test(renderName);const qualityPixelRatio=(high:boolean)=>Math.min(window.devicePixelRatio,software?.82:high?1.25:1);
@@ -199,6 +202,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const nightWindows:T.Mesh[]=[];
  for(const p of places){
   const side=p.x<0?1:-1,front=p.x+side*(p.w/2+.015);
+  if(p.id!=="experience"){
   box(grass,p.x,.11,p.z,p.w+2.2,.14,p.d+2.2,scene,false);
   box("#a18e75",p.x,.32,p.z,p.w+.35,.43,p.d+.35);
   box(p.color,p.x,p.h/2+.36,p.z,p.w,p.h,p.d);
@@ -225,12 +229,14 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(p.id==="rukza"){for(let i=-1;i<=1;i++)box(["#d5a565","#7b9084","#a36f63"][i+1],p.x+i*1.2,p.h+1.1,p.z,1,.85,2.6)}
   if(p.id==="process"){for(let i=-2;i<=2;i++)box("#374944",p.x+i*1.3,p.h+1.4,p.z,1.05,1.3,1.8);box("#cfb67e",p.x,p.h+.9,p.z,7,.15,2.5)}
   if(p.id==="contact"||p.id==="services"||p.id==="archive"){box("#be9b68",p.x,p.h+1.15,p.z,2.1,1.1,2.1);cyl("#dcdbc3",p.x,p.h+2.3,p.z,.08,2.1);mesh(sphereG,"#e6c47b",p.x,p.h+3.35,p.z,.3,.3,.3)}
+  }
   const bay=p.bay;box("#c9a763",bay[0],.175,bay[1],1.7,.04,1.7,scene,false);
-  benches(p.x+side*1.5,p.z+p.d/2+1.1);
+  if(p.id!=="experience")benches(p.x+side*1.5,p.z+p.d/2+1.1);
   // marker post by road
   cyl("#857a61",bay[0]-side*.6,.72,bay[1]+1.35,.08,1.25);
   box(p.color,bay[0]-side*.6,1.4,bay[1]+1.35,.65,.34,.65);
  }
+ const welcome=addCityWelcomePavilion(scene);surfaceTextures.push(...welcome.textures);canvas.dataset.welcomeTriangles=String(welcome.stats.triangles);
  const school=addCitySchoolCourtyard(scene);surfaceTextures.push(...school.textures);canvas.dataset.schoolTriangles=String(school.stats.triangles);
  const cafeTerrace=addCityCafeTerrace(scene);surfaceTextures.push(...cafeTerrace.textures);canvas.dataset.cafeTerraceTriangles=String(cafeTerrace.stats.triangles);
  const windowsMat=new T.MeshStandardMaterial({color:"#567c77",roughness:.8,emissive:"#ffc267",emissiveIntensity:0});
@@ -363,6 +369,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const leg=new T.Group();leg.position.set(side*.18,.77,0);person.add(leg);box("#273a3c",0,-.33,0,.22,.66,.25,leg);box("#252d2e",0,-.69,-.062,.24,.15,.36,leg);legs.push(leg);
  }
  const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=true,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,night=false,disposed=false,forceDraw=false,forceCameraSnap=false;
+ let travelDistance=0,travelEpoch=++nextTravelEpoch;
+ function invalidateTravel(){travelEpoch=++nextTravelEpoch}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
  const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;x:number;z:number;min:number;max:number;dir:number}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;
  function avatarMotion(name:string,dt:number){
@@ -391,9 +399,9 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  let parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
  let highQuality=Boolean(callbacks.quality),lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();const look=new T.Vector3(),lookSmooth=new T.Vector3();let lastRatioChange=0,renderMsAverage=0,drawSamples=0;const mobileTouch=matchMedia("(pointer: coarse)").matches;
- const cameraQuery=createCityCameraQuery({buildings:[...places,...secondaryBuildings].map(b=>({...b,bottom:.115})),trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
+ const cameraQuery=createCityCameraQuery({buildings:[...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
- function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,heading:walking?walkAngle:yaw,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state}});}
+ function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,heading:walking?walkAngle:yaw,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state}});}
  function setCamera(immediate=false){
   const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);
   if(inspect){const ox=walking?parked.x:x,oz=walking?parked.z:z,oy=heightAt(ox,oz),inward=ox>2?-1:ox<-2?1:1;camGoal.set(ox+inward*7.3,oy+4.6,oz+5.7);look.set(ox,oy+.85,oz)}
@@ -473,6 +481,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  function loop(now:number){
   if(disposed)return;frame=requestAnimationFrame(loop);if(!active||document.hidden){last=now;return}
   const dt=Math.min(.18,(now-(last||now))/1000);last=now;if(paused)return;
+  const beforeMoveX=x,beforeMoveZ=z;
   const turn=clamp(Number(keys.right)-Number(keys.left)+stickX,-1,1),throttle=clamp(Number(keys.up)-Number(keys.down)-stickY,-1,1);let changed=false;
   if(walking){
    let dx=turn*Math.cos(walkAngle)-throttle*Math.sin(walkAngle),dz=-turn*Math.sin(walkAngle)-throttle*Math.cos(walkAngle);const moving=Math.hypot(dx,dz);
@@ -488,6 +497,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    if(Math.abs(speed)>.02){const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.40));let hit=false;for(let i=0;i<steps;i++){const nx=x-Math.sin(yaw)*speed*dt/steps,nz=z-Math.cos(yaw)*speed*dt/steps;if(!collides(nx,z,1.02)&&!traffic.blocked(nx,z,1.02))x=nx;else hit=true;if(!collides(x,nz,1.02)&&!traffic.blocked(x,nz,1.02))z=nz;else hit=true;if(hit)break}if(hit)speed*=.25;changed=true;for(const w of wheels)w.rotation.x+=speed*dt*2.6;for(const w of modelWheels)w.rotateX(speed*dt*2.6)}
    car.position.set(x,heightAt(x,z)+.14,z);car.rotation.y=yaw;parked={x,z,yaw};
   }
+  travelDistance+=Math.hypot(x-beforeMoveX,z-beforeMoveZ);
   const ambientMoving=traffic.step(reduced?0:dt,{x,z},walking?parked:null,highQuality,top);
   for(const n of neighbours){const show=highQuality&&!top&&arena.state.status!=="playing"&&Math.hypot(n.x-x,n.z-z)<42;n.root.visible=show;if(show&&!reduced){n.z+=n.dir*1.2*dt;if(n.z<n.min||n.z>n.max){n.dir*=-1;n.z=clamp(n.z,n.min,n.max);n.root.rotation.y=n.dir>0?Math.PI:0}n.root.position.z=n.z;n.mixer.update(dt)}}
   if(arena.state.status==="playing"){const serial=arena.state.eventSerial;arena.update(dt,x,z,{sprinting:keys.boost&&(throttle!==0||turn!==0)});arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set(arena.state.ringWarning?"#ffad73":"#66dcae");changed=true;
@@ -506,13 +516,13 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  }
  const lost=(e:Event)=>{e.preventDefault();callbacks.onError();dispose()};canvas.addEventListener("webglcontextlost",lost);
  function setNight(v:boolean){night=v;shadowDirty=true;waterSurfaces.forEach(w=>w.setNight(v));scene.background=v?new T.Color("#182d4a"):(highQuality&&hdrSky?hdrSky:sky);scene.fog=new T.Fog(v?"#203350":"#cbc9bd",200,780);sun.intensity=v?.65:2.65;ambient.intensity=v?.83:1.12;fill.intensity=v?.3:.53;windowsMat.emissiveIntensity=v?1.1:0;residences.windowMaterial.emissiveIntensity=v?.4:0;architecture.windowMaterial.emissiveIntensity=v?.5:0;for(const beam of beams)beam.intensity=v?13:0;renderer.toneMappingExposure=v?1.05:.96;draw()}
- function waypoint(id:CityId){clearGuide();arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
- function scenery(id:SceneryId){clearGuide();arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;
+ function waypoint(id:CityId){clearGuide();arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
+ function scenery(id:SceneryId){clearGuide();arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;invalidateTravel();
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
  const candidates=id==="bridge"?[[-6,4],[0,7],[-3,8]]:id==="plaza"?[[0,-5.2],[-8,-6],[8,-6]]:id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};break}
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()
  }
- function reset(){clearGuide();arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
+ function reset(){clearGuide();invalidateTravel();arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
  function toggleWalk(){
   if(arena.state.status==="playing")return;jumpY=0;jumpV=0;speed=0;inspect=false;top=false;
   if(!walking){parked={x,z,yaw};const nx=x+1.7;if(!collides(nx,z,.36))x=nx;else if(!collides(x-1.7,z,.36))x-=1.7;else return;walking=true;walkAngle=yaw;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);}
@@ -541,7 +551,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    modelRoot=root;shadowDirty=true;car.add(root);root.visible=highQuality;fallbackParts.forEach(p=>p.visible=!highQuality);canvas.setAttribute("data-car-model",highQuality?"tesla-roadster":"lite");draw();
   }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}finally{modelLoading=false}
  }
- function startArena(difficulty:ArenaDifficulty="standard"){clearGuide();if(disposed)return;arena=createArena({bestScore:arenaBest,difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");setCamera(true);draw();publish()}
+ function startArena(difficulty:ArenaDifficulty="standard"){clearGuide();if(disposed)return;invalidateTravel();arena=createArena({bestScore:arenaBest,difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");setCamera(true);draw();publish()}
  function leaveArena(){paused=false;arena.stop();reset()}
  function pulseArena(){if(paused)return false;const did=arena.pulse(x,z);if(did){startBurst({x,z});callbacks.onArenaCue?.("burst");publish()}return did}
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}

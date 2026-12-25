@@ -64,7 +64,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-city-route-'));
   let driveFrom=initial;
   for(const id of order){const route=await planCityRoute({start:driveFrom,target:id,mode:'drive',onYield:()=>yields++});check(route,driveFrom,'drive',id);driveFrom=route.goal}
   console.log('PASS sequential walking from station bays and driving from parking to every story destination');
-  const invalidStart=await planCityRoute({start:{x:places[0].x,z:places[0].z},target:'experience',mode:'walk'});
+  const invalidStart=await planCityRoute({start:{x:places[1].x,z:places[1].z},target:'experience',mode:'walk'});
   assert.equal(invalidStart.status,'invalid-start');
   assert.equal((await planCityRoute({start:initial,target:{x:999,z:0},mode:'walk'})).status,'invalid-goal');
   assert.equal((await planCityRoute({start:initial,target:{x:134.2,z:155.3},mode:'drive'})).status,'invalid-goal');

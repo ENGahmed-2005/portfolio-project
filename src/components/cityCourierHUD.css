@@ -1,0 +1,43 @@
+/* A normal-flow strip: never covers the 3D view or touch controls. */
+.city-courier-hud {
+  display:grid;grid-template-columns:minmax(155px,.9fr) auto minmax(180px,1.6fr) auto;gap:12px;align-items:center;
+  padding:13px 16px;margin:10px 0;border:1px solid #557568;border-radius:12px;
+  background:#19352c;color:#f6ead0;box-shadow:0 3px 12px #182d2820;font-size:12px;line-height:1.4;
+  text-align:start;
+}
+.cch-title{min-width:0}
+.cch-kicker{display:block;font-size:9px;letter-spacing:.065em;color:#d7bd80;font-weight:750}
+[dir=rtl].city-courier-hud .cch-kicker{letter-spacing:normal}
+.cch-title h3{font-size:16px;line-height:1.2;color:#fff0d0;margin:4px 0 0;letter-spacing:normal}
+.cch-badge{display:inline-flex;gap:4px;align-items:center;color:#c1e3ac;font-size:10px;margin-top:5px}
+.cch-stamps{list-style:none;display:flex;flex-wrap:wrap;gap:5px;padding:0;margin:0}
+.cch-stamps li{position:relative;isolation:isolate;display:grid;place-items:center;width:38px;height:38px;border:1px dashed #b8af858e;border-radius:7px;color:#dccea0;background:#142b25;font-weight:750;font-size:13px}
+.cch-stamps li.cch-current{border-color:#e6c782;border-style:solid;background:#3a4830;color:#fff2cf}
+.cch-stamps li.cch-stamped{border:1px solid #a7c797;background:#365548;color:#daf2c7}
+.cch-stamps li b{position:absolute;inset-inline-end:1px;bottom:0;font-size:10px;color:#d8f3ba}
+.cch-content{min-width:0}
+.cch-content p{margin:3px 0;color:#d7ddc5;font-size:11px;line-height:1.5}
+.cch-content .cch-message{color:#f4d38e;font-weight:650}
+.cch-target,.cch-travel{display:flex;justify-content:space-between;align-items:baseline;gap:5px 10px;flex-wrap:wrap;font-size:10px}
+.cch-target>span,.cch-travel>span{color:#c3cdb2}
+.cch-target>strong{font-size:12px;color:#fff0d0;overflow-wrap:anywhere}
+.cch-travel bdi{font-variant-numeric:tabular-nums;color:#e5d098}
+.city-courier-hud progress{display:block;appearance:none;width:100%;height:5px;border:0;border-radius:4px;overflow:hidden;background:#4c6456;accent-color:#edca8b;margin:4px 0}
+.city-courier-hud progress::-webkit-progress-bar{background:#4c6456}.city-courier-hud progress::-webkit-progress-value{background:#edca8b}.city-courier-hud progress::-moz-progress-bar{background:#edca8b}
+.cch-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.city-courier-hud .cch-actions button{border:1px solid #8b9f83;color:#f5ecd5;background:#344f42;border-radius:7px;padding:7px 10px;min-height:44px;min-width:44px;font:inherit;font-weight:700;cursor:pointer;text-align:center}
+.city-courier-hud .cch-actions .cch-primary{color:#22372b;background:#edca8b;border-color:#edca8b}
+.city-courier-hud .cch-actions button:hover{background:#496750}
+.city-courier-hud .cch-actions .cch-primary:hover{background:#ffdea2}
+.city-courier-hud .cch-actions button:focus-visible{outline:3px solid #ffe0a7;outline-offset:3px}
+@media(max-width:840px){
+  .city-courier-hud{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:11px 12px}
+  .cch-content{grid-column:1;grid-row:2}.cch-actions{grid-column:2;grid-row:2;justify-content:flex-end}
+}
+@media(max-width:480px){
+  .city-courier-hud{gap:8px;padding:10px}
+  .cch-title h3{font-size:15px}.cch-kicker{font-size:8px}
+  .cch-stamps{gap:4px}.cch-stamps li{width:30px;height:30px}
+  .cch-content{grid-column:1/-1}.cch-actions{grid-column:1/-1;grid-row:3;justify-content:stretch}
+  .cch-actions button{flex:1}
+}

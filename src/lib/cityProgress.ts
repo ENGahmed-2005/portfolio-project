@@ -11,8 +11,9 @@ export const cityStages:readonly CityStage[]=[
 export const CITY_XP_PER_LEVEL=175;
 export const CITY_MAX_LEVEL=10;
 export const CITY_CRATE_XP=40;
-export type CityProgress={visited:CityId[];completed:CityId[];collected:string[];destroyed:string[]};
-export const emptyProgress:CityProgress={visited:[],completed:[],collected:[],destroyed:[]};
+export const CITY_COURIER_XP=150;
+export type CityProgress={visited:CityId[];completed:CityId[];collected:string[];destroyed:string[];courierCompleted:boolean};
+export const emptyProgress:CityProgress={visited:[],completed:[],collected:[],destroyed:[],courierCompleted:false};
 function validate<T extends string>(value:unknown,allowed:readonly T[]):T[]{
  if(!Array.isArray(value))return [];
  const ids=new Set<string>(allowed);
@@ -27,9 +28,10 @@ export function normalizeProgress(value:unknown):CityProgress{
   completed,
   collected:validate(p.collected,fragments.map(x=>x.id)),
   destroyed:validate(p.destroyed,crates.map(x=>x.id)),
+  courierCompleted:p.courierCompleted===true,
  };
 }
-export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25+p.destroyed.length*CITY_CRATE_XP}
+export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25+p.destroyed.length*CITY_CRATE_XP+(p.courierCompleted?CITY_COURIER_XP:0)}
 export function stageFor(p:CityProgress){const i=cityStages.findIndex(s=>s.ids.some(id=>!p.completed.includes(id)));return i===-1?cityStages.length:i}
 export function levelFor(p:CityProgress){return Math.min(CITY_MAX_LEVEL,1+Math.floor(xpFor(p)/CITY_XP_PER_LEVEL))}
 type TaskText={title:string;prompt:string;options:[string,string,string];correct:number;explanation:string};
