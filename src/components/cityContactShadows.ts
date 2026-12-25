@@ -1,0 +1,31 @@
+import * as T from "three";
+import {cityContactGround,contactPose} from "@/lib/cityGroundContact";
+type ContactSubject={x:number;z:number;yaw?:number;visible:boolean};
+function texture(){
+ const c=document.createElement("canvas");c.width=c.height=96;
+ const g=c.getContext("2d")!,radial=g.createRadialGradient(48,48,0,48,48,48);
+ radial.addColorStop(0,"rgba(18,25,21,.86)");radial.addColorStop(.24,"rgba(18,25,21,.75)");radial.addColorStop(.55,"rgba(18,25,21,.42)");radial.addColorStop(.82,"rgba(18,25,21,.10)");radial.addColorStop(1,"rgba(18,25,21,0)");
+ g.fillStyle=radial;g.fillRect(0,0,96,96);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t;
+}
+/** Two moving contact decals plus at most two nearby HD residents. Original
+ * 96px alpha gradient, no downloads/shadow render target, 2 triangles each. */
+export function createCityContactShadows(scene:T.Object3D){
+ const tex=texture(),geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);
+ const group=new T.Group();group.name="Local contact shading";scene.add(group);
+ const make=(name:string)=>{const mat=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.visible=false;mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);return mesh};
+ const person=make("Player contact"),car=make("Roadster contact"),residents=[make("Resident contact A"),make("Resident contact B")];
+ const up=new T.Vector3(0,1,0),normal=new T.Vector3(),turn=new T.Quaternion();
+ let visible=0,playerOpacity=0,carOpacity=0;
+ function place(mesh:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>,s:ContactSubject|undefined,kind:"person"|"car"|"resident",j:number,high:boolean,night:boolean,top:boolean){
+  mesh.visible=Boolean(s?.visible&&!top);if(!mesh.visible||!s)return 0;
+  const ground=cityContactGround(s.x,s.z),p=contactPose(kind,j,high,night);mesh.position.set(s.x,ground.y,s.z);mesh.scale.set(p.width,1,p.depth);
+  normal.set(-ground.slopeX,1,-ground.slopeZ).normalize();mesh.quaternion.setFromUnitVectors(up,normal);turn.setFromAxisAngle(up,s.yaw??0);mesh.quaternion.multiply(turn);mesh.material.opacity=p.opacity;visible++;return p.opacity
+ }
+ function update(args:{person:ContactSubject;car:ContactSubject;residents:readonly ContactSubject[];jump:number;high:boolean;night:boolean;top:boolean}){
+  visible=0;playerOpacity=place(person,args.person,"person",args.jump,args.high,args.night,args.top);
+  carOpacity=place(car,args.car,"car",0,args.high,args.night,args.top);
+  for(let i=0;i<2;i++)place(residents[i],args.residents[i],"resident",0,args.high,args.night,args.top);
+  return {visible,playerOpacity,carOpacity};
+ }
+ return {group,texture:tex,update,triangles:8};
+}
