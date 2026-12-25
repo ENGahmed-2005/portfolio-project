@@ -1,6 +1,7 @@
 import * as T from "three";
 import {arenaSite,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
 import {addCityDistantLOD} from "./cityDistantLOD";
+import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCityCafeTerrace} from "./cityCafeTerrace";
 import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
@@ -128,8 +129,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const geo=new T.PlaneGeometry(p.rx*2,p.rz*2,26,26);geo.rotateX(-Math.PI/2);const attr=geo.attributes.position;const colors=[];const c1=new T.Color("#6c8e5c"),c2=new T.Color("#b6ad76");
   for(let i=0;i<attr.count;i++){const wx=p.x+attr.getX(i),wz=p.z+attr.getZ(i),h=heightAt(wx,wz);attr.setY(i,h+.055);const c=c1.clone().lerp(c2,Math.min(.65,h/p.h*.62));colors.push(c.r,c.g,c.b)}
   geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const hill=new T.Mesh(geo,hillMat);hill.position.set(p.x,0,p.z);hill.castShadow=true;hill.receiveShadow=true;scene.add(hill);
+  if(p.x===134&&p.z===155)continue;
   for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=p.x+Math.cos(a)*p.rx*.65,tz=p.z+Math.sin(a)*p.rz*.65,h=heightAt(tx,tz);cyl("#705f4c",tx,h+.9,tz,.13,1.8);mesh(sphereG,"#698e65",tx,h+2,tz,.9,1.3,.9)}
  }
+ const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);
  // Low-cost distant town continues outside the playable area. These
  // architectural silhouettes give the camera a proper horizon instead of a bare beige rectangle.
  for(let iz=-10;iz<=10;iz++)for(let ix=0;ix<6;ix++){
@@ -225,7 +228,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const defaultTex=texture(p.en.toUpperCase(),p.ar,p.color);textures.push(defaultTex);
   const mat=new T.MeshBasicMaterial({map:defaultTex,side:T.DoubleSide});const monitor=new T.Mesh(new T.PlaneGeometry(2.36,1.16),mat);
   monitor.rotation.y=side*Math.PI/2;monitor.position.set(-side*.29,1.66,0);monitor.userData.place=p.id;desk.add(monitor);kioskHits.push(monitor);kioskScreens.set(p.id,{mesh:monitor,material:mat,loaded:false});
-  const badgeTex=texture(p.en.toUpperCase(),p.id==="menupilot"?"ORDER LAB  /  E":"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);
+  const badgeTex=texture(p.en.toUpperCase(),p.id==="menupilot"?"ORDER LAB  /  E":p.id==="khotwa"?"EVIDENCE LAB  /  E":"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);
   const hit=new T.Mesh(new T.BoxGeometry(2.0,2.15,3.1),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(0,1.08,0);hit.userData.place=p.id;desk.add(hit);kioskHits.push(hit);
   // tactile, themed objects on each desk
   if(p.id==="khotwa"||p.id==="rukza"||p.id==="experience"){for(let i=0;i<3;i++)box(["#ca8463","#e5c477","#688c83"][i],side*.36,1.06+i*.085,1.0,.74,.08,1.06,desk)}
@@ -355,7 +358,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
  let highQuality=Boolean(callbacks.quality),lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();const look=new T.Vector3(),lookSmooth=new T.Vector3();let lastRatioChange=0,renderMsAverage=0,drawSamples=0;const mobileTouch=matchMedia("(pointer: coarse)").matches;
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
- function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state}});}
+ function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state}});}
  function setCamera(immediate=false){
   const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);
   if(inspect){const ox=walking?parked.x:x,oz=walking?parked.z:z,oy=heightAt(ox,oz),inward=ox>2?-1:ox<-2?1:1;camGoal.set(ox+inward*7.3,oy+4.6,oz+5.7);look.set(ox,oy+.85,oz)}
@@ -465,7 +468,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  function waypoint(id:CityId){arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=0;speed=0;walkAngle=0;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;const pz=z+3;parked=collides(x,pz,1.02)?{x:x,z:z-3,yaw:0}:{x,z:pz,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
  function scenery(id:SceneryId){arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
- const candidates=id==="coast"?[[-1,-4],[-1,5],[4,0]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};break}
+ const candidates=id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};break}
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()
  }
  function reset(){arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}

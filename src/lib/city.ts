@@ -1,3 +1,4 @@
+import {oliveGardenObstacles} from "./cityOliveGardenData";
 export type CityId = "experience"|"khotwa"|"menupilot"|"rukza"|"process"|"contact"|"archive"|"skills"|"services";
 export type Place = {id: CityId; x:number; z:number; w:number; d:number; h:number; color:string; en:string; ar:string; bay:[number,number]; district:string};
 export const bounds={minX:-126,maxX:169,minZ:-211,maxZ:211};
@@ -45,7 +46,7 @@ export const crates:CityFragment[]=[
  {id:"c09",x:0,z:-83},{id:"c10",x:46,z:104},{id:"c11",x:-62,z:86},{id:"c12",x:65,z:24}
 ];
 export const spawn={x:0,z:89,yaw:0};
-export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8},{x:137,z:157,rx:25,rz:23,h:8.5},{x:102,z:-188,rx:22,rz:16,h:7},{x:-117,z:156,rx:7,rz:19,h:2.6}];
+export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8},{x:134,z:155,rx:13,rz:12,h:3.3},{x:102,z:-188,rx:22,rz:16,h:7},{x:-117,z:156,rx:7,rz:19,h:2.6}];
 export function heightAt(x:number,z:number){let y=0;for(const p of hills){const d=Math.pow((x-p.x)/p.rx,2)+Math.pow((z-p.z)/p.rz,2);if(d<1)y+=p.h*Math.pow(1-d,2)}if(x<-125.26&&z>41&&z<47)y+=Math.min(.12,(-125.26-x)*.12);return y}
 export function nearestCrate(x:number,z:number,destroyed:Set<string>,r=4.1){let best:CityFragment|null=null,d=r;for(const c of crates){const distance=Math.hypot(c.x-x,c.z-z);if(!destroyed.has(c.id)&&distance<d){best=c;d=distance}}return best}
 
@@ -72,6 +73,7 @@ for(let j=0;j<outerRows.length;j++)for(let i=0;i<outerAxes.length;i++){
  if(Math.abs(z)<117&&x>-81&&x<81)continue;
  const w=7+(i*7+j*3)%6,d=8+(i*3+j*7)%5,h=6+((i*11+j*7)%5)*2.5;
  if(Math.abs(x-98)<19&&Math.abs(z-154)<19)continue;
+ if(x+w/2>116&&x-w/2<151&&z+d/2>139&&z-d/2<171)continue;
  if(bridges.some(r=>Math.abs(x-r)<w/2+(r===0?6.6:3.15))||crossStreets.some(r=>Math.abs(z-r)<d/2+3.4)||canals.some(c=>Math.abs(z-c.z)<d/2+c.width/2+2.0))continue;
  if(hills.some(p=>Math.pow((x-p.x)/(p.rx+w/2+1),2)+Math.pow((z-p.z)/(p.rz+d/2+1),2)<1.08))continue;
  if([...places,...secondaryBuildings].some(p=>Math.abs(p.x-x)<(p.w+w)/2+1.5&&Math.abs(p.z-z)<(p.d+d)/2+1.5))continue;
@@ -89,6 +91,7 @@ for(let j=0;j<crossStreets.length-1;j++)for(let i=0;i<bridges.length-1;i++){
  if((i+j*3)%3===0||x1-x0<20||z1-z0<19)continue;
  const x=x0+(x1-x0)*(.36+.06*((i+j)%4)),z=z0+(z1-z0)*(.67-.07*(i%3));
  const w=4.8+((i+j)%4)*.64,d=5.3+((i*2+j)%3)*.78,h=3.2+((i+j)%3)*1.4;
+ if(x+w/2>116&&x-w/2<151&&z+d/2>139&&z-d/2<171)continue;
  if(Math.abs(x-98)<20&&Math.abs(z-154)<20||x<-105&&Math.abs(x-coastalAvenueX(z))<w/2+4)continue;
  if(bridges.some(r=>Math.abs(x-r)<w/2+(r===0?7.2:3.4))||crossStreets.some(r=>Math.abs(z-r)<d/2+3.1)||canals.some(c=>Math.abs(z-c.z)<d/2+c.width/2+2.0))continue;
  if(hills.some(p=>Math.pow((x-p.x)/(p.rx+w/2+1),2)+Math.pow((z-p.z)/(p.rz+d/2+1),2)<1.08))continue;
@@ -109,13 +112,14 @@ export const harborTrail=[{x:-94,z:44,en:"Market street",ar:"شارع المحا
 export const sceneryStops=[
  {id:"harborwalk",x:-94,z:44,yaw:Math.PI/2,en:"Harbour walk",ar:"جولة الميناء"},
  {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},
+ {id:"garden",x:134.2,z:155.3,yaw:Math.PI/2,en:"Olive garden",ar:"حديقة الزيتون"},
  {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
 ] as const;
 export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];
-export const obstacles=[...cafeTerraceObstacles,...places,...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+export const obstacles=[...oliveGardenObstacles,...cafeTerraceObstacles,...places,...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 // Tree trunks are ordinary static scenery collisions, not objectives.
 const vegetationTrunks:{x:number;z:number;r:number}[]=[];
 for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});
@@ -131,6 +135,7 @@ export function collides(x:number,z:number,r=1.05){
  // at the promenade entrance and the player cannot pass the seawall.
  const onViewingDeck=r<=.55&&x>=-135.1+r&&x<bounds.minX+r&&z>=41+r&&z<=47-r;
  if((x<bounds.minX+r&&!onViewingDeck)||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r)return true;
+ if(r>.8&&x>118-r&&x<149+r&&z>141-r&&z<168+r)return true; // Garden is pedestrian-only.
  if(vegetationTrunks.some(t=>Math.hypot(x-t.x,z-t.z)<r+t.r))return true;
  if(canals.some(c=>Math.abs(z-c.z)<c.width/2+r*.5)&&!bridges.some(b=>Math.abs(x-b)<(b===0?5.3:2.5)-r*.15))return true;
  return obstacles.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);
