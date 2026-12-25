@@ -105,7 +105,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     box(batch,tone,x-w*.21,y+floorH*.27,z+d/2-.16,w*.36,floorH*.54,.32,0,0,.07);
     for(let j=0;j<16;j++){
      const rw=.27+rand()*1.12,rh=.12+rand()*.38,rd=.26+rand()*.9;
-     const px=x+(rand()-.5)*(w-1.8),pz=z+(rand()-.5)*(d-1.8);
+     const px=x-w*.08+(rand()-.5)*Math.max(1,width-1.5),pz=z-d*.10+(rand()-.5)*Math.max(1,depth-1.5);
      box("concrete",limestone[int(limestone.length)],px,y+.16+rh/2,pz,rw,rh,rd,rand()*.52,rand()*3.14,rand()*.4);
     }
    }
@@ -113,7 +113,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
    for(const side of [-1,1]){
     box("concrete","#969189",x+side*w*.32,ground+.65,z+d*.34,w*.30,.31,d*.30,.20,side*.22,.43*side);
     for(let j=0;j<18;j++){
-     const px=x+side*(w*.29+rand()*w*.13),pz=z+(rand()-.5)*(d-.8);
+     const px=x+side*(w*.5+.14+rand()*.62),pz=z+(rand()-.5)*(d-.8);
      const rw=.18+rand()*.63,rh=.13+rand()*.4,rd=.20+rand()*.63;
      box("concrete",limestone[int(limestone.length)],px,ground+rh*.45,pz,rw,rh,rd,rand()*.5,rand()*3.14,rand()*.5);
     }

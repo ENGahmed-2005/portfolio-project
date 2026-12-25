@@ -1,0 +1,19 @@
+Tevy original generic vehicles; CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/
+
+family-sedan: https://tevy.dev/models/family-sedan (author-provided lod2)
+delivery-van: https://tevy.dev/models/delivery-van (author-provided lod1)
+yellow-taxi: https://tevy.dev/models/yellow-taxi (author-provided lod2)
+
+Changes: Converted source preoptimized LOD GLBs by decoding meshopt geometry (same triangle count, UVs, wheel pivots and transforms) and transcoding embedded texture mip0 from Basis KTX2 to PNG at original resolution. Preserved materials and colors; no proprietary textures or game assets.
+
+Orientation: +Y up; +Z forward, left side +X.
+
+Verification:
+family-sedan: 122,748 bytes original compressed -> 152,160 bytes portable GLB; 4,792 unique mesh triangles; wheels ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']; required extensions ['KHR_mesh_quantization']; SHA256 9bf187325a92e0b06fa4ccc4fee8c7875cca3191e9a06da6d9477a70f8b9c397; source https://tevy.dev/models/family-sedan/v1/lod2.glb
+delivery-van: 196,028 bytes original compressed -> 277,400 bytes portable GLB; 10,462 unique mesh triangles; wheels ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']; required extensions ['KHR_mesh_quantization']; SHA256 f20f32c426f5ab8fc7438de3c0cfe23494fa96844499e96ae22ca69787caf8f2; source https://tevy.dev/models/delivery-van/v1/lod1.glb
+yellow-taxi: 77,060 bytes original compressed -> 91,720 bytes portable GLB; 2,688 unique mesh triangles; wheels ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']; required extensions ['KHR_mesh_quantization']; SHA256 3fee18203dc3e2daca07c2be72522f7e187dec802a1e32954153e2645a969dca; source https://tevy.dev/models/yellow-taxi/v1/lod2.glb
+
+Verified Blender 4.3.2: all three GLBs import successfully with embedded textures. World-space geometry bounds in glTF X/Y/Z (metres, front +Z) and exact instantiated triangle counts including repeated wheel geometry:
+Family sedan: min (-1.0500, 0.0006, -2.4869), max (1.0500, 1.4449, 2.4250), 5,632 triangles / 23 mesh objects.
+Delivery van: min (-1.2275, 0.0008, -2.9750), max (1.2275, 2.5498, 2.9750), 12,026 triangles / 16 mesh objects.
+Yellow taxi: min (-1.0650, 0.0007, -2.5226), max (1.0650, 1.6648, 2.5250), 3,408 triangles / 17 mesh objects.
