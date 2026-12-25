@@ -285,10 +285,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   for(const x of [-.75,.75])for(const z of [-1.25,1.25])box("#3e4c45",x,.43,z,.13,.87,.13,desk);
   box("#283a35",-side*.22,1.04,0,1.0,.09,1.53,desk);
   box("#293a39",-side*.36,1.66,0,.11,1.28,2.5,desk);
-  const defaultTex=texture(p.en.toUpperCase(),p.ar,p.color);textures.push(defaultTex);
+  const defaultTex=texture(p.en.toUpperCase(),p.id==="skills"?"REST AUTH LAB · E":p.ar,p.color);textures.push(defaultTex);
   const mat=new T.MeshBasicMaterial({map:defaultTex,side:T.DoubleSide});const monitor=new T.Mesh(new T.PlaneGeometry(2.36,1.16),mat);
   monitor.rotation.y=side*Math.PI/2;monitor.position.set(-side*.29,1.66,0);monitor.userData.place=p.id;desk.add(monitor);kioskHits.push(monitor);kioskScreens.set(p.id,{mesh:monitor,material:mat,loaded:false});
-  const badgeTex=texture(p.en.toUpperCase(),p.id==="menupilot"?"ORDER LAB  /  E":p.id==="khotwa"?"EVIDENCE LAB  /  E":p.id==="rukza"?"FOCUS LAB  /  E":p.id==="process"?"INTERFACE LAB  /  E":"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);floatingLabels.push({id:"project-"+p.id,group:desk,sprite:badge});
+  const badgeTex=texture(p.en.toUpperCase(),p.id==="menupilot"?"ORDER LAB  /  E":p.id==="khotwa"?"EVIDENCE LAB  /  E":p.id==="rukza"?"FOCUS LAB  /  E":p.id==="process"?"INTERFACE LAB  /  E":p.id==="skills"?"AUTH LAB  /  E":"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);floatingLabels.push({id:"project-"+p.id,group:desk,sprite:badge});
   const hit=new T.Mesh(new T.BoxGeometry(2.0,2.15,3.1),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(0,1.08,0);hit.userData.place=p.id;desk.add(hit);kioskHits.push(hit);
   // tactile, themed objects on each desk
   if(p.id==="khotwa"||p.id==="rukza"||p.id==="experience"){for(let i=0;i<3;i++)box(["#ca8463","#e5c477","#688c83"][i],side*.36,1.06+i*.085,1.0,.74,.08,1.06,desk)}
