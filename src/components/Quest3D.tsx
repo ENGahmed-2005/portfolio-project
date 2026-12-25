@@ -4,6 +4,7 @@ import { useEffect,useRef,useState, type CSSProperties, type PointerEvent as Rea
 import * as THREE from "three";
 import {COLS,ROWS,key,levels,type Point,type QuestState} from "@/lib/quest";
 import type {Language} from "@/lib/portfolio";
+import { QuestSoftwareRenderer } from "./QuestSoftwareRenderer";
 
 const themes=[
  {floor:0x506d63,alt:0x466258,wall:0x334e44,trim:0xa88d5c,accent:0xd7ad69,light:0xc8e6cc,bg:0x1e302e},
@@ -63,14 +64,14 @@ function createLevel(stage:number):SceneObjects{
  const m=(c:THREE.ColorRepresentation,o?:THREE.MeshStandardMaterialParameters)=>{const mat=material(c,o);materials.push(mat);return mat};
  const floorA=m(theme.floor),floorB=m(theme.alt),base=m(0x23342f),edge=m(theme.trim),wall=m(theme.wall),walltop=m(theme.wall,{color:new THREE.Color(theme.wall).multiplyScalar(1.27)}),dark=m(0x1d302e),cream=m(0xd6c8ad),screen=m(theme.light,{emissive:theme.accent,emissiveIntensity:.32}),gold=m(0xf4ca70,{emissive:0xd9a13a,emissiveIntensity:.42,metalness:.42,roughness:.31}),black=m(0x172624);
  // A layered pedestal, inset tile surfaces and a clean beveled-looking perimeter.
- block(root,base,0,-.36,0,COLS+.58,.5,ROWS+.58);
- block(root,edge,0,-.13,0,COLS+.33,.09,ROWS+.33);
- block(root,base,0,-.055,0,COLS+.09,.10,ROWS+.09);
+ block(root,base,0,-.36,0,COLS+.58,.5,ROWS+.58).userData.cpuLayer=-2;
+ block(root,edge,0,-.13,0,COLS+.33,.09,ROWS+.33).userData.cpuLayer=-1.9;
+ block(root,base,0,-.055,0,COLS+.09,.10,ROWS+.09).userData.cpuLayer=-1.8;
  // Use instancing for the full floor and wall modules.
  for(const [mat,parity] of [[floorA,0],[floorB,1]] as const){
   const cells:Point[]=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if((c+r)%2===parity)cells.push([c,r]);
   const mesh=new THREE.InstancedMesh(boxGeo,mat,cells.length);const obj=new THREE.Object3D();
-  cells.forEach((p,i)=>{const v=world(p);obj.position.set(v.x,.015,v.z);obj.scale.set(.975,.085,.975);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)});mesh.receiveShadow=true;root.add(mesh);
+  cells.forEach((p,i)=>{const v=world(p);obj.position.set(v.x,.015,v.z);obj.scale.set(.975,.085,.975);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)});mesh.receiveShadow=true;mesh.userData.cpuLayer=-1;root.add(mesh);
  }
  const shell=new THREE.Group();root.add(shell);
  const walls:Point[]=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(lv.walls.has(key([c,r])))walls.push([c,r]);
@@ -162,13 +163,15 @@ function createLevel(stage:number):SceneObjects{
  const shadowMat=new THREE.MeshBasicMaterial({color:0x132521,transparent:true,opacity:.32,depthWrite:false});
  materials.push(shadowMat);
  const shadowGeo=new THREE.CircleGeometry(.32,28);
- const shadow=new THREE.Mesh(shadowGeo,shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.073;root.add(shadow);
+ const shadow=new THREE.Mesh(shadowGeo,shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.073;shadow.userData.cpuLayer=-.5;root.add(shadow);
  return {stage,root,avatar,tokens,switches,gates,terminal,terminalDots,exit,portal,portalSurface,shadows:[shadow],theme,dispose:()=>{materials.forEach(mat=>mat.dispose());portal.geometry.dispose();shadowGeo.dispose();tokens.forEach(g=>g.traverse(o=>{if(o instanceof THREE.Mesh&&o.geometry.type==="TorusGeometry")o.geometry.dispose()}))}};
 }
 
 export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang:Language;onTile:(x:number,y:number)=>void;onUnavailable:()=>void}){
  const container=useRef<HTMLDivElement>(null);
  const canvas=useRef<HTMLCanvasElement>(null);
+ const fallbackCanvas=useRef<HTMLCanvasElement>(null);
+ const [software,setSoftware]=useState(false);
  const stateRef=useRef(state);stateRef.current=state;
  const tileRef=useRef(onTile);tileRef.current=onTile;
  const unavailableRef=useRef(onUnavailable);unavailableRef.current=onUnavailable;
@@ -183,9 +186,12 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
  useEffect(()=>{
    const el=canvas.current,host=container.current;
    if(!el||!host)return;
-   let renderer:THREE.WebGLRenderer;
+   let renderer:THREE.WebGLRenderer|QuestSoftwareRenderer;let usingSoftware=false;
    try{renderer=new THREE.WebGLRenderer({canvas:el,antialias:true,alpha:false,powerPreference:"high-performance"})}
-   catch{unavailableRef.current();return}
+   catch{
+    try{if(!fallbackCanvas.current)throw Error("no canvas");renderer=new QuestSoftwareRenderer(fallbackCanvas.current);usingSoftware=true;setSoftware(true)}
+    catch{unavailableRef.current();return}
+   }
    let disposed=false,frame=0,sceneObjects:SceneObjects|null=null;
    const scene=new THREE.Scene();
    const camera=new THREE.OrthographicCamera(-13,13,8,-8,.1,100);cameraRef.current=camera;
@@ -196,7 +202,7 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
    renderer.outputColorSpace=THREE.SRGBColorSpace;
    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
    // One directional shadow map, limited resolution and DPR for mobile.
-   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+   renderer.shadowMap.enabled=!usingSoftware;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
    keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-13;keyLight.shadow.camera.right=13;keyLight.shadow.camera.top=13;keyLight.shadow.camera.bottom=-13;keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=42;keyLight.shadow.bias=-.0005;keyLight.shadow.normalBias=.026;
    let aspect=1.5;
    function resize(){
@@ -212,7 +218,7 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
    function tick(now:number){
     if(disposed)return;
     frame=requestAnimationFrame(tick);
-    if(now-lastRender<24)return; // Approximately 40 fps, leaving room for mobile GPUs.
+    if(now-lastRender<(usingSoftware?110:24))return; // Approximately 40 fps, leaving room for mobile GPUs.
     const delta=Math.min(.1,(now-last)/1000);last=now;lastRender=now;
     const s=stateRef.current,v=viewRef.current;
     if(!sceneObjects||sceneObjects.stage!==s.stage){
@@ -252,7 +258,7 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     // Render only when the tab is visible.
     if(!document.hidden){
       renderer.render(scene,camera);
-      if(!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12){slowReported=true;renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;resize();setSlow(true)}else{lastFPS=now;frameCount=0}}
+      if(!usingSoftware&&!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12){slowReported=true;renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;resize();setSlow(true)}else{lastFPS=now;frameCount=0}}
     }
    }
    function lost(e:Event){e.preventDefault();if(!disposed)unavailableRef.current()}
@@ -286,9 +292,10 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
  const ar=lang==="ar";
  return <div className="quest-3d" data-3d-ready={loaded?"true":"false"}>
    <div ref={container} className="quest-3d-viewport">
-    <canvas ref={canvas} data-quest-canvas="" onPointerDown={down} onPointerMove={moving} onPointerUp={up} onPointerCancel={()=>{drag.current=null}} aria-label={ar?"عالم اللعبة ثلاثي الأبعاد":"3D game world"} />
+    <canvas ref={canvas} data-quest-canvas="" hidden={software} onPointerDown={down} onPointerMove={moving} onPointerUp={up} onPointerCancel={()=>{drag.current=null}} aria-label={ar?"عالم اللعبة ثلاثي الأبعاد":"3D game world"} />
+    <canvas ref={fallbackCanvas} data-quest-software-canvas="" hidden={!software} onPointerDown={down} onPointerMove={moving} onPointerUp={up} onPointerCancel={()=>{drag.current=null}} aria-label={ar?"عالم 3D بإخراج برمجي":"Software rendered 3D world"} />
     {!loaded&&<div className="quest-3d-loading">{ar?"جاري تهيئة العالم ثلاثي الأبعاد…":"Preparing the 3D world…"}</div>}
-    <div className="quest-3d-badge"><i/> AMK / THREE.JS · 3D</div>
+    <div className="quest-3d-badge"><i/> AMK / {software?"CPU 3D":"THREE.JS · 3D"}</div>
     <div className="quest-3d-compass" aria-hidden="true" style={{"--compass-angle":view.yaw+"deg"} as CSSProperties}><span>↑</span><small>N</small></div>
    </div>
    <div className="quest-camera-controls" dir="ltr" role="group" aria-label={ar?"تحكم الكاميرا":"Camera controls"}>
@@ -298,7 +305,7 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     <button type="button" onClick={()=>zoom(.16)} aria-label={ar?"كبّر العرض":"Zoom in"}>+</button>
     <button type="button" data-camera-top="" onClick={()=>setView(v=>({...v,top:!v.top,yaw:v.top?29:0,zoom:1}))} aria-pressed={view.top} aria-label={ar?"بدّل العرض العلوي":"Toggle top view"}>{ar?"علوي":"Top"}</button>
     <button type="button" onClick={()=>setView({yaw:29,zoom:1,top:false})} aria-label={ar?"استعد وضع الكاميرا":"Reset camera"}>⌂</button>
-    <span dir={ar?"rtl":"ltr"}>{slow?(ar?"وضع أداء مخفّض":"Performance mode"):(ar?"اسحب لتدوير الكاميرا":"Drag to orbit")}</span>
+    <span dir={ar?"rtl":"ltr"}>{software?(ar?"عرض 3D متوافق · اسحب للتدوير":"Compatible 3D · drag to orbit"):slow?(ar?"وضع أداء مخفّض":"Performance mode"):(ar?"اسحب لتدوير الكاميرا":"Drag to orbit")}</span>
    </div>
  </div>;
 }

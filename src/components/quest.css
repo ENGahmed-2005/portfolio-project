@@ -134,3 +134,4 @@
  .quest-3d-compass>span{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.quest-3d-compass>span{transition:none}}
+.quest-3d-viewport canvas[hidden]{display:none!important}
