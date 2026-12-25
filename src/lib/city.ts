@@ -1,3 +1,4 @@
+import {coastalPlazaObstacles} from "./cityCoastalPlazaData";
 import {schoolCourtyardObstacles} from "./citySchoolCourtyardData";
 import {oliveGardenObstacles} from "./cityOliveGardenData";
 export type CityId = "experience"|"khotwa"|"menupilot"|"rukza"|"process"|"contact"|"archive"|"skills"|"services";
@@ -112,6 +113,7 @@ for(const p of secondaryBuildings){
 export const harborTrail=[{x:-94,z:44,en:"Market street",ar:"شارع المحال"},{x:-109,z:44,en:"Coastal avenue",ar:"طريق الساحل"},{x:-132,z:44,en:"Fishing harbour",ar:"الميناء"}] as const;
 export const sceneryStops=[
  {id:"harborwalk",x:-94,z:44,yaw:Math.PI/2,en:"Harbour walk",ar:"جولة الميناء"},
+ {id:"plaza",x:-94.1,z:49.2,yaw:Math.PI,en:"Harbour courtyard",ar:"ساحة الميناء"},
  {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},
  {id:"garden",x:134.2,z:155.3,yaw:0,en:"Olive garden",ar:"حديقة الزيتون"},
  {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
@@ -120,7 +122,7 @@ export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];
-export const obstacles=[...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...places,...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+export const obstacles=[...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...places,...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 // Tree trunks are ordinary static scenery collisions, not objectives.
 const vegetationTrunks:{x:number;z:number;r:number}[]=[];
 for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});
@@ -136,6 +138,7 @@ export function collides(x:number,z:number,r=1.05){
  // at the promenade entrance and the player cannot pass the seawall.
  const onViewingDeck=r<=.55&&x>=-135.1+r&&x<bounds.minX+r&&z>=41+r&&z<=47-r;
  if((x<bounds.minX+r&&!onViewingDeck)||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r)return true;
+ if(r>.8&&x>-101.05-r&&x<-84.30+r&&z>47.17-r&&z<57.66+r)return true; // Courtyard is pedestrian-only.
  if(r>.8&&x>118-r&&x<149+r&&z>141-r&&z<168+r)return true; // Garden is pedestrian-only.
  if(vegetationTrunks.some(t=>Math.hypot(x-t.x,z-t.z)<r+t.r))return true;
  if(canals.some(c=>Math.abs(z-c.z)<c.width/2+r*.5)&&!bridges.some(b=>Math.abs(x-b)<(b===0?5.3:2.5)-r*.15))return true;

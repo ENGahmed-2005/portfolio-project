@@ -6,6 +6,7 @@ import {addCityDistantLOD} from "./cityDistantLOD";
 import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCitySchoolCourtyard} from "./citySchoolCourtyard";
 import {addCityCafeTerrace} from "./cityCafeTerrace";
+import {addCityCoastalPlaza} from "./cityCoastalPlaza";
 import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
 import {createCityTraffic} from "./cityTraffic";
@@ -110,6 +111,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
  for(let i=0;i<18;i++){const bx=-150-(i%5)*5.2,bz=40+Math.floor(i/5)*6.7;const boat=new T.Group();boat.position.set(bx,-.07,bz);boat.rotation.y=(i%4)*.14-.2;scene.add(boat);const hull=mesh(sphereG,["#506c78","#987f48","#b9ad8b","#637a70"][i%4],0,0,0,1.08,.38,2.65,boat);box("#c9b994",0,.25,0,1.22,.12,2.6,boat);box("#695f51",0,.43,.65,.8,.3,.75,boat);cyl("#b4a48b",0,.96,-.5,.035,1.3,boat);if(i===1||i===5||i===12)detailedProps.push({kind:"boat",x:bx,z:bz,scale:.47,rotation:boat.rotation.y,fallback:boat})}
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
+ const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
  const leavesGeo=new T.IcosahedronGeometry(1,callbacks.quality?1:0);
  function tree(x:number,z:number){const start=scene.children.length;
   const scale=.8+Math.abs(Math.sin(x*.7+z*.29))*.5;
@@ -382,19 +384,23 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    }}
   if(scene.fog instanceof T.Fog){scene.fog.near=top?450:highQuality?125:85;scene.fog.far=top?1100:highQuality?395:240}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}camera.lookAt(lookSmooth);
  }
+ let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function draw(){
-  setCamera();refreshHDProps();traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
-  const reveal=highQuality?112:82;const nearKeys=new Set<string>();for(const tile of architecture.tiles){tile.visible=!top&&Math.hypot(tile.userData.centerX-x,tile.userData.centerZ-z)<reveal;if(tile.visible)nearKeys.add(tile.name.split(" / ")[1])}
-  for(const tile of distant.tiles)tile.visible=!nearKeys.has(tile.userData.cellKey);canvas.dataset.detailTiles=String(nearKeys.size);
-  const detailRange=highQuality?120:80;
-  for(const group of kioskGroups)group.visible=top||Math.hypot(group.position.x-x,group.position.z-z)<detailRange;
+  const prepareStart=performance.now();setCamera();refreshHDProps();traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+  const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
+  if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
+   visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;
+   const reveal=highQuality?112:82;const nearKeys=new Set<string>();for(const tile of architecture.tiles){tile.visible=!top&&Math.hypot(tile.userData.centerX-x,tile.userData.centerZ-z)<reveal;if(tile.visible)nearKeys.add(tile.name.split(" / ")[1])}
+   for(const tile of distant.tiles)tile.visible=!nearKeys.has(tile.userData.cellKey);canvas.dataset.detailTiles=String(nearKeys.size);canvas.dataset.visibilityRefreshes=String(visibilityCount);
+   for(const group of kioskGroups)group.visible=top||Math.hypot(group.position.x-x,group.position.z-z)<detailRange;
+  }
   for(const [id,g] of fragmentMeshes)g.visible=!collected.has(id)&&(top||Math.hypot(g.position.x-x,g.position.z-z)<detailRange);
   for(const [id,g] of crateMeshes)g.visible=!destroyed.has(id)&&(top||Math.hypot(g.position.x-x,g.position.z-z)<detailRange);
   for(const g of [...kioskGroups,...crateMeshes.values()])if(g.visible)for(const item of g.children)if(item instanceof T.Sprite){const dx=camera.position.x-g.position.x,dz=camera.position.z-g.position.z;item.visible=top||Math.hypot(dx,dz)>4.2}
 
 
   let shadowRefresh=false;if(highQuality&&(shadowDirty||Math.hypot(x-shadowX,z-shadowZ)>1.9)){shadowRefresh=true;shadowDirty=false;shadowX=x;shadowZ=z;sun.target.position.set(x,heightAt(x,z),z);sun.position.set(x+morningSun.x*70,heightAt(x,z)+morningSun.y*70,z+morningSun.z*70);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
-  const start=performance.now();renderer.render(scene,camera);const cost=performance.now()-start;renderMsAverage=drawSamples===0?cost:renderMsAverage*.93+cost*.07;drawSamples++;
+  const start=performance.now();canvas.dataset.prepareMs=(start-prepareStart).toFixed(2);renderer.render(scene,camera);const cost=performance.now()-start;renderMsAverage=drawSamples===0?cost:renderMsAverage*.93+cost*.07;drawSamples++;
   canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.shadowRefresh=shadowRefresh?"yes":"no";canvas.dataset.renderMs=cost.toFixed(2);canvas.dataset.renderMeanMs=renderMsAverage.toFixed(2);canvas.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);
   // CPU render submission time is not FPS; use it solely as a modest adaptive-resolution hint.
   if(highQuality&&speed>.1&&!top&&drawSamples>25&&time-lastRatioChange>2200){const ratio=renderer.getPixelRatio(),cap=qualityPixelRatio(true);let next=ratio;if(renderMsAverage>38)next=Math.max(software?.65:.8,ratio-.1);else if(renderMsAverage<12&&!software)next=Math.min(cap,ratio+.05);if(Math.abs(next-ratio)>.025){lastRatioChange=time;renderer.setPixelRatio(next);shadowDirty=true}}
@@ -415,8 +421,9 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    if(!disposed){hdAssetReady=true;shadowDirty=true;canvas.dataset.environmentAssets="ready";canvas.dataset.pbrMaterials=String(installedMaps);draw()}
   }catch{if(!disposed)canvas.dataset.environmentAssets="fallback"}finally{hdAssetLoading=false}
  }
- function refreshHDProps(){
-  if(disposed)return;
+ let propRefreshX=Infinity,propRefreshZ=Infinity,propRefreshMode="";
+ function refreshHDProps(force=false){
+  if(disposed)return;const propKey=String(highQuality)+":"+String(top);if(!force&&propRefreshMode===propKey&&Math.hypot(propRefreshX-x,propRefreshZ-z)<2)return;propRefreshX=x;propRefreshZ=z;propRefreshMode=propKey;
   const visibleProps=new Set<typeof detailedProps[number]>();
   if(highQuality&&!top)for(const kind of ["palm","olive","boat"] as const){const limit=kind==="palm"?5:kind==="olive"?3:2;const near=detailedProps.filter(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<74).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,limit);near.forEach(p=>visibleProps.add(p))}
   for(const slot of detailedProps){const source=propSources.get(slot.kind),near=visibleProps.has(slot);
@@ -430,7 +437,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    void import("three/addons/loaders/GLTFLoader.js").then(async({GLTFLoader})=>{const gltf=await new GLTFLoader().loadAsync("/models/environment/"+file+".glb");
     if(disposed){gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose()}});return}
     gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex&&!surfaceTextures.includes(tex))surfaceTextures.push(tex)}});
-    propSources.set(kind,gltf.scene);canvas.dataset.hdProps=[...propSources.keys()].join(",");refreshHDProps();draw();
+    propSources.set(kind,gltf.scene);canvas.dataset.hdProps=[...propSources.keys()].join(",");refreshHDProps(true);draw();
    }).catch(()=>{/* keep the local procedural fallback */});
   }
  }
@@ -476,7 +483,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  function waypoint(id:CityId){arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
  function scenery(id:SceneryId){arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
- const candidates=id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};break}
+ const candidates=id==="plaza"?[[0,-5.2],[-8,-6],[8,-6]]:id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};break}
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()
  }
  function reset(){arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
