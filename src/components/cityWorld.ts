@@ -40,6 +40,8 @@ import {addCityStreetFinish} from "./cityStreetFinish";
 import {createCityCoastalBirds} from "./cityCoastalBirds";
 import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
+import {addCityJunctionMarks} from "./cityRoadJunctions";
+import {isOrdinaryJunction,skipsOldAvenueDash,avenueEdgeSpans} from "@/lib/cityRoadJunctions";
 import {coastalBirdsVisible} from "@/lib/cityCoastalBirdsData";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
@@ -127,9 +129,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function coastRibbon(color:string,offset:number,width:number,y:number){const v:number[]=[],uv:number[]=[],ids:number[]=[];const segments=160;for(let i=0;i<=segments;i++){const z=bounds.minZ+worldLength*i/segments,x=coastalAvenueX(z)+offset;v.push(x-width/2,y,z,x+width/2,y,z);uv.push((x-width/2)/5,z/5,(x+width/2)/5,z/5);if(i<segments){const j=i*2;ids.push(j,j+2,j+1,j+1,j+2,j+3)}}const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setIndex(ids);geo.computeVertexNormals();const mesh=new T.Mesh(geo,mats(color));mesh.receiveShadow=true;scene.add(mesh)}
  coastRibbon(road,0,5.7,.132);coastRibbon("#c9bc9d",-2.63,.15,.159);coastRibbon("#c9bc9d",2.63,.15,.159);
  for(const r of crossRoadSpans)box(road,(r.start+r.end)/2,.074,r.z,r.end-r.start,.14,6.3,scene,false);
- for(let z=bounds.minZ;z<bounds.maxZ;z+=5.4){box("#dbc79d",0,.155,z,.13,.027,1.55,scene,false);for(const x of bridges.filter(n=>n!==0))box("#d5c6a5",x===-106?coastalAvenueX(z):x,.155,z,.10,.023,1.2,scene,false)}
- for(const x of [-5.6,5.6,...bridges.filter(n=>n!==0&&n!==-106).flatMap(x=>[x-2.55,x+2.55])])box("#cfc4aa",x,.15,centerZ,.11,.03,worldLength,scene,false);
- for(const r of crossRoadSpans)for(const x of bridges.flatMap(b=>[b-3.2,b-2.2,b+2.2,b+3.2]).filter(x=>x>r.start&&x<r.end))box("#ece3cd",x,.16,r.z,1,.03,.14,scene,false);
+ for(let z=bounds.minZ;z<bounds.maxZ;z+=5.4){box("#dbc79d",0,.155,z,.13,.027,1.55,scene,false);for(const x of bridges.filter(n=>n!==0))if(!skipsOldAvenueDash(x,z))box("#d5c6a5",x===-106?coastalAvenueX(z):x,.155,z,.10,.023,1.2,scene,false)}
+ for(const x of [-5.6,5.6])box("#cfc4aa",x,.15,centerZ,.11,.03,worldLength,scene,false);
+ for(const bx of bridges.filter(n=>n!==0&&n!==-106))for(const x of [bx-2.55,bx+2.55])for(const [a,b] of avenueEdgeSpans(bx))box("#cfc4aa",x,.15,(a+b)/2,.11,.03,b-a,scene,false);
+ for(const r of crossRoadSpans)for(const b of bridges)if(!isOrdinaryJunction(b,r.z))for(const x of [b-3.2,b-2.2,b+2.2,b+3.2].filter(x=>x>r.start&&x<r.end))box("#ece3cd",x,.16,r.z,1,.03,.14,scene,false);
+ const junctionMarks=addCityJunctionMarks(scene);canvas.dataset.junctionMarkTriangles=String(junctionMarks.triangles);canvas.dataset.ordinaryJunctions=String(junctionMarks.junctions);canvas.dataset.markedCrossings=String(junctionMarks.crossings);
  const grades=addCityHillRoads(scene,mats(road),mats("#d5c6a5"),mats("#cfc4aa"));canvas.dataset.gradedRoadTriangles=String(grades.triangles);canvas.dataset.gradedRoadPatches=String(grades.patches);
  for(const channel of canals){
   const water=createCityWater({quality:callbacks.quality,channel:{z:channel.z,width:channel.width},deepColor:"#28616f",shallowColor:"#78ada5"});
