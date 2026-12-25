@@ -8,7 +8,8 @@
     "dev:fresh": "npm run clean && next dev",
     "typecheck": "tsc --noEmit",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:quest": "node --experimental-strip-types scripts/test-quest.mjs"
   },
   "dependencies": {
     "next": "^15.5.3",

@@ -422,3 +422,9 @@ body { background: var(--bg); }
 .journey-teaser-fine{display:block;color:#b9bfac;font-size:.77rem;margin-top:10px}
 @media(max-width:740px){.journey-teaser-grid{grid-template-columns:1fr;gap:27px}.journey-teaser-copy h2{max-width:none}.journey-teaser-copy{order:-1}.hero-studio-note{margin-top:15px}}
 @media(max-width:430px){.teaser-point>small{display:none}.teaser-map-tag{font-size:.55rem;top:8px;inset-inline-end:8px;padding:5px 7px}.teaser-point>b{width:26px;height:26px}.teaser-start>b{width:21px;height:21px}}
+
+.quest-teaser{aspect-ratio:15/10;border-color:#70806c;background:#24372f}
+.quest-teaser>.quest-world{width:100%;height:100%;display:block}
+.quest-play-badge{position:absolute;bottom:15px;left:15px;display:inline-flex;align-items:center;gap:8px;background:#e6bd84;color:#253129;font:700 .8rem var(--sans);padding:10px 14px;box-shadow:0 3px 0 #172c25}
+.quest-play-badge span{font-size:.95rem}
+.quest-teaser:hover .quest-play-badge{background:#f1d6a8}

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { copy, cvPath, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
 import { structuredData } from "@/lib/seo";
 import { sections, walkCopy } from "@/lib/sections";
-import { TrailDrawing, waypointStyle, waypoints } from "./JourneyArt";
+import { QuestPreview } from "./QuestWorld";
 
 type IconName = "forward" | "external" | "down" | "download" | "globe" | "pin" | "up" | "mail" | "map";
 export function Icon({ name }: { name: IconName }) {
@@ -66,7 +66,7 @@ function Hero({ lang }: { lang: Language }) {
       <p className="intro">{c.intro}</p>
       <div className="hero-actions">
         <a className="button" href="#work">{c.workCta}<Icon name="down" /></a>
-        <a className="hero-secondary" href={pagePath(lang,"explore")}><Icon name="map" />{lang === "ar" ? "استكشف مساري" : "Explore my journey"}<Icon name="forward" /></a>
+        <a className="hero-secondary" href={pagePath(lang,"explore")}><Icon name="map" />{lang === "ar" ? "العب رحلة البرمجة" : "Play Build Quest"}<Icon name="forward" /></a>
         <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}</span></a>
       </div>
       <p className="hero-studio-note"><span aria-hidden="true"/> {lang === "ar" ? "أتعلّم بالتطبيق، وأبني من احتياجات الناس." : "Learning by building. Designing around real needs."}</p>
@@ -160,16 +160,13 @@ function Work({ lang }: { lang: Language }) {
 
 function JourneyTeaser({ lang }: { lang: Language }) {
   const ar = lang === "ar";
-  const labels = ar ? ["الدراسة","طريقة العمل","MenuPilot","خطوة","رُكزة"] : ["Education","Craft","MenuPilot","Khotwa","Rukza"];
   return <section className="journey-teaser" aria-labelledby="journey-teaser-title">
     <div className="wrap journey-teaser-grid">
-      <a className="teaser-drawing" href={pagePath(lang,"explore")} aria-label={ar ? "افتح الخريطة المهنية التفاعلية" : "Open the interactive career atlas"} dir="ltr">
-        <TrailDrawing idPrefix="home-atlas" active={3}/>
-        {waypoints.map((node,index)=><span key={node.id} aria-hidden="true" className="teaser-point" style={waypointStyle(node.x,node.y)}><b>{String(index+1).padStart(2,"0")}</b><small dir={ar?"rtl":"ltr"}>{labels[index]}</small></span>)}
-        <span className="teaser-point teaser-start" aria-hidden="true" style={waypointStyle(78,416)}><b>AK</b></span>
-        <span className="teaser-map-tag" aria-hidden="true"><bdi>GAZA / 2026</bdi><Icon name="external"/></span>
+      <a className="teaser-drawing quest-teaser" href={pagePath(lang,"explore")} aria-label={ar ? "العب رحلة بناء المنتج" : "Play Build Quest"} dir="ltr">
+        <QuestPreview />
+        <span className="quest-play-badge" aria-hidden="true"><span>▶</span> {ar ? "العب الآن" : "PLAY NOW"}</span>
       </a>
-      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "مساري المهني" : "My journey"}</p><h2 id="journey-teaser-title">{ar ? "من غزة، أبني طريقي." : "From Gaza, building my way."}</h2><p>{ar ? "خمس محطات تكشف كيف أتعلم، وكيف أفكر في التصميم، وكيف أحوّل احتياجات حقيقية إلى واجهات ومنتجات. الخريطة ليست لعبة فقط، بل نافذة على القرارات وراء كل عمل." : "Five chapters connecting my engineering studies, design decisions and the products I build. Explore the ideas and contributions behind each project in an interactive illustrated atlas."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"افتح الخريطة التفاعلية":"Open the interactive map"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"خمس محطات · اختر أي محطة":"5 chapters · Explore any stop"}</span></div>
+      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة تفاعلية · AK" : "PLAYABLE PORTFOLIO · AK"}</p><h2 id="journey-teaser-title">{ar ? "رحلة بناء المنتج." : "Build Quest."}</h2><p>{ar ? "اكتشف رحلتي المهنية من خلال لعبة صغيرة: ثلاث مراحل مستوحاة من مشاريعي، اجمع وحدات التصميم والبيانات، فعّل المفاتيح، وحل تحديات البرمجة لتطلق المنتج." : "Discover my work through a small adventure: three environments inspired by my projects. Collect modules, activate switches, and solve frontend challenges to launch a product."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"ابدأ المغامرة":"Play Build Quest"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"3 مراحل · ألغاز · تقدم محفوظ":"3 levels · Puzzles · Saved progress"}</span></div>
     </div>
   </section>;
 }

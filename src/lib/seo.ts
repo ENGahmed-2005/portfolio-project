@@ -23,8 +23,8 @@ const projectSeoTitles: Record<ProjectSlug, Record<Language, string>> = {
 
 const sectionSeoTitles: Record<SectionSlug, Record<Language, string>> = {
   explore: {
-    en: "Interactive Career Atlas | Ahmed Kahlout",
-    ar: "خريطة المسار المهني التفاعلية | أحمد الكحلوت",
+    en: "Build Quest | Playable Portfolio | Ahmed Kahlout",
+    ar: "رحلة بناء المنتج | لعبة أحمد الكحلوت",
   },
   process: {
     en: "Bilingual UI Design Process | Ahmed Kahlout",

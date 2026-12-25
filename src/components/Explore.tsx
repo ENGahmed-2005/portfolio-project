@@ -1,17 +1,12 @@
 import { pagePath, type Language } from "@/lib/portfolio";
-import { sections, walkCopy } from "@/lib/sections";
 import { Footer, Header, Icon, JsonLd } from "./Portfolio";
-import { JourneyMap } from "./JourneyMap";
-import "./walk.css";
+import { BuildQuest } from "./BuildQuest";
+import "./quest.css";
 
-export function Explore({ lang }: { lang: Language }) {
-  const section = sections.explore[lang];
-  const ar = lang === "ar";
-  return <><Header lang={lang} slug="explore" /><main id="content" className="wrap walk-page" tabIndex={-1}>
-    <div className="walk-intro">
-      <div><p className="overline rule-label">{section.label} / AK</p><h1>{ar ? "من غزة،" : "From Gaza,"}<br/><em>{ar ? "أبني طريقي." : "building my way."}</em></h1><p>{walkCopy[lang].intro}</p></div>
-      <a className="walk-back" href={pagePath(lang)+"#work"}>{ar ? "تصفح كل المشاريع" : "Browse all projects"}<Icon name="forward" /></a>
-    </div>
-    <JourneyMap lang={lang}/>
-  </main><Footer lang={lang} /><JsonLd lang={lang} slug="explore" /></>;
+export function Explore({lang}:{lang:Language}){
+ const ar=lang==="ar";
+ return <><Header lang={lang} slug="explore"/><main id="content" className="wrap quest-page" tabIndex={-1}>
+  <header className="quest-intro"><div><p className="overline rule-label">AK / {ar?"تجربة تفاعلية":"PLAYABLE PORTFOLIO"}</p><h1>{ar?"رحلة بناء":"Build"} <em>{ar?"المنتج.":"Quest."}</em></h1><p>{ar?"من غزة، إلى عالم البرمجة. تحرّك بين ثلاث بيئات، اجمع المكونات، افتح البوابات، وحل تحديات التصميم والـ API والاختبار لإطلاق المنتج.":"From Gaza to the world of software. Explore three districts, collect modules, power gates, and solve interface, API and release challenges to launch a product."}</p></div><a href={pagePath(lang)+"#work"}>{ar?"تصفح المشاريع مباشرة":"Browse projects directly"}<Icon name="forward"/></a></header>
+  <BuildQuest lang={lang}/>
+ </main><Footer lang={lang}/><JsonLd lang={lang} slug="explore"/></>;
 }
