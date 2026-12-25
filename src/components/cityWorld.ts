@@ -10,6 +10,7 @@ import {chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCa
 import {createCityCameraQuery,type CameraTree} from "@/lib/cityCameraQuery";
 import {olivePositions} from "@/lib/cityOliveGardenData";
 import {makeArenaRadar,type ArenaRadar} from "@/lib/cityArenaRadar";
+import {createCityArenaScenery} from "./cityArenaScenery";
 import {arenaSite,arenaRules,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
 import {addCityDistantLOD} from "./cityDistantLOD";
 import {addCityOliveGarden} from "./cityOliveGarden";
@@ -193,7 +194,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const urban=addCityUrbanDetails(scene,secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p)),{quality:callbacks.quality,bounds,bridges,crossStreets,canals,heightAt,protectedPoints:[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}]});surfaceTextures.push(...urban.textures);canvas.dataset.buildings=String(secondaryBuildings.length);canvas.dataset.damagedBuildings=String(architecture.stats.damagedCount);
  const streetFinish=addCityStreetFinish(scene);surfaceTextures.push(...streetFinish.textures);canvas.dataset.streetFinishTriangles=String(streetFinish.stats.triangles);
  // An abstract debugging arena: separate from the real-world-inspired memorial scenery.
- let arenaBest=0;try{arenaBest=Math.max(0,Number(localStorage.getItem("amk-arena-best")||0)||0)}catch{}let arena=createArena({bestScore:arenaBest});let savedArenaResult=false;const arenaPad=new T.Mesh(new T.CircleGeometry(arenaSite.radius,64),new T.MeshStandardMaterial({color:"#263d43",roughness:.76}));arenaPad.rotation.x=-Math.PI/2;arenaPad.position.set(arenaSite.x,.18,arenaSite.z);scene.add(arenaPad);
+ let arenaBest=0;try{arenaBest=Math.max(0,Number(localStorage.getItem("amk-arena-best")||0)||0)}catch{}let arena=createArena({bestScore:arenaBest});let savedArenaResult=false;const debugArt=createCityArenaScenery(scene);surfaceTextures.push(...debugArt.textures);canvas.dataset.arenaSceneryTriangles=String(debugArt.triangles);canvas.dataset.arenaFloor="original-local";
  const routeDotGeometry=new T.CircleGeometry(.27,8);routeDotGeometry.rotateX(-Math.PI/2);
  const routeDotMaterial=new T.MeshBasicMaterial({color:"#f7c973",side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  const routeDots=new T.InstancedMesh(routeDotGeometry,routeDotMaterial,128);routeDots.count=0;routeDots.visible=false;routeDots.frustumCulled=false;routeDots.renderOrder=2;scene.add(routeDots);
@@ -214,8 +215,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   routeDots.count=n;routeDots.visible=n>0;routeDots.instanceMatrix.needsUpdate=true;canvas.dataset.guideMarkers=String(n);requestRender();
  }
  const arenaRing=new T.Mesh(new T.RingGeometry(.985,1,64),new T.MeshBasicMaterial({color:"#66dcae",side:T.DoubleSide,transparent:true,opacity:.78}));arenaRing.rotation.x=-Math.PI/2;arenaRing.position.set(arenaSite.x,.20,arenaSite.z);arenaRing.scale.setScalar(arenaSite.radius);scene.add(arenaRing);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;box("#3b6560",arenaSite.x+Math.cos(a)*13.15,.55,arenaSite.z+Math.sin(a)*13.15,.32,1.1,.32)}
- const glitchedBots:T.Group[]=[];for(let i=0;i<9;i++){const g=new T.Group();const core=mesh(new T.OctahedronGeometry(.63,0),"#bd775e",0,.7,0,.84,.78,.84,g);core.material=new T.MeshStandardMaterial({color:"#343d41",emissive:"#5c426c",emissiveIntensity:.38,metalness:.4,roughness:.38});box("#516267",0,.78,0,.92,.16,.24,g);box("#f6cb70",0,.78,.14,.52,.095,.07,g);const halo=new T.Mesh(new T.TorusGeometry(.72,.05,6,18),new T.MeshBasicMaterial({color:"#db974a"}));halo.rotation.x=Math.PI/2;halo.position.y=.55;g.add(halo);g.userData.core=core;g.userData.halo=halo;for(const side of [-1,1])box("#546e6b",side*.54,.73,0,.16,.20,.51,g);g.visible=false;scene.add(g);glitchedBots.push(g)}
+ const glitchedBots=debugArt.glitches;
  const arenaWarnings:T.Line[]=[];for(let i=0;i<9;i++){const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute([0,0,0,0,0,0],3));const line=new T.Line(geo,new T.LineBasicMaterial({color:"#ffb76d",transparent:true,opacity:.72}));line.frustumCulled=false;line.visible=false;scene.add(line);arenaWarnings.push(line)}
  const arenaPickups:T.Group[]=[];for(let i=0;i<3;i++){const g=new T.Group();const core=new T.Mesh(new T.OctahedronGeometry(.34),new T.MeshStandardMaterial({color:"#77d9bd",emissive:"#3aa585",emissiveIntensity:.44,roughness:.36}));core.position.y=.65;g.add(core);const ring=new T.Mesh(new T.TorusGeometry(.62,.045,6,20),new T.MeshBasicMaterial({color:"#9bedd4"}));ring.rotation.x=Math.PI/2;ring.position.y=.16;g.add(ring);g.userData.core=core;g.userData.halo=ring;g.visible=false;scene.add(g);arenaPickups.push(g)}
  function texture(text:string,sub:string,color:string){const c=document.createElement("canvas");c.width=768;c.height=240;const ctx=c.getContext("2d")!;ctx.fillStyle="#253832";ctx.fillRect(0,0,768,240);ctx.fillStyle=color;ctx.fillRect(0,0,18,240);ctx.textAlign="center";ctx.fillStyle="#f9eedb";ctx.font="bold 56px sans-serif";ctx.fillText(text,384,102,714);ctx.fillStyle="#c7d0bf";ctx.font="32px sans-serif";ctx.fillText(sub,384,173,690);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
@@ -526,7 +526,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function draw(){
   const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();refreshHDProps();
-  const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible},
+  const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:neighbours.filter(n=>n.root.visible).map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
@@ -658,8 +658,15 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(arena.state.eventSerial!==serial){const event=arena.state.lastEvent;if(event?.startsWith("pickup"))callbacks.onArenaCue?.("collect");else if(event==="wave_clear"||event==="won")callbacks.onArenaCue?.("stage");else if(event==="damage")callbacks.onArenaCue?.("wrong")}
   }
   persistArenaResult();
-  const kindColors={tracker:"#7bc7ad",runner:"#f5b36c",buffer:"#78b0f0",orbiter:"#bf9ded"} as const;
-  for(let i=0;i<glitchedBots.length;i++){const b=arena.bots[i],g=glitchedBots[i],line=arenaWarnings[i];g.visible=Boolean(arena.state.status==="playing"&&b?.alive);line.visible=Boolean(g.visible&&b?.intent==="warning");if(g.visible){const color=kindColors[b.kind];const core=g.userData.core as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>,halo=g.userData.halo as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;core.material.emissive.set(b.intent==="warning"?"#fa9f65":color);core.material.emissiveIntensity=b.intent==="warning"?1.2:.45;halo.material.color.set(b.intent==="warning"?"#ffe2a4":color);g.position.set(b.x,.4+Math.sin(now*.003+b.phase)*.18,b.z);g.rotation.y=Math.atan2(x-b.x,z-b.z);if(line.visible){const a=line.geometry.attributes.position;a.setXYZ(0,b.x,.25,b.z);a.setXYZ(1,b.targetX,.25,b.targetZ);a.needsUpdate=true}}}
+  debugArt.setStage(arena.state.wave,arena.state.status,arena.state.ringWarning);
+  for(let i=0;i<glitchedBots.length;i++){
+   const b=arena.bots[i],visual=glitchedBots[i],g=visual.root,line=arenaWarnings[i];
+   g.visible=Boolean(arena.state.status==="playing"&&b?.alive);line.visible=Boolean(g.visible&&b?.intent==="warning");
+   if(g.visible){visual.set(b.kind,b.intent,b.hp);g.position.set(b.x,.4+(reduced?0:Math.sin(now*.003+b.phase)*.18),b.z);g.rotation.y=Math.atan2(x-b.x,z-b.z);
+    if(line.visible){const a=line.geometry.attributes.position;a.setXYZ(0,b.x,.25,b.z);a.setXYZ(1,b.targetX,.25,b.targetZ);a.needsUpdate=true}}
+  }
+  const arenaKinds=[...new Set(glitchedBots.filter(g=>g.root.visible).map(g=>g.kind()))].sort().join(",");
+  if(canvas.dataset.arenaVisualKinds!==arenaKinds)canvas.dataset.arenaVisualKinds=arenaKinds;
   for(let i=0;i<arenaPickups.length;i++){const item=arena.pickups[i],g=arenaPickups[i];g.visible=Boolean(arena.state.status==="playing"&&item?.active);if(g.visible){const color=item.kind==="energy"?"#86d4ac":item.kind==="shield"?"#9fbfff":"#f3cf79";(g.userData.core as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>).material.color.set(color);(g.userData.halo as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>).material.color.set(color);g.position.set(item.x,.2,item.z);if(!reduced)g.rotation.y=now*.001}}
 
   for(const item of fragments){if(!collected.has(item.id)&&Math.hypot(x-item.x,z-item.z)<1.35){collected.add(item.id);fragmentMeshes.get(item.id)!.visible=false;callbacks.onPickup(item.id);changed=true}}

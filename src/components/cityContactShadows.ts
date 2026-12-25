@@ -1,6 +1,6 @@
 import * as T from "three";
-import {cityContactGround,contactPose} from "@/lib/cityGroundContact";
-type ContactSubject={x:number;z:number;yaw?:number;visible:boolean};
+import {cityContactGround,contactPose,type ContactGround} from "@/lib/cityGroundContact";
+type ContactSubject={x:number;z:number;yaw?:number;visible:boolean;ground?:ContactGround};
 function texture(){
  const c=document.createElement("canvas");c.width=c.height=96;
  const g=c.getContext("2d")!,radial=g.createRadialGradient(48,48,0,48,48,48);
@@ -18,7 +18,7 @@ export function createCityContactShadows(scene:T.Object3D){
  let visible=0,playerOpacity=0,carOpacity=0;
  function place(mesh:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>,s:ContactSubject|undefined,kind:"person"|"car"|"resident",j:number,high:boolean,night:boolean,top:boolean){
   mesh.visible=Boolean(s?.visible&&!top);if(!mesh.visible||!s)return 0;
-  const ground=cityContactGround(s.x,s.z),p=contactPose(kind,j,high,night);mesh.position.set(s.x,ground.y,s.z);mesh.scale.set(p.width,1,p.depth);
+  const ground=s.ground??cityContactGround(s.x,s.z),p=contactPose(kind,j,high,night);mesh.position.set(s.x,ground.y,s.z);mesh.scale.set(p.width,1,p.depth);
   normal.set(-ground.slopeX,1,-ground.slopeZ).normalize();mesh.quaternion.setFromUnitVectors(up,normal);turn.setFromAxisAngle(up,s.yaw??0);mesh.quaternion.multiply(turn);mesh.material.opacity=p.opacity;visible++;return p.opacity
  }
  function update(args:{person:ContactSubject;car:ContactSubject;residents:readonly ContactSubject[];jump:number;high:boolean;night:boolean;top:boolean}){
