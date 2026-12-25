@@ -1,0 +1,268 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export type CitySoundOptions = {
+  enabled: boolean;
+  near: string | boolean | null;
+  speed: number;
+  active: boolean;
+  walking?: boolean;
+  music?: boolean;
+  nature?: boolean;
+  effects?: boolean;
+};
+
+const contextType = () =>
+  window.AudioContext ??
+  (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+const blend = (param: AudioParam, value: number, now: number, speed = 0.075) => {
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(value, now, speed);
+};
+
+function setup(ctx: AudioContext) {
+  const makeGain = (dest: AudioNode, volume = 0) => {
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    gain.connect(dest);
+    return gain;
+  };
+  const filter = (type: BiquadFilterType, hz: number, dest: AudioNode, q = 0.707) => {
+    const node = ctx.createBiquadFilter();
+    node.type = type;
+    node.frequency.value = hz;
+    node.Q.value = q;
+    node.connect(dest);
+    return node;
+  };
+  const master = makeGain(ctx.destination);
+  const music = makeGain(master);
+  const nature = makeGain(master);
+  const keyboard = makeGain(master);
+  const engine = makeGain(master);
+  const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 2), ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  // Seeded white noise, filtered into three distinct textures below.
+  let seed = 7927;
+  for (let i = 0; i < data.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] = (seed / 0xffffffff) * 2 - 1;
+  }
+  const air = ctx.createBufferSource();
+  air.buffer = noise;
+  air.loop = true;
+  const surfLevel = makeGain(nature, 0.1);
+  const breezeLevel = makeGain(nature, 0.055);
+  air.connect(filter("lowpass", 460, surfLevel));
+  air.connect(filter("bandpass", 820, breezeLevel, 0.42));
+  air.start();
+
+  function oscillator(type: OscillatorType, pitch: number, destination: AudioNode) {
+    const source = ctx.createOscillator();
+    source.type = type;
+    source.frequency.value = pitch;
+    source.connect(destination);
+    return source;
+  }
+  function modulate(pitch: number, depth: number, target: AudioParam) {
+    const amount = ctx.createGain();
+    amount.gain.value = depth;
+    amount.connect(target);
+    oscillator("sine", pitch, amount).start();
+  }
+  modulate(0.145, 0.08, surfLevel.gain);
+  modulate(0.237, 0.035, breezeLevel.gain);
+
+  const engineLevel = makeGain(engine);
+  const motorLow = oscillator("sine", 49, engineLevel);
+  const motorHigh = oscillator("triangle", 98, makeGain(engineLevel, 0.2));
+  const motorWhine = oscillator("sine", 224, makeGain(engineLevel, 0.12));
+  motorLow.start();
+  motorHigh.start();
+  motorWhine.start();
+
+  function tone(dest: AudioNode, type: OscillatorType, freq: number, at: number, life: number, level: number, sweep?: number) {
+    const env = makeGain(dest, 0);
+    const voice = oscillator(type, freq, env);
+    if (sweep) voice.frequency.exponentialRampToValueAtTime(sweep, at + life * 0.77);
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(level, at + life * 0.19);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + life * 0.96);
+    voice.onended = () => { voice.disconnect(); env.disconnect(); };
+    voice.start(at);
+    voice.stop(at + life);
+  }
+
+  const keyFilter = filter("bandpass", 1900, keyboard, 0.84);
+  function key(at: number, variation: number) {
+    const strike = ctx.createBufferSource();
+    strike.buffer = noise;
+    const env = makeGain(keyFilter, 0);
+    strike.connect(env);
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(0.085, at + 0.002);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.043);
+    strike.onended = () => { strike.disconnect(); env.disconnect(); };
+    strike.start(at, variation * 1.8, 0.047);
+    tone(keyboard, "sine", 273 + variation * 95, at, 0.035, 0.017);
+  }
+
+  // A sparse, non-metric original progression: soft partials rather than a lead or hook.
+  const pads = [
+    [130.81, 196, 293.66],
+    [116.54, 174.61, 261.63],
+    [146.83, 220, 311.13],
+    [123.47, 185, 277.18],
+  ];
+  let harmonicStep = 0;
+  let nextPad = 0;
+  let nextBird = 0;
+  let nextKey = 0;
+  let lastNear: CitySoundOptions["near"] = null;
+
+  function setLevels(o: CitySoundOptions, audible: boolean) {
+    const now = ctx.currentTime;
+    blend(master.gain, audible ? 0.52 : 0, now);
+    blend(music.gain, o.music !== false ? 0.61 : 0, now);
+    blend(nature.gain, o.nature !== false ? 0.51 : 0, now);
+    blend(keyboard.gain, o.effects !== false && Boolean(o.near) ? 0.66 : 0, now);
+    blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
+    const speed = o.walking || !Number.isFinite(o.speed) ? 0 : Math.min(1, Math.abs(o.speed) / 14);
+    blend(engineLevel.gain, speed > 0.028 ? 0.012 + speed * 0.102 : 0, now);
+    blend(motorLow.frequency, 49 + 61 * speed, now);
+    blend(motorHigh.frequency, 98 + 122 * speed, now);
+    blend(motorWhine.frequency, 224 + 313 * speed, now);
+  }
+
+  function schedule(o: CitySoundOptions) {
+    const now = ctx.currentTime;
+    const at = now + 0.025;
+    if (o.music !== false && now >= nextPad) {
+      const pad = pads[harmonicStep++ % pads.length];
+      pad.forEach((pitch, i) => {
+        const entry = at + i * 0.17;
+        tone(music, "sine", pitch, entry, 9 + i * 0.6, i === 0 ? 0.066 : 0.044);
+        tone(music, "sine", pitch * 2.003, entry, 5 + i * 0.56, 0.008);
+      });
+      nextPad = now + 7.8;
+    }
+    if (o.nature !== false && now >= nextBird) {
+      const shift = Math.random() * 350;
+      tone(nature, "sine", 1920 + shift, at, 0.18, 0.023, 2740 + shift);
+      tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
+      nextBird = now + 7.5 + Math.random() * 9;
+    }
+    if (o.near !== lastNear) {
+      lastNear = o.near;
+      nextKey = now + 0.31;
+    }
+    if (o.effects !== false && o.near && now >= nextKey) {
+      key(at, Math.random());
+      if (Math.random() > 0.27) key(at + 0.108, Math.random());
+      if (Math.random() > 0.51) key(at + 0.235, Math.random());
+      nextKey = now + 0.65 + Math.random() * 0.74;
+    }
+  }
+  return { setLevels, schedule };
+}
+
+export function useCitySound(options: CitySoundOptions) {
+  const settings = useRef(options);
+  settings.current = options;
+  const ctx = useRef<AudioContext | null>(null);
+  const graph = useRef<ReturnType<typeof setup> | null>(null);
+  const optedIn = useRef(false);
+  const mount = useRef(false);
+  const frame = useRef<number | undefined>(undefined);
+  const defer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const [supported, setSupported] = useState(false);
+  const stopTick = useCallback(() => {
+    clearInterval(timer.current);
+    timer.current = undefined;
+  }, []);
+
+  const sync = useCallback(() => {
+    const c = ctx.current;
+    if (!c || c.state === "closed") return;
+    const o = settings.current;
+    if (!optedIn.current || !o.enabled || !o.active || document.hidden) {
+      graph.current?.setLevels(o, false);
+      stopTick();
+      if (c.state !== "suspended") void c.suspend().catch(() => {});
+      return;
+    }
+    if (c.state !== "running") void c.resume().catch(() => {});
+    if (!graph.current) return;
+    graph.current.setLevels(o, true);
+    if (!timer.current) {
+      const tick = () => {
+        if (!document.hidden && c.state === "running") graph.current?.schedule(settings.current);
+      };
+      tick();
+      timer.current = setInterval(tick, 144);
+    }
+  }, [stopTick]);
+
+  const start = useCallback(() => {
+    // Called only by the explicitly labeled sound control. Initial context resume
+    // is requested inside the gesture for mobile Safari; graph setup waits for paint.
+    if (optedIn.current && ctx.current) return;
+    try {
+      const C = contextType();
+      if (!C) return;
+      const c = ctx.current ?? new C();
+      ctx.current = c;
+      optedIn.current = true;
+      void c.resume().catch(() => {});
+      if (graph.current) return;
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+      clearTimeout(defer.current);
+      frame.current = requestAnimationFrame(() => {
+        defer.current = setTimeout(() => {
+          if (!mount.current || !optedIn.current || ctx.current !== c || c.state === "closed") return;
+          try {
+            graph.current = setup(c);
+            sync();
+          } catch {
+            optedIn.current = false;
+            ctx.current = null;
+            setSupported(false);
+            void c.close().catch(() => {});
+          }
+        }, 0);
+      });
+    } catch {
+      setSupported(false);
+    }
+  }, [sync]);
+
+  const stop = useCallback(() => {
+    optedIn.current = false;
+    sync();
+  }, [sync]);
+
+  useEffect(() => {
+    mount.current = true;
+    setSupported(Boolean(contextType()));
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      mount.current = false;
+      optedIn.current = false;
+      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+      clearTimeout(defer.current);
+      stopTick();
+      document.removeEventListener("visibilitychange", sync);
+      const c = ctx.current;
+      ctx.current = null;
+      graph.current = null;
+      if (c && c.state !== "closed") void c.close().catch(() => {});
+    };
+  }, [stopTick, sync]);
+
+  const { enabled, active, near, speed, walking, music, nature, effects } = options;
+  useEffect(sync, [sync, enabled, active, near, speed, walking, music, nature, effects]);
+  return { start, stop, supported };
+}

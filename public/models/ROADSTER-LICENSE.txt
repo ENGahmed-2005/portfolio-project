@@ -1,0 +1,8 @@
+Tesla Roadster 2020 | www.vecarz.com
+Author: vecarz / heynic (https://sketchfab.com/heynic)
+Model: https://sketchfab.com/3d-models/tesla-roadster-2020-wwwvecarzcom-fac3d813620f4c4a95da1933c2592069
+Original model creator: metarex.4d (https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8)
+Licensed under Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Attributed distribution: https://github.com/RidaNaz/Tesla-3D-Scroll-Animation#credits--licenses
+Changes: geometry simplified, textures resized/compressed, geometry repacked with Meshopt, scale/orientation/paint adapted to AMK Creative City. Original attribution metadata retained in the GLB.
+This is an artist-made vehicle model and does not imply Tesla affiliation or endorsement.
