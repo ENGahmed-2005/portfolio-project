@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { copy, cvPath, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
+import { copy, cvPath, linkedWork, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
 import { structuredData } from "@/lib/seo";
 import { sections, walkCopy } from "@/lib/sections";
 
@@ -27,17 +27,18 @@ export function JsonLd({ lang, slug }: { lang: Language; slug?: PageSlug }) {
 
 export function Header({ lang, slug }: { lang: Language; slug?: PageSlug }) {
   const c = copy[lang];
-  const home = slug ? pagePath(lang) : "";
+  const home = pagePath(lang);
+  const profile = slug === "profile" ? "" : pagePath(lang, "profile");
   const alt = otherLanguage(lang);
   return <>
     <a className="skip" href="#content">{c.skip}</a>
     <header className="masthead" id="top">
       <div className="wrap masthead-inner">
-        <a className="brand" href={home || "#top"}><img src="/icon.svg" alt="" width="36" height="36" />{c.name}</a>
+        <a className="brand" href={home}><img src="/icon.svg" alt="" width="36" height="36" />{c.name}</a>
         <nav aria-label={c.nav} className="main-nav">
-          <a className="map-nav" href={pagePath(lang, "explore")} aria-current={slug === "explore" ? "page" : undefined}><Icon name="map" />{walkCopy[lang].nav}</a>
-          <a href={home + "#work"}>{c.work}</a><a href={home + "#about"}>{c.about}</a>
-          <a className="contact-nav" href={home + "#contact"}>{c.contact}<Icon name="forward" /></a>
+          <a className="map-nav" href={home} aria-current={!slug || slug === "explore" ? "page" : undefined}><Icon name="map" />{walkCopy[lang].nav}</a>
+          <a href={profile + "#work"}>{c.work}</a><a href={profile + "#about"}>{c.about}</a>
+          <a className="contact-nav" href={profile + "#contact"}>{c.contact}<Icon name="forward" /></a>
         </nav>
         <a className="language" href={pagePath(alt, slug)} hrefLang={alt} lang={alt} aria-label={c.switchLabel}><Icon name="globe" />{lang === "en" ? "العربية" : "English"}</a>
       </div>
@@ -65,7 +66,7 @@ function Hero({ lang }: { lang: Language }) {
       <h1 id="hero-title">{c.heroOne} <br /><em>{c.heroTwo}</em></h1>
       <p className="intro">{c.intro}</p>
       <div className="hero-actions">
-        <a className="button" href={pagePath(lang,"explore")}>{lang === "ar" ? "استكشف المدينة 3D" : "Enter the 3D city"}<Icon name="forward" /></a>
+        <a className="button" href={pagePath(lang)}>{lang === "ar" ? "استكشف المدينة 3D" : "Enter the 3D city"}<Icon name="forward" /></a>
         <a className="hero-secondary" href="#work">{c.workCta}<Icon name="down" /></a>
         <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}</span></a>
       </div>
@@ -98,7 +99,7 @@ function ProfileSummary({ lang }: { lang: Language }) {
         <h2 id="profile-summary-title">{c.profileTitle}</h2>
         <p className="profile-summary-text">{c.profileSummary}</p>
       </div>
-      <div className="services" aria-labelledby="services-title">
+      <div className="services" id="services" aria-labelledby="services-title">
         <h3 id="services-title">{c.servicesTitle}</h3>
         <dl>{c.services.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl>
       </div>
@@ -128,7 +129,7 @@ function Work({ lang }: { lang: Language }) {
   const c = copy[lang];
   return <section className="work-section" id="work" aria-labelledby="work-title">
     <div className="wrap project-index">
-      <div className="work-views"><p className="overline rule-label">{c.workKicker}</p><a className="map-return" href={pagePath(lang, "explore")}><Icon name="map" />{sections.explore[lang].label}</a></div>
+      <div className="work-views"><p className="overline rule-label">{c.workKicker}</p><a className="map-return" href={pagePath(lang)}><Icon name="map" />{sections.explore[lang].label}</a></div>
       <div className="section-head">
         <div><h2 id="work-title">{c.workTitle}<span className="period" aria-hidden="true">.</span></h2><p className="work-detail">{c.workDetail}</p></div>
         <fieldset className="filters"><legend className="sr">{c.filterLabel}</legend>
@@ -162,26 +163,19 @@ function JourneyTeaser({ lang }: { lang: Language }) {
   const ar = lang === "ar";
   return <section className="journey-teaser" aria-labelledby="journey-teaser-title">
     <div className="wrap journey-teaser-grid">
-      <a className="teaser-drawing quest-teaser" href={pagePath(lang,"explore")} aria-label={ar ? "استكشف مدينة AMK" : "Explore AMK Creative City"} dir="ltr">
-        <Image src="/media/amk-creative-city.webp" width={1240} height={630} alt={ar ? "لقطة فعلية للمدينة الساحلية AMK" : "Actual AMK Creative City coastal scene"} sizes="(max-width: 740px) 95vw, 650px" quality={90} />
+      <a className="teaser-drawing quest-teaser" href={pagePath(lang)} aria-label={ar ? "استكشف مدينة AMK" : "Explore AMK Creative City"} dir="ltr">
+        <Image src="/media/amk-creative-city.webp" width={1384} height={666} alt={ar ? "لقطة فعلية للمدينة الساحلية AMK" : "Actual AMK Creative City coastal scene"} sizes="(max-width: 740px) 95vw, 650px" quality={90} />
         <span className="quest-play-badge" aria-hidden="true"><span>▶</span> {ar ? "استكشف الآن" : "EXPLORE NOW"}</span>
       </a>
-      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة ثلاثية الأبعاد · AMK" : "3D PLAYABLE PORTFOLIO · AMK"}</p><h2 id="journey-teaser-title">{ar ? "مدينة AMK." : "Creative City."}</h2><p>{ar ? "قد الرودستر في مدينة ساحلية مستوحاة من غزة. أنجز مهام ثلاث مراحل، اجمع شرائح الكود وارفع مستواك، أو تصفّح أعمالي مباشرةً." : "Drive a Roadster through a coastal city inspired by Gaza. Complete three story chapters, collect code chips and level up, or browse my work directly."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"استكشف المدينة":"Enter Creative City"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"٣ مراحل · ١٢ شريحة · قيادة حرة":"3 chapters · 12 chips · Free roam"}</span></div>
+      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة ثلاثية الأبعاد · AMK" : "3D PLAYABLE PORTFOLIO · AMK"}</p><h2 id="journey-teaser-title">{ar ? "مدينة AMK." : "Creative City."}</h2><p>{ar ? "قد الرودستر في مدينة ساحلية مستوحاة من غزة. أنجز مهام أربع مراحل، اجمع شرائح الكود وارفع مستواك، أو تصفّح أعمالي مباشرةً." : "Drive a Roadster through a coastal city inspired by Gaza. Complete four story chapters, collect code chips and level up, or browse my work directly."}</p><a className="journey-teaser-cta" href={pagePath(lang)}>{ar?"استكشف المدينة":"Enter Creative City"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"٤ مراحل · ٢٤ شريحة · عالم مفتوح":"4 chapters · 24 chips · Open world"}</span></div>
     </div>
   </section>;
 }
 
-const linkedWork = [
-  { name: "EVAN Restaurant", en: "Restaurant table interface · earlier web project", ar: "واجهة طاولات المطعم · مشروع ويب سابق", url: "https://engahmed-2005.github.io/EVAN-res/", code: "https://github.com/ENGahmed-2005/EVAN-res", live: true },
-  { name: "Super Haa Adventure / مغامرة الهاء الخارقة", en: "Interactive Arabic learning game · web demo", ar: "لعبة تعليمية عربية تفاعلية · تجربة ويب", url: "https://engahmed-2005.github.io/gamePlay/", code: "https://github.com/ENGahmed-2005/gamePlay", live: true },
-  { name: "Nabta", en: "Team portfolio concept · source code", ar: "فكرة موقع للفريق · الكود المصدري", url: "https://github.com/ENGahmed-2005/nabta", live: false },
-  { name: "React JS practice", en: "Frontend learning exercises · source code", ar: "تمارين تعلم الواجهات · الكود المصدري", url: "https://github.com/ENGahmed-2005/react-JS-task", live: false },
-  { name: "EVAN Menu", en: "Restaurant menu exercise · source code (web preview unavailable)", ar: "تمرين قائمة مطعم · الكود المصدري (المعاينة غير متاحة)", url: "https://github.com/ENGahmed-2005/evan-menu", live: false },
-  { name: "Earlier portfolio", en: "Previous personal website · archived design", ar: "موقعي الشخصي السابق · تصميم سابق", url: "https://engahmed-2005.github.io/portfolio/", code: "https://github.com/ENGahmed-2005/portfolio", live: true },
-] as const;
+
 
 function LinkedProjects({ lang }: { lang: Language }) {
-  return <section className="wrap linked-projects" aria-labelledby="linked-work-title">
+  return <section className="wrap linked-projects" id="archive" aria-labelledby="linked-work-title">
     <div className="linked-heading"><p className="overline rule-label">{lang === "en" ? "Project archive" : "أرشيف المشاريع"}</p><h2 id="linked-work-title">{lang === "en" ? "More things I’ve built." : "المزيد من أعمالي."}</h2><p>{lang === "en" ? "Explore published web demos and public project repositories. Learning projects and source-only links are marked separately." : "تصفّح تجارب الويب المنشورة ومستودعات المشاريع العامة؛ الأعمال التدريبية وروابط الكود فقط مميزة بوضوح."}</p></div>
     <ul className="linked-list">{linkedWork.map(item => <li key={item.name}><div><h3><bdi>{item.name}</bdi></h3><p>{item[lang]}</p></div><div className="linked-actions"><a href={item.url}>{item.live ? (lang === "en" ? "Open demo" : "فتح التجربة") : (lang === "en" ? "Source code" : "الكود المصدري")}<Icon name="external" /></a>{"code" in item && <a href={item.code}>{lang === "en" ? "Code" : "الكود"}<Icon name="external" /></a>}</div></li>)}</ul>
   </section>;
@@ -213,7 +207,7 @@ function Contact({ lang }: { lang: Language }) {
 }
 
 export function Home({ lang }: { lang: Language }) {
-  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><JourneyTeaser lang={lang} /><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
+  return <><Header lang={lang} slug="profile" /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><JourneyTeaser lang={lang} /><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} slug="profile" /></>;
 }
 
 export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug }) {
@@ -223,7 +217,7 @@ export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug })
   const nextSlug = projectSlugs[(projectSlugs.indexOf(slug) + 1) % projectSlugs.length];
   return <><Header lang={lang} slug={slug} />
     <main className="wrap case-page" id="content" tabIndex={-1}>
-      <div className="case-trail"><a className="case-back" href={pagePath(lang) + "#work"}><Icon name="forward" />{c.back}</a><a className="map-return" href={pagePath(lang, "explore")}><Icon name="map" />{walkCopy[lang].back}</a></div>
+      <div className="case-trail"><a className="case-back" href={pagePath(lang, "profile") + "#work"}><Icon name="forward" />{c.back}</a><a className="map-return" href={pagePath(lang)}><Icon name="map" />{walkCopy[lang].back}</a></div>
       <section className="case-intro" aria-labelledby="case-title">
         <div><p className="overline rule-label">{p.field}</p><h1 id="case-title">{p.name}</h1><p className="intro">{p.summary}</p></div>
         <dl className="specs"><div><dt>{c.roleLabel}</dt><dd>{p.role}</dd></div><div><dt>{c.techLabel}</dt><dd><bdi>{project.tools.join(" · ")}</bdi></dd></div></dl>

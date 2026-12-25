@@ -1,20 +1,37 @@
-import {fragments,places,type CityId} from "./city";
-export const cityStages=[
- {ids:["experience","khotwa"] as CityId[],en:"01 / Foundations",ar:"٠١ / الأساسيات"},
- {ids:["menupilot","rukza"] as CityId[],en:"02 / Product builder",ar:"٠٢ / بناء المنتجات"},
- {ids:["process","contact"] as CityId[],en:"03 / Launch",ar:"٠٣ / الإطلاق"}
+import {crates,fragments,places,type CityId} from "./city";
+
+type CityStage={ids:readonly CityId[];en:string;ar:string};
+export const cityStages:readonly CityStage[]=[
+ {ids:["experience","khotwa"],en:"01 / Foundations",ar:"٠١ / الأساسيات"},
+ {ids:["menupilot","rukza"],en:"02 / Product builder",ar:"٠٢ / بناء المنتجات"},
+ {ids:["process","contact"],en:"03 / Launch",ar:"٠٣ / الإطلاق"},
+ {ids:["archive","skills","services"],en:"04 / Portfolio district",ar:"٠٤ / حيّ معرض الأعمال"}
 ];
-export type CityProgress={visited:CityId[];completed:CityId[];collected:string[]};
-export const emptyProgress:CityProgress={visited:[],completed:[],collected:[]};
-const validate=(value:unknown,allowed:string[])=>Array.isArray(value)?[...new Set(value.filter(x=>typeof x==="string"&&allowed.includes(x)))]:[];
+
+export const CITY_XP_PER_LEVEL=175;
+export const CITY_MAX_LEVEL=10;
+export const CITY_CRATE_XP=40;
+export type CityProgress={visited:CityId[];completed:CityId[];collected:string[];destroyed:string[]};
+export const emptyProgress:CityProgress={visited:[],completed:[],collected:[],destroyed:[]};
+function validate<T extends string>(value:unknown,allowed:readonly T[]):T[]{
+ if(!Array.isArray(value))return [];
+ const ids=new Set<string>(allowed);
+ return [...new Set(value.filter((id:unknown):id is T=>typeof id==="string"&&ids.has(id)))];
+}
 export function normalizeProgress(value:unknown):CityProgress{
  const p=value&&typeof value==="object"?value as Partial<CityProgress>:{};
- const valid=places.map(x=>x.id);const completed=validate(p.completed,valid) as CityId[];
- return {visited:[...new Set([...(validate(p.visited,valid) as CityId[]),...completed])],completed,collected:validate(p.collected,fragments.map(x=>x.id))};
+ const valid=places.map(x=>x.id);
+ const completed=validate(p.completed,valid);
+ return {
+  visited:[...new Set([...validate(p.visited,valid),...completed])],
+  completed,
+  collected:validate(p.collected,fragments.map(x=>x.id)),
+  destroyed:validate(p.destroyed,crates.map(x=>x.id)),
+ };
 }
-export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25}
-export function stageFor(p:CityProgress){const i=cityStages.findIndex(s=>s.ids.some(id=>!p.completed.includes(id)));return i===-1?3:i}
-export function levelFor(p:CityProgress){return Math.min(6,1+Math.floor(xpFor(p)/175))}
+export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25+p.destroyed.length*CITY_CRATE_XP}
+export function stageFor(p:CityProgress){const i=cityStages.findIndex(s=>s.ids.some(id=>!p.completed.includes(id)));return i===-1?cityStages.length:i}
+export function levelFor(p:CityProgress){return Math.min(CITY_MAX_LEVEL,1+Math.floor(xpFor(p)/CITY_XP_PER_LEVEL))}
 type TaskText={title:string;prompt:string;options:[string,string,string];correct:number;explanation:string};
 type Task={en:TaskText;ar:TaskText};
 export const cityTasks:Record<CityId,Task>={
@@ -24,4 +41,7 @@ export const cityTasks:Record<CityId,Task>={
  rukza:{en:{title:"Focus recovery",prompt:"When a study user gets distracted, which feature helps them regain focus?",options:["A short actionable recovery task","A bigger list of distractions","An endless notification feed"],correct:0,explanation:"A short next action lowers the effort to return to the original goal."},ar:{title:"استعادة التركيز",prompt:"عند تشتت الطالب، أي ميزة تساعده على العودة للهدف؟",options:["مهمة قصيرة للعودة إلى الدراسة","قائمة مشتتات أكبر","إشعارات متواصلة"],correct:0,explanation:"خطوة عملية صغيرة تقلل الجهد للعودة إلى الهدف الأصلي."}},
  process:{en:{title:"Interface laboratory",prompt:"Which expression determines text direction for a bilingual React UI?",options:["Math.random()","lang === 'ar' ? 'rtl' : 'ltr'","Date.now()"],correct:1,explanation:"A stable direction based on the chosen language makes Arabic and English layouts predictable."},ar:{title:"مختبر الواجهات",prompt:"أي تعبير يحدد اتجاه الواجهة في React حسب اللغة؟",options:["Math.random()","lang === 'ar' ? 'rtl' : 'ltr'","Date.now()"],correct:1,explanation:"الاتجاه الثابت وفق اللغة المختارة يجعل التخطيط العربي والإنجليزي واضحًا."}},
  contact:{en:{title:"Ready to ship",prompt:"What makes a project ready for a real client review?",options:["Having a beautiful screenshot only","Adding more effects","Testing the main workflows, responsiveness and accessibility"],correct:2,explanation:"Verification matters more than a visual promise. You completed the launch challenge."},ar:{title:"جاهز للإطلاق",prompt:"ما الذي يجعل المشروع جاهزًا لمراجعة عميل فعلي؟",options:["صورة جميلة فقط","المزيد من المؤثرات","اختبار الوظائف والتجاوب وإمكانية الوصول"],correct:2,explanation:"التحقق أهم من مجرد وعد بصري. أتممت تحدي الإطلاق."}},
+ archive:{en:{title:"Read the evidence",prompt:"What can you verify in the MenuPilot case study?",options:["The restaurant’s live sales figures","The QR menu and staff dashboard designs","The number of active paying restaurants"],correct:1,explanation:"The case study shows project screens and explains the frontend contribution. It does not claim production usage."},ar:{title:"اقرأ أدلّة المشروع",prompt:"ما الذي يمكنك التحقّق منه في دراسة حالة MenuPilot؟",options:["أرقام مبيعات المطعم الفعلية","تصميما قائمة QR ولوحة الموظفين","عدد المطاعم المشتركة فعليًا"],correct:1,explanation:"تعرض دراسة الحالة شاشات المشروع وتوضح المساهمة في تطوير الواجهات، ولا تدّعي أن المنتج يعمل في مطاعم فعلية."}},
+ skills:{en:{title:"Spot the toolkit",prompt:"Which pair is listed in Ahmed’s frontend toolkit?",options:["Blender and Unreal Engine","Django and Laravel","React and TypeScript"],correct:2,explanation:"React and TypeScript are listed in the portfolio and were used in the Rukza study workspace."},ar:{title:"تعرّف إلى الأدوات",prompt:"أيّ زوج من الأدوات يظهر في مهارات أحمد لتطوير الواجهات؟",options:["Blender وUnreal Engine","Django وLaravel","React وTypeScript"],correct:2,explanation:"يظهر React وTypeScript في معرض الأعمال، واستخدمهما أحمد لبناء واجهة مساحة الدراسة في رُكزة."}},
+ services:{en:{title:"Match the service",prompt:"A team needs a screen to see order status and monitor day-to-day work. Which service fits?",options:["A dashboard","A personal CV","A landing page for a campaign"],correct:0,explanation:"A dashboard brings workflow and status information together. The MenuPilot staff dashboard is one example."},ar:{title:"اختر الخدمة المناسبة",prompt:"يحتاج الفريق شاشةً تعرض حالة الطلبات وتساعده على متابعة العمل اليومي. أيّ خدمة تناسبه؟",options:["لوحة تحكم","سيرة ذاتية شخصية","صفحة هبوط لحملة تسويقية"],correct:0,explanation:"تجمع لوحة التحكم معلومات سير العمل وحالاته في شاشة واحدة. لوحة موظفي MenuPilot مثال على ذلك."}},
 };

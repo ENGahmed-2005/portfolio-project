@@ -1,10 +1,10 @@
-export type CityId = "experience"|"khotwa"|"menupilot"|"rukza"|"process"|"contact";
+export type CityId = "experience"|"khotwa"|"menupilot"|"rukza"|"process"|"contact"|"archive"|"skills"|"services";
 export type Place = {id: CityId; x:number; z:number; w:number; d:number; h:number; color:string; en:string; ar:string; bay:[number,number]; district:string};
-export const bounds={minX:-33,maxX:33,minZ:-55,maxZ:57};
-export const crossStreets=[-46,-20,11,43];
-export const canals=[{z:18,width:3.8},{z:-24.5,width:3.5}];
-export const bridges=[-25.5,0,25.5];
-export const nearWater=(x:number,z:number)=>x<-26||canals.some(c=>Math.abs(z-c.z)<8);
+export const bounds={minX:-81,maxX:81,minZ:-119,maxZ:121};
+export const crossStreets=[-105,-79,-46,-20,11,43,78,108];
+export const canals=[{z:18,width:4.8},{z:-24.5,width:4.3},{z:96,width:6.0}];
+export const bridges=[-45,-25.5,0,25.5,45];
+export const nearWater=(x:number,z:number)=>x<-71||canals.some(c=>Math.abs(z-c.z)<8);
 export const places:Place[]=[
  {id:"experience",x:-15,z:34,w:9,d:9,h:6.5,color:"#d7a564",en:"The beginning",ar:"بداية الرحلة",bay:[-7,34],district:"01"},
  {id:"khotwa",x:15,z:29,w:12,d:10,h:6.3,color:"#68998a",en:"Khotwa school",ar:"مدرسة خطوة",bay:[7,29],district:"02"},
@@ -12,27 +12,61 @@ export const places:Place[]=[
  {id:"rukza",x:-17,z:-5,w:11,d:10,h:7.4,color:"#769cae",en:"Rukza library",ar:"مكتبة رُكزة",bay:[-8,-5],district:"04"},
  {id:"process",x:-17,z:-33,w:11,d:11,h:8.4,color:"#d4b97f",en:"AMK studio",ar:"استوديو AMK",bay:[-8,-33],district:"05"},
  {id:"contact",x:18,z:-35,w:12,d:11,h:7,color:"#3f7c77",en:"Next chapter",ar:"الفصل القادم",bay:[9,-35],district:"06"},
+ {id:"archive",x:-61,z:-71,w:13,d:12,h:8.2,color:"#b28770",en:"Project archive",ar:"معرض المشاريع",bay:[-51,-71],district:"07"},
+ {id:"skills",x:57,z:67,w:12,d:13,h:8.7,color:"#91a9ae",en:"Skills academy",ar:"أكاديمية المهارات",bay:[49,67],district:"08"},
+ {id:"services",x:59,z:-68,w:13,d:13,h:9.0,color:"#638e7c",en:"Creative workshop",ar:"ورشة الخدمات",bay:[50,-68],district:"09"},
 ];
 export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string};
 export const secondaryBuildings:CityBuilding[]=[
  {x:-30,z:23,w:4,d:8,h:4.2,color:"#e2cfad"},{x:-30,z:5,w:4,d:7,h:3.6,color:"#c4b38d"},{x:-30,z:-13,w:4,d:8,h:5.1,color:"#d7c8a4"},{x:-30,z:-35,w:4,d:9,h:4.9,color:"#b5c6ae"},
  {x:30,z:31,w:4,d:9,h:5.7,color:"#c9b28e"},{x:30,z:0,w:4,d:9,h:5.3,color:"#a3b9b0"},{x:30,z:-35,w:4,d:7,h:6.5,color:"#b8b8a4"},
  {x:15,z:-11,w:7,d:5,h:3.8,color:"#d5c3a1"},{x:-14,z:23,w:7,d:6,h:4.3,color:"#dbc8a3"},
- {x:-25,z:-50,w:8,d:5,h:3.6,color:"#cc9d7c"},{x:25,z:-50,w:8,d:5,h:3.6,color:"#bcc6ae"},
+ {x:-33,z:-50,w:7,d:5,h:3.6,color:"#cc9d7c"},{x:33,z:-50,w:7,d:5,h:3.6,color:"#bcc6ae"},
+ {x:-36,z:65,w:9,d:11,h:7.5,color:"#bdab86"},{x:-60,z:62,w:10,d:10,h:5.2,color:"#c4b89f"},{x:-36,z:98,w:8,d:9,h:4.9,color:"#b2a17f"},
+ {x:15,z:67,w:11,d:12,h:8.5,color:"#c7a681"},{x:35,z:65,w:9,d:9,h:9,color:"#a4b9af"},{x:65,z:88,w:8,d:8,h:5.6,color:"#c5c3a8"},
+ {x:13,z:-63,w:10,d:12,h:8.1,color:"#b3a08b"},{x:-13,z:-66,w:10,d:10,h:9.5,color:"#8da39a"},{x:34,z:-65,w:9,d:11,h:7.4,color:"#d0b6a2"},
+ {x:-35,z:-91,w:10,d:10,h:10,color:"#b0a290"},{x:35,z:-94,w:10,d:10,h:11,color:"#a7b7ac"},{x:-14,z:-99,w:8,d:9,h:4.7,color:"#c1a98a"},
+ {x:55,z:5,w:10,d:10,h:6,color:"#cdb8a3"},{x:-58,z:5,w:10,d:10,h:6,color:"#bfc29f"},{x:60,z:-9,w:9,d:8,h:7.2,color:"#a7aa8a"},
 ];
 export type CityFragment={id:string;x:number;z:number};
 export const fragments:CityFragment[]=[
  {id:"f01",x:0,z:47},{id:"f02",x:-7,z:40},{id:"f03",x:8,z:22},{id:"f04",x:0,z:13},
  {id:"f05",x:9,z:8},{id:"f06",x:-8,z:3},{id:"f07",x:-7,z:-14},{id:"f08",x:0,z:-21},
  {id:"f09",x:-9,z:-28},{id:"f10",x:9,z:-28},{id:"f11",x:0,z:-45},{id:"f12",x:0,z:-52},
+ {id:"f13",x:0,z:85},{id:"f14",x:25.5,z:84},{id:"f15",x:45,z:72},{id:"f16",x:45,z:61},
+ {id:"f17",x:-45,z:-62},{id:"f18",x:-50,z:-77},{id:"f19",x:45,z:-62},{id:"f20",x:50,z:-77},
+ {id:"f21",x:0,z:-110},{id:"f22",x:-45,z:86},{id:"f23",x:0,z:104},{id:"f24",x:45,z:-105},
 ];
-export const spawn={x:0,z:53,yaw:0};
+export const crates:CityFragment[]=[
+ {id:"c01",x:3.8,z:87},{id:"c02",x:-8,z:65},{id:"c03",x:9,z:36},{id:"c04",x:-9,z:-14},
+ {id:"c05",x:44,z:52},{id:"c06",x:-45,z:52},{id:"c07",x:49,z:-62},{id:"c08",x:-49,z:-77},
+ {id:"c09",x:0,z:-83},{id:"c10",x:46,z:104},{id:"c11",x:-62,z:86},{id:"c12",x:65,z:24}
+];
+export const spawn={x:0,z:89,yaw:0};
+export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8}];
+export function heightAt(x:number,z:number){let y=0;for(const p of hills){const d=Math.pow((x-p.x)/p.rx,2)+Math.pow((z-p.z)/p.rz,2);if(d<1)y+=p.h*Math.pow(1-d,2)}return y}
+export function nearestCrate(x:number,z:number,destroyed:Set<string>,r=4.1){let best:CityFragment|null=null,d=r;for(const c of crates){const distance=Math.hypot(c.x-x,c.z-z);if(!destroyed.has(c.id)&&distance<d){best=c;d=distance}}return best}
+
+// Fill the surrounding districts with varied blocks, while preserving avenues, plazas, hills, bridges and every objective.
+const districtPalette=["#b7a98d","#cbb99a","#9dac9c","#d2b396","#b3c3bd","#c7c0a9","#b8a49b"];
+const candidatesX=[-72,-59,-36,-14,14,36,59,72],candidatesZ=[-111,-92,-64,-54,-35,-8,4,32,58,70,88,113];
+for(let zi=0;zi<candidatesZ.length;zi++)for(let xi=0;xi<candidatesX.length;xi++){
+ const x=candidatesX[xi],z=candidatesZ[zi],w=5+(xi*3+zi*7)%4,d=5+(xi*5+zi*3)%4,h=4+((xi*11+zi*5)%7);
+ if((xi+2*zi)%3===0)continue;
+ if(crossStreets.some(r=>Math.abs(z-r)<d/2+4)||canals.some(c=>Math.abs(z-c.z)<d/2+c.width/2+2))continue;
+ if(bridges.some(r=>Math.abs(x-r)<w/2+(r===0?7:3.5)))continue;
+ if(hills.some(p=>Math.pow((x-p.x)/(p.rx+w/2+1),2)+Math.pow((z-p.z)/(p.rz+d/2+1),2)<1.1))continue;
+ if([...places,...secondaryBuildings].some(p=>Math.abs(p.x-x)<(p.w+w)/2+2&&Math.abs(p.z-z)<(p.d+d)/2+2))continue;
+ if(places.some(p=>Math.abs(p.bay[0]-x)<w/2+5&&Math.abs(p.bay[1]-z)<d/2+4))continue;
+ if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+2&&Math.abs(p.z-z)<d/2+2))continue;
+ secondaryBuildings.push({x,z,w,d,h,color:districtPalette[(xi+zi*2)%districtPalette.length]});
+}
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 export const obstacles=[...places,...secondaryBuildings,...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 export const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 export function collides(x:number,z:number,r=1.05){
  if(x<bounds.minX+r||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r)return true;
- if(canals.some(c=>Math.abs(z-c.z)<c.width/2+r*.5)&&!bridges.some(b=>Math.abs(x-b)<(b===0?5.3:1.75)-r*.15))return true;
+ if(canals.some(c=>Math.abs(z-c.z)<c.width/2+r*.5)&&!bridges.some(b=>Math.abs(x-b)<(b===0?5.3:2.5)-r*.15))return true;
  return obstacles.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);
 }
 export function nearestPlace(x:number,z:number,r=8){

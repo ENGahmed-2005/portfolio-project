@@ -22,6 +22,7 @@ const projectSeoTitles: Record<ProjectSlug, Record<Language, string>> = {
 };
 
 const sectionSeoTitles: Record<SectionSlug, Record<Language, string>> = {
+  profile: { en: copy.en.title, ar: copy.ar.title },
   explore: {
     en: "AMK Creative City | Interactive Portfolio | Ahmed Kahlout",
     ar: "مدينة AMK | بورتفوليو أحمد الكحلوت التفاعلي",
@@ -51,30 +52,35 @@ const projectSeoDescriptions: Record<ProjectSlug, Record<Language, string>> = {
   },
 };
 
+function canonicalSlug(slug?: PageSlug) {
+  return slug === "explore" ? undefined : slug;
+}
 function languageUrls(slug?: PageSlug) {
-  return { en: absolute(pagePath("en", slug)), ar: absolute(pagePath("ar", slug)), "x-default": absolute(pagePath("en", slug)) };
+  const canonical = canonicalSlug(slug);
+  return { en: absolute(pagePath("en", canonical)), ar: absolute(pagePath("ar", canonical)), "x-default": absolute(pagePath("en", canonical)) };
 }
 
 function seoTitle(lang: Language, slug?: PageSlug) {
-  if (!slug) return copy[lang].title;
+  if (!slug) return sectionSeoTitles.explore[lang];
   return isProjectSlug(slug) ? projectSeoTitles[slug][lang] : sectionSeoTitles[slug][lang];
 }
 
 function seoDescription(lang: Language, slug?: PageSlug) {
-  if (!slug) return copy[lang].description;
+  if (!slug) return sections.explore[lang].description;
+  if (slug === "profile") return copy[lang].description;
   return isProjectSlug(slug) ? projectSeoDescriptions[slug][lang] : sections[slug][lang].description;
 }
 
 export function pageMetadata(lang: Language, slug?: PageSlug): Metadata {
   const c = copy[lang];
   const project = slug && isProjectSlug(slug) ? projects[slug][lang] : undefined;
-  const section = slug && !isProjectSlug(slug) ? sections[slug][lang] : undefined;
+  const section = !slug ? sections.explore[lang] : !isProjectSlug(slug) ? sections[slug][lang] : undefined;
   const title = seoTitle(lang, slug);
   const description = seoDescription(lang, slug);
-  const url = absolute(pagePath(lang, slug));
+  const url = absolute(pagePath(lang, canonicalSlug(slug)));
   const siteName = lang === "en" ? "Ahmed Kahlout · React & Next.js Portfolio" : "أحمد الكحلوت · معرض أعمال React وNext.js";
   const image = {
-    url: absolute("/social/" + (slug || "home") + "-" + lang + ".jpg"),
+    url: absolute("/social/" + (slug === "profile" ? "home" : slug || "explore") + "-" + lang + ".jpg"),
     width: 1200, height: 630, type: "image/jpeg",
     alt: section?.name ?? (project ? project.name + " · " + project.field : c.name + " · " + c.role),
   };
@@ -107,7 +113,7 @@ export function pageMetadata(lang: Language, slug?: PageSlug): Metadata {
 }
 
 export function siteMap(): MetadataRoute.Sitemap {
-  const routes: (PageSlug | undefined)[] = [undefined, ...projectSlugs, ...sectionSlugs];
+  const routes: (PageSlug | undefined)[] = [undefined, ...projectSlugs, ...sectionSlugs.filter(slug => slug !== "explore")];
   return routes.flatMap((slug) => (["en", "ar"] as const).map((lang) => ({
     url: absolute(pagePath(lang, slug)),
     alternates: { languages: languageUrls(slug) },
@@ -146,12 +152,13 @@ export function structuredData(lang: Language, slug?: PageSlug) {
     },
   };
 
-  if (!slug) {
+  if (slug === "profile") {
+    const profile = absolute(pagePath(lang, "profile"));
     return {
       "@context": "https://schema.org",
       "@type": "ProfilePage",
-      "@id": home + "#profile",
-      url: home,
+      "@id": profile + "#profile",
+      url: profile,
       inLanguage: lang,
       name: c.title,
       description: c.description,
@@ -159,24 +166,28 @@ export function structuredData(lang: Language, slug?: PageSlug) {
     };
   }
 
-  const url = absolute(pagePath(lang, slug));
-  if (!isProjectSlug(slug)) {
-    const section = sections[slug][lang];
+  const url = absolute(pagePath(lang, canonicalSlug(slug)));
+  if (!slug || !isProjectSlug(slug)) {
+    const city = !slug || slug === "explore";
     return {
       "@context": "https://schema.org",
-      "@type": slug === "experience" ? "AboutPage" : slug === "explore" ? "CollectionPage" : "WebPage",
+      "@type": slug === "experience" ? "AboutPage" : city ? "CollectionPage" : "WebPage",
       "@id": url,
       url,
       inLanguage: lang,
       name: seoTitle(lang, slug),
       description: seoDescription(lang, slug),
       author: person,
-      ...(slug === "explore" && {
-        hasPart: stops.map(({ id }) => ({
-          "@type": "WebPage",
-          url: absolute(pagePath(lang, id)),
-          name: stopName(lang, id),
-        })),
+      ...(city && {
+        mainEntity: person,
+        hasPart: [
+          { "@type": "WebPage", url: absolute(pagePath(lang, "profile")), name: sections.profile[lang].name },
+          ...stops.map(({ id }) => ({
+            "@type": "WebPage",
+            url: absolute(pagePath(lang, id)),
+            name: stopName(lang, id),
+          })),
+        ],
       }),
     };
   }

@@ -102,7 +102,7 @@ function Experience({ lang }: { lang: Language }) {
 export function FieldNotes({ lang, id }: { lang: Language; id: "process" | "experience" }) {
   const section = sections[id][lang];
   return <><Header lang={lang} slug={id} /><main className="wrap field-page" id="content" tabIndex={-1}>
-    <a className="map-return" href={pagePath(lang, "explore")}><Icon name="map" />{walkCopy[lang].back}</a>
+    <a className="map-return" href={pagePath(lang)}><Icon name="map" />{walkCopy[lang].back}</a>
     <div className="field-head"><p className="overline rule-label">{section.label}</p><h1>{section.name}</h1><p>{id === "process" ? lab[lang].intro : experience[lang].intro}</p></div>
     {id === "process" ? <InterfaceLab lang={lang} /> : <Experience lang={lang} />}
   </main><Footer lang={lang} /><JsonLd lang={lang} slug={id} /></>;

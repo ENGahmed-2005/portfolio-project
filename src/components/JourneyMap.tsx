@@ -87,6 +87,6 @@ export function JourneyMap({ lang }: { lang: Language }) {
     <div className="journey-directory"><div className="journey-directory-top"><div><h2>{t.chapters}</h2><p>{t.hints}</p></div><div className="journey-stepper"><button type="button" disabled={!selected} onClick={()=>select(selected-1)} aria-label={t.previous}><Arrow back />{t.previous}</button><button type="button" disabled={selected===waypoints.length-1} onClick={()=>select(selected+1)} aria-label={t.next}>{t.next}<Arrow /></button></div></div>
       <ol aria-label={t.chapters}>{waypoints.map((stop,index)=><li key={stop.id}><button type="button" aria-pressed={selected===index} onClick={()=>select(index)}><bdi>{String(index+1).padStart(2,"0")}</bdi><strong>{name(stop.id)}</strong><span className="chapter-directory-label">{chapterCopy[lang][stop.id].label.split(" · ")[1]}</span></button><a href={pagePath(lang,stop.id)} aria-label={t.read + ": " + name(stop.id)}><Arrow /></a></li>)}</ol>
     </div>
-    <div className="journey-home-link"><a href={pagePath(lang)+"#work"}>{t.overview}<Arrow /></a></div>
+    <div className="journey-home-link"><a href={pagePath(lang,"profile")+"#work"}>{t.overview}<Arrow /></a></div>
   </section>;
 }

@@ -1,6 +1,10 @@
 import { isProjectSlug, projects, type Language, type ProjectSlug } from "./portfolio";
 
 export const sections = {
+  profile: {
+    en: { name: "Traditional portfolio", label: "Browse work directly", description: "Ahmed Kahlout’s frontend portfolio, projects, experience and ways to get in touch." },
+    ar: { name: "معرض الأعمال التقليدي", label: "تصفّح الأعمال مباشرة", description: "معرض أعمال أحمد الكحلوت في تطوير الواجهات الأمامية، ومشاريعه وخبراته وطرق التواصل معه." },
+  },
   explore: {
     en: { name: "AMK Creative City", label: "Explore the city", description: "Explore a 3D coastal city inspired by Gaza and Ahmed Kahlout’s journey through engineering, frontend development, Khotwa, MenuPilot and Rukza." },
     ar: { name: "مدينة AMK", label: "استكشف المدينة", description: "استكشف مدينة ساحلية تفاعلية ثلاثية الأبعاد مستوحاة من غزة، ومحطات مسيرة أحمد الكحلوت ومشاريعه: خطوة وMenuPilot ورُكزة." },

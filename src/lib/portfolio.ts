@@ -8,7 +8,7 @@ export const profiles = {
 export const cvPath = "/media/ahmed-kahlout-cv.pdf";
 export const projectSlugs = ["menupilot", "khotwa", "rukza"] as const;
 export type ProjectSlug = (typeof projectSlugs)[number];
-export const sectionSlugs = ["explore", "process", "experience"] as const;
+export const sectionSlugs = ["explore", "process", "experience", "profile"] as const;
 export type SectionSlug = (typeof sectionSlugs)[number];
 export type PageSlug = ProjectSlug | SectionSlug;
 
@@ -173,3 +173,13 @@ export const projects: Record<ProjectSlug, Project> = {
     },
   },
 };
+
+
+export const linkedWork = [
+  { name: "EVAN Restaurant", en: "Restaurant table interface · earlier web project", ar: "واجهة طاولات المطعم · مشروع ويب سابق", url: "https://engahmed-2005.github.io/EVAN-res/", code: "https://github.com/ENGahmed-2005/EVAN-res", live: true },
+  { name: "Super Haa Adventure / مغامرة الهاء الخارقة", en: "Interactive Arabic learning game · web demo", ar: "لعبة تعليمية عربية تفاعلية · تجربة ويب", url: "https://engahmed-2005.github.io/gamePlay/", code: "https://github.com/ENGahmed-2005/gamePlay", live: true },
+  { name: "Nabta", en: "Team portfolio concept · source code", ar: "فكرة موقع للفريق · الكود المصدري", url: "https://github.com/ENGahmed-2005/nabta", live: false },
+  { name: "React JS practice", en: "Frontend learning exercises · source code", ar: "تمارين تعلم الواجهات · الكود المصدري", url: "https://github.com/ENGahmed-2005/react-JS-task", live: false },
+  { name: "EVAN Menu", en: "Restaurant menu exercise · source code (web preview unavailable)", ar: "تمرين قائمة مطعم · الكود المصدري (المعاينة غير متاحة)", url: "https://github.com/ENGahmed-2005/evan-menu", live: false },
+  { name: "Earlier portfolio", en: "Previous personal website · archived design", ar: "موقعي الشخصي السابق · تصميم سابق", url: "https://engahmed-2005.github.io/portfolio/", code: "https://github.com/ENGahmed-2005/portfolio", live: true },
+] as const;

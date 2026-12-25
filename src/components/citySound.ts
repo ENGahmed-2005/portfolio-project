@@ -15,6 +15,8 @@ export type CitySoundOptions = {
   morning?: boolean;
 };
 
+export type CityCue = "collect" | "open" | "wrong" | "correct" | "stage" | "burst";
+
 const contextType = () =>
   window.AudioContext ??
   (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -45,6 +47,7 @@ function setup(ctx: AudioContext) {
   const keyboard = makeGain(master);
   const engine = makeGain(master);
   const cues = makeGain(master,0.5);
+  const footsteps = makeGain(master);
   const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 2), ctx.sampleRate);
   const data = noise.getChannelData(0);
   // Seeded white noise, filtered into three distinct textures below.
@@ -112,6 +115,19 @@ function setup(ctx: AudioContext) {
     tone(keyboard, "sine", 273 + variation * 95, at, 0.035, 0.017);
   }
 
+  const footFilter = filter("lowpass", 590, footsteps);
+  function foot(at: number, pace: number) {
+    const scuff = ctx.createBufferSource();
+    scuff.buffer = noise;
+    const env = makeGain(footFilter);
+    scuff.connect(env);
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(0.12 + pace * 0.04, at + 0.016);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
+    scuff.onended = () => { scuff.disconnect(); env.disconnect(); };
+    scuff.start(at, Math.random() * 1.8, 0.135);
+  }
+
   // A sparse, non-metric original progression: soft partials rather than a lead or hook.
   const pads = [
     [130.81, 196, 293.66],
@@ -123,6 +139,7 @@ function setup(ctx: AudioContext) {
   let nextPad = 0;
   let nextBird = 0;
   let nextKey = 0;
+  let nextFoot = 0;
   let lastNear: CitySoundOptions["near"] = null;
 
   function setLevels(o: CitySoundOptions, audible: boolean) {
@@ -135,6 +152,7 @@ function setup(ctx: AudioContext) {
     blend(keyboard.gain, o.effects !== false && Boolean(o.near) ? 0.66 : 0, now);
     blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
     blend(cues.gain,o.effects!==false?0.5:0,now);
+    blend(footsteps.gain,o.effects!==false&&o.walking&&Math.abs(o.speed)>0.16?0.48:0,now,0.035);
     const speed = o.walking || !Number.isFinite(o.speed) ? 0 : Math.min(1, Math.abs(o.speed) / 14);
     blend(engineLevel.gain, speed > 0.028 ? 0.012 + speed * 0.102 : 0, now);
     blend(motorLow.frequency, 49 + 61 * speed, now);
@@ -160,6 +178,11 @@ function setup(ctx: AudioContext) {
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
       nextBird = now + 5.0 + Math.random() * 7.5;
     }
+    const pace = o.walking && o.effects !== false && Number.isFinite(o.speed) ? Math.min(1, Math.abs(o.speed) / 4.8) : 0;
+    if (pace > 0.06 && now >= nextFoot) {
+      foot(at, pace);
+      nextFoot = now + 0.62 - 0.24 * pace;
+    } else if (pace <= 0.06) nextFoot = now;
     if (o.near !== lastNear) {
       lastNear = o.near;
       nextKey = now + 0.31;
@@ -171,8 +194,15 @@ function setup(ctx: AudioContext) {
       nextKey = now + 0.65 + Math.random() * 0.74;
     }
   }
-  function cue(kind:"collect"|"open"|"wrong"|"correct"|"stage"){
+  function cue(kind:CityCue){
     const at=ctx.currentTime+.016;
+    // Stylized digital particles: icy glass-like tones, not a firearm or explosion.
+    if(kind==="burst"){
+      tone(cues,"sine",840,at,.12,.045,1320);
+      tone(cues,"sine",1480,at+.035,.18,.025,1810);
+      tone(cues,"sine",2060,at+.071,.16,.018,1710);
+      return;
+    }
     if(kind==="wrong"){tone(cues,"triangle",290,at,.14,.04,180);return}
     const pitch=kind==="collect"?670:kind==="open"?420:kind==="stage"?390:540;
     tone(cues,"sine",pitch,at,.15,.065,pitch*1.3);
@@ -192,6 +222,7 @@ export function useCitySound(options: CitySoundOptions) {
   const defer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const [supported, setSupported] = useState(false);
+  const [ready, setReady] = useState(false);
   const stopTick = useCallback(() => {
     clearInterval(timer.current);
     timer.current = undefined;
@@ -204,12 +235,14 @@ export function useCitySound(options: CitySoundOptions) {
     if (!optedIn.current || !o.enabled || !o.active || document.hidden) {
       graph.current?.setLevels(o, false);
       stopTick();
+      setReady(false);
       if (c.state !== "suspended") void c.suspend().catch(() => {});
       return;
     }
-    if (c.state !== "running") void c.resume().catch(() => {});
+    if (c.state !== "running") void c.resume().then(()=>{if(mount.current&&ctx.current===c&&optedIn.current&&settings.current.enabled&&settings.current.active&&!document.hidden&&graph.current&&c.state==="running")setReady(true)}).catch(() => {});
     if (!graph.current) return;
     graph.current.setLevels(o, true);
+    if(c.state==="running")setReady(true);
     if (!timer.current) {
       const tick = () => {
         if (!document.hidden && c.state === "running") graph.current?.schedule(settings.current);
@@ -220,9 +253,13 @@ export function useCitySound(options: CitySoundOptions) {
   }, [stopTick]);
 
   const start = useCallback(() => {
-    // Called only by the explicitly labeled sound control. Initial context resume
+    // Called synchronously by an explicit game-entry or sound-control gesture. Initial context resume
     // is requested inside the gesture for mobile Safari; graph setup waits for paint.
-    if (optedIn.current && ctx.current) return;
+    if (optedIn.current && ctx.current) {
+      const c=ctx.current;
+      if(c.state!=="running")void c.resume().then(sync).catch(()=>{});
+      return;
+    }
     try {
       const C = contextType();
       if (!C) return;
@@ -277,9 +314,9 @@ export function useCitySound(options: CitySoundOptions) {
 
   const { enabled, active, near, speed, walking, music, nature, effects, water, morning } = options;
   useEffect(sync, [sync, enabled, active, near, speed, walking, music, nature, effects, water, morning]);
-  const cue=useCallback((kind:"collect"|"open"|"wrong"|"correct"|"stage")=>{
+  const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
-    setTimeout(()=>{if(mount.current&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
+    setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
   },[]);
-  return { start, stop, supported, cue };
+  return { start, stop, supported, ready, cue };
 }
