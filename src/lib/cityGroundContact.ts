@@ -3,6 +3,7 @@ import {coastalOverlookBounds} from "./cityCoastalOverlookData";
 import {coastalPlazaBounds} from "./cityCoastalPlazaData";
 import {garageForecourtBounds} from "./cityGarageForecourtData";
 import {marketBounds} from "./cityCoastalMarketData";
+import {commonsBounds} from "./cityCommonsData";
 import {servicesWorkshopForecourt} from "./cityServicesWorkshopData";
 import {projectArchiveForecourt} from "./cityProjectArchiveData";
 import {academyForecourt} from "./citySkillsAcademyData";
@@ -24,7 +25,7 @@ export function cityContactGround(x:number,z:number):ContactGround{
  }
  // The raised project pad and hand-laid pavers use different elevations.
  if(places.some(p=>Math.abs(x-p.bay[0])<.86&&Math.abs(z-p.bay[1])<.86))return{y:.205,slopeX:0,slopeZ:0};
- if([studioForecourt,libraryForecourt,academyForecourt,projectArchiveForecourt,servicesWorkshopForecourt,marketBounds,coastalOverlookBounds,coastalPlazaBounds,garageForecourtBounds].some(b=>inside(x,z,b)))return{y:.170,slopeX:0,slopeZ:0};
+ if([studioForecourt,libraryForecourt,academyForecourt,projectArchiveForecourt,servicesWorkshopForecourt,commonsBounds,marketBounds,coastalOverlookBounds,coastalPlazaBounds,garageForecourtBounds].some(b=>inside(x,z,b)))return{y:.170,slopeX:0,slopeZ:0};
  if(x<-120.8&&x>-125.4)return{y:.224,slopeX:0,slopeZ:0};
  if(crossRoadSpans.some(r=>x>=r.start&&x<=r.end&&Math.abs(z-r.z)<=3.20))return{y:.172,slopeX:0,slopeZ:0};
  if(bridges.some(b=>Math.abs(x-(b===-106?coastalAvenueX(z):b))<=(b===0?6:2.85)))return{y:.169,slopeX:0,slopeZ:0};
