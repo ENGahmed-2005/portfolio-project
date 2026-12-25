@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createArena,arenaSite,emptyArenaRunStats,arenaPulseAccuracy} from "../src/components/cityArenaV2.ts";
+import {normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "../src/lib/cityArenaBest.ts";
+const a=createArena({difficulty:"relaxed"});a.start();
+assert.equal(arenaPulseAccuracy(a.state.stats),null);assert.deepEqual(a.state.stats,emptyArenaRunStats);
+assert(a.pulse(arenaSite.x,arenaSite.z));assert.equal(a.state.stats.pulses,1);assert.equal(a.state.stats.effectivePulses,0);
+assert(!a.pulse(arenaSite.x,arenaSite.z));assert.equal(a.state.stats.pulses,1);
+assert(a.dodge());assert(!a.dodge());assert.equal(a.state.stats.dodges,1);
+const old=a.state.stats;a.stop();assert.equal(a.result,null);assert.deepEqual(a.state.stats,emptyArenaRunStats);assert.equal(old.pulses,1);
+let best=normalizeArenaBests({standard:20,relaxed:"1000"});assert.deepEqual(best,{standard:20,relaxed:0});
+best=withArenaBest(best,"relaxed",1500);assert.deepEqual(best,{standard:20,relaxed:1500});
+best=withArenaBest(best,"standard",100);best=withArenaBest(best,"relaxed",2);
+assert.deepEqual(best,{standard:100,relaxed:1500});assert.equal(overallArenaBest(best,2000),2000);assert.equal(arenaScore(NaN),0);
+console.log("Actual accepted/missed pulses and cooldown, accepted/denied dodge, immutable abort stats, isolated difficulty bests and legacy preservation pass.");

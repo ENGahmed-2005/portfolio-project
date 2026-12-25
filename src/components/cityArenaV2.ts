@@ -17,6 +17,12 @@ export type ArenaEvent =
   | "damage" | "shield_block" | "dodge" | "pickup_energy" | "pickup_stamina" | "pickup_shield"
   | "won" | "lost";
 
+export type ArenaRunStats=Readonly<{
+  pulses:number;effectivePulses:number;glitchesCleared:number;buffersUnlocked:number;
+  dodges:number;pickups:number;damageEvents:number;shieldBlocks:number;clearedWaves:number;
+}>;
+export const emptyArenaRunStats:ArenaRunStats=Object.freeze({pulses:0,effectivePulses:0,glitchesCleared:0,buffersUnlocked:0,dodges:0,pickups:0,damageEvents:0,shieldBlocks:0,clearedWaves:0});
+export const arenaPulseAccuracy=(s:ArenaRunStats)=>s.pulses?Math.round(s.effectivePulses/s.pulses*100):null;
 export type ArenaSnapshot = {
   // Original arena fields, unchanged.
   active: boolean;
@@ -43,6 +49,7 @@ export type ArenaSnapshot = {
   eventSerial: number;
   bestScore: number;
   difficulty: ArenaDifficulty;
+  stats: ArenaRunStats;
 };
 
 export type Glitch = {
@@ -60,7 +67,7 @@ export type Glitch = {
 export type ArenaPickup = { id: number; x: number; z: number; kind: PickupKind; active: boolean };
 export type ArenaResult = Readonly<{
   status: "won" | "lost"; score: number; bestScore: number; previousBest: number;
-  clearedWaves: number; elapsed: number; difficulty: ArenaDifficulty; seed: number;
+  clearedWaves: number; elapsed: number; difficulty: ArenaDifficulty; seed: number; stats: ArenaRunStats;
 }>;
 export type ArenaInput = { sprinting?: boolean };
 export type ArenaOptions = { seed?: number; difficulty?: ArenaDifficulty; bestScore?: number };
@@ -89,7 +96,7 @@ export const initialArena: ArenaSnapshot = {
   active: false, wave: 1, energy: MAX_ENERGY, remaining: 0, score: 0, status: "idle", pulseReady: true,
   phase: "idle", stamina: MAX_STAMINA, pulseCooldown: 0, dodgeReady: false, dodgeCooldown: 0,
   dodgeTime: 0, shield: 0, recovery: 0, intermission: 0, elapsed: 0, ringWarning: false,
-  warningCount: 0, lastEvent: null, eventSerial: 0, bestScore: 0, difficulty: "standard",
+  warningCount: 0, lastEvent: null, eventSerial: 0, bestScore: 0, difficulty: "standard", stats: emptyArenaRunStats,
 };
 
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x));
@@ -133,6 +140,10 @@ export function createArena(options: ArenaOptions = {}) {
     return (rng >>> 0) / 0x1_0000_0000;
   }
 
+  function countStats(delta:Partial<Record<keyof ArenaRunStats,number>>){
+    const next={...state.stats};for(const key of Object.keys(delta) as (keyof ArenaRunStats)[])next[key]+=delta[key]??0;
+    state.stats=Object.freeze(next);
+  }
   function event(next: ArenaEvent) { state.lastEvent = next; state.eventSerial++; }
   function currentRadius() {
     const begin = relaxed ? 45 : 31;
@@ -191,13 +202,14 @@ export function createArena(options: ArenaOptions = {}) {
     event(status);
     lastResult = Object.freeze({
       status, score: state.score, bestScore: best, previousBest,
-      clearedWaves, elapsed: Math.round(state.elapsed * 10) / 10, difficulty, seed,
+      clearedWaves, elapsed: Math.round(state.elapsed * 10) / 10, difficulty, seed, stats:state.stats,
     });
     updateReadiness();
   }
   function completeWave() {
     if (state.remaining !== 0 || state.phase !== "wave") return;
     clearedWaves = state.wave;
+    countStats({clearedWaves:1});
     state.score += 70 * state.wave;
     if (state.wave >= WAVE_COUNTS.length) { finish("won"); return; }
     bots = [];
@@ -215,10 +227,10 @@ export function createArena(options: ArenaOptions = {}) {
   /** One hit at a time and a telegraphed wind-up keep clustered glitches fair. */
   function damage(amount: number) {
     if (state.recovery > 0 || state.dodgeTime > 0 || state.status !== "playing") return;
-    if (state.shield > 0) { state.recovery = .28; event("shield_block"); return; }
+    if (state.shield > 0) { state.recovery = .28; countStats({shieldBlocks:1});event("shield_block"); return; }
     state.energy = Math.max(0, state.energy - amount * (relaxed ? .66 : 1));
     state.recovery = .58;
-    event("damage");
+    countStats({damageEvents:1});event("damage");
     if (state.energy <= 0) finish("lost");
   }
   function collectAt(x: number, z: number) {
@@ -234,7 +246,7 @@ export function createArena(options: ArenaOptions = {}) {
       } else {
         state.shield = Math.max(state.shield, 4.5); event("pickup_shield");
       }
-      p.active = false;
+      p.active = false;countStats({pickups:1});
     }
   }
   function moveTowards(b: Glitch, x: number, z: number, meters: number) {
@@ -391,6 +403,7 @@ export function createArena(options: ArenaOptions = {}) {
           b.intent = "recovery"; b.timer = .72; unlocked++;
         }
       }
+      countStats({pulses:1,effectivePulses:Number(cleared+unlocked>0),glitchesCleared:cleared,buffersUnlocked:unlocked});
       event(cleared ? "pulse_clear" : unlocked ? "buffer_unlocked" : "pulse_empty");
       completeWave(); updateReadiness();
       return true;
@@ -401,7 +414,7 @@ export function createArena(options: ArenaOptions = {}) {
       state.stamina = Math.max(0, state.stamina - DODGE_COST);
       state.dodgeTime = DODGE_DURATION;
       state.dodgeCooldown = DODGE_COOLDOWN;
-      event("dodge"); updateReadiness();
+      countStats({dodges:1});event("dodge"); updateReadiness();
       return true;
     },
     speedMultiplier(sprinting: boolean) {

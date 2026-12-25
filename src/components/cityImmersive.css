@@ -581,3 +581,15 @@
 .city-scenic-journal small{color:#c0d2c4}
 .city-journal-state{color:#465b4c}
 .city-journal-state[data-recorded="yes"]{color:#235b3b;font-weight:700}
+
+/* The end-of-run report is optional; retry/leave remain available without
+   requiring a long results panel on a small screen. */
+.city-arena-report{border:1px solid #6d8e7d;border-radius:7px;background:#142f29;text-align:start}
+.city-arena-report summary{cursor:pointer;padding:.5rem .55rem;color:#f4e1b8;font-weight:700}
+.city-arena-report dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin:.2rem .45rem .45rem}
+.city-arena-report dl>div{padding:.35rem;background:#203e35;border-radius:.35rem}
+.city-arena-report dt{font-size:.68rem;line-height:1.35;color:#d6e2cc}
+.city-arena-report dd{margin:.15rem 0 0;font-weight:700;color:#f0e5c9;font-variant-numeric:tabular-nums}
+.city-arena-report>small{display:block;margin:0 .45rem .45rem;color:#c4d6c8}
+.city-stage[data-city-mode="world"] .city-arena-hud:is([data-arena-status="won"],[data-arena-status="lost"]){max-width:min(390px,76%);max-height:62%}
+@media(max-width:600px){.city-stage[data-city-mode="world"] .city-arena-hud:is([data-arena-status="won"],[data-arena-status="lost"]){max-width:80%;max-height:58%}.city-arena-report dt{font-size:.66rem}}

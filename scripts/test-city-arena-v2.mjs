@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { arenaRules, arenaSite, createArena } from "../src/components/cityArenaV2.ts";
+import { arenaRules, arenaSite, createArena, emptyArenaRunStats, arenaPulseAccuracy } from "../src/components/cityArenaV2.ts";
 
 const center = { x: arenaSite.x, z: arenaSite.z };
 const advance = (arena, duration, x = center.x, z = center.z, input = {}) => {
@@ -112,6 +112,12 @@ for(const difficulty of ["standard", "relaxed"]) {
   assert.ok(result && result.score > 12);
   assert.equal(result.status,"won");
   assert.equal(result.clearedWaves,3);
+  assert.equal(result.stats.clearedWaves,3);
+  assert.equal(result.stats.glitchesCleared,21);
+  assert(result.stats.pulses>=result.stats.effectivePulses&&result.stats.effectivePulses>0);
+  assert(result.stats.buffersUnlocked>0&&result.stats.pickups>0);
+  assert(Object.isFrozen(result.stats));
+  assert(arenaPulseAccuracy(result.stats)>0);
   assert.equal(result.bestScore,result.score);
   assert.ok(result.elapsed<160);
   assert.equal(a.pulse(x,z),false);
@@ -119,6 +125,7 @@ for(const difficulty of ["standard", "relaxed"]) {
   a.restart();
   assert.equal(a.state.status,"playing");
   assert.equal(a.state.score,0);
+  assert.deepEqual(a.state.stats,emptyArenaRunStats);
   assert.equal(a.state.bestScore,result.score);
   assert.equal(a.result,null);
   a.stop();
@@ -142,6 +149,8 @@ for(const difficulty of ["standard", "relaxed"]) {
   assert.equal(a.state.status,"lost");
   assert.equal(a.state.energy,0);
   assert.equal(a.result?.status,"lost");
+  assert(a.result.stats.damageEvents>0);
+  assert.equal(arenaPulseAccuracy(a.result.stats),null);
   assert.equal(a.result?.bestScore,1000);
   a.stop();
   assert.equal(a.state.active,false);

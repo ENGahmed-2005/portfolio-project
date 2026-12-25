@@ -40,6 +40,7 @@ import {addCityStreetFinish} from "./cityStreetFinish";
 import {createCityCoastalBirds} from "./cityCoastalBirds";
 import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
+import {ARENA_BEST_KEY,LEGACY_ARENA_BEST_KEY,normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "@/lib/cityArenaBest";
 import {addCityJunctionMarks} from "./cityRoadJunctions";
 import {isOrdinaryJunction,skipsOldAvenueDash,avenueEdgeSpans} from "@/lib/cityRoadJunctions";
 import {coastalBirdsVisible} from "@/lib/cityCoastalBirdsData";
@@ -209,7 +210,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const urban=addCityUrbanDetails(scene,secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p)),{quality:callbacks.quality,bounds,bridges,crossStreets,canals,heightAt,protectedPoints:[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}]});surfaceTextures.push(...urban.textures);canvas.dataset.buildings=String(secondaryBuildings.length);canvas.dataset.damagedBuildings=String(architecture.stats.damagedCount);
  const streetFinish=addCityStreetFinish(scene);surfaceTextures.push(...streetFinish.textures);canvas.dataset.streetFinishTriangles=String(streetFinish.stats.triangles);
  // An abstract debugging arena: separate from the real-world-inspired memorial scenery.
- let arenaBest=0;try{arenaBest=Math.max(0,Number(localStorage.getItem("amk-arena-best")||0)||0)}catch{}let arena=createArena({bestScore:arenaBest});let savedArenaResult=false;const debugArt=createCityArenaScenery(scene);surfaceTextures.push(...debugArt.textures);canvas.dataset.arenaSceneryTriangles=String(debugArt.triangles);canvas.dataset.arenaFloor="original-local";
+ let arenaBests=normalizeArenaBests(null),arenaLegacyBest=0;try{arenaLegacyBest=arenaScore(Number(localStorage.getItem(LEGACY_ARENA_BEST_KEY)||0));arenaBests=normalizeArenaBests(JSON.parse(localStorage.getItem(ARENA_BEST_KEY)||"null"))}catch{}let arena=createArena({bestScore:arenaBests.standard});let savedArenaResult=false;const debugArt=createCityArenaScenery(scene);surfaceTextures.push(...debugArt.textures);canvas.dataset.arenaSceneryTriangles=String(debugArt.triangles);canvas.dataset.arenaFloor="original-local";
  const routeDotGeometry=new T.CircleGeometry(.27,8);routeDotGeometry.rotateX(-Math.PI/2);
  const routeDotMaterial=new T.MeshBasicMaterial({color:"#f7c973",side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  const routeDots=new T.InstancedMesh(routeDotGeometry,routeDotMaterial,128);routeDots.count=0;routeDots.visible=false;routeDots.frustumCulled=false;routeDots.renderOrder=2;scene.add(routeDots);
@@ -767,10 +768,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    modelRoot=root;shadowDirty=true;car.add(root);const detailed=qualityTier!=="lite";root.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite");requestRender();
   }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}finally{modelLoading=false}
  }
- function startArena(difficulty:ArenaDifficulty="standard"){setPhotoOpen(false);clearGuide();if(disposed)return;invalidateTravel();arena=createArena({bestScore:arenaBest,difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");requestRender(true);publish()}
+ function startArena(difficulty:ArenaDifficulty="standard"){setPhotoOpen(false);clearGuide();if(disposed)return;invalidateTravel();arena=createArena({bestScore:arenaBests[difficulty],difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");requestRender(true);publish()}
  function leaveArena(){paused=false;arena.stop();reset()}
  // Record the final result before publishing the success HUD so leaving immediately cannot discard it.
- function persistArenaResult(){if(arena.result&&!savedArenaResult){savedArenaResult=true;arenaBest=arena.result.bestScore;try{localStorage.setItem("amk-arena-best",String(arenaBest))}catch{}}}
+ function persistArenaResult(){if(arena.result&&!savedArenaResult){savedArenaResult=true;arenaBests=withArenaBest(arenaBests,arena.result.difficulty,arena.result.bestScore);arenaLegacyBest=overallArenaBest(arenaBests,arenaLegacyBest);try{localStorage.setItem(ARENA_BEST_KEY,JSON.stringify(arenaBests));localStorage.setItem(LEGACY_ARENA_BEST_KEY,String(arenaLegacyBest))}catch{}}}
  function pulseArena(){if(paused)return false;const did=arena.pulse(x,z);if(did){persistArenaResult();startBurst({x,z});callbacks.onArenaCue?.("burst");publish()}return did}
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}
  function jump(){if(!photoPose&&walking&&jumpY===0&&!paused){jumpV=4.85;jumpY=.015}}
