@@ -1,0 +1,48 @@
+/* Only the route panel; deliberately no geometry changes to the city stage. */
+.city-stage[data-city-mode="world"] .city-route-hud {
+  --route-accent: #edca8b;
+  position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  z-index:12;width:min(355px,calc(100% - 430px));box-sizing:border-box;
+  padding:8px 9px 6px;border:1px solid #c1b48b85;border-radius:11px;
+  background: #162e27f2;color:#fff2d7;box-shadow:0 7px 24px #0b201c50;
+  text-align:start;font-size:11px;line-height:1.25;
+}
+.city-route-hud .crh-main{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:7px;align-items:center}
+.city-route-hud .crh-bearing{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #cfb98290;color:var(--route-accent);background:#233e33;flex:none}
+.city-route-hud .crh-bearing span{font-size:24px;font-weight:700}
+.city-route-hud .crh-bearing svg{display:block;transform-origin:center;direction:ltr}
+.city-route-hud .crh-copy{min-width:0}
+.city-route-hud .crh-eyebrow{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;color:#d9c294;font-size:9px;font-weight:650}
+.city-route-hud .crh-eyebrow span+span{color:#d0d9c3;font-weight:500}
+.city-route-hud .crh-copy>strong{display:block;margin:3px 0;color:#fff5e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.2}
+.city-route-hud .crh-detail{display:flex;gap:5px;align-items:baseline;flex-wrap:wrap;color:#d0ddcc;font-size:10px;line-height:1.35}
+.city-route-hud .crh-distance{font-variant-numeric:tabular-nums;color:#ffe4b3;white-space:nowrap}
+.city-route-hud .crh-actions{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+.city-route-hud .crh-actions button{border-radius:7px;min-height:44px;min-width:44px;border:1px solid #aebc9c88;background:#30463a;color:#fff0d1;font:inherit;padding:6px 8px;cursor:pointer;font-weight:700;line-height:1.1}
+.city-route-hud .crh-actions .crh-cancel{font-size:21px;font-weight:400}
+.city-route-hud .crh-actions .crh-primary{background:var(--route-accent);color:#22362a;border-color:#efcf99}
+.city-route-hud .crh-actions button:hover{background:#47624f}.city-route-hud .crh-actions .crh-primary:hover{background:#ffe0a7}
+.city-route-hud .crh-actions button:focus-visible{outline:3px solid #ffe0a7;outline-offset:2px}
+.city-route-hud .crh-progress{display:block;appearance:none;height:4px;width:100%;margin-top:6px;border:0;border-radius:4px;overflow:hidden;background:#486357;accent-color:var(--route-accent)}
+.city-route-hud .crh-progress::-webkit-progress-bar{background:#486357;border-radius:4px}
+.city-route-hud .crh-progress::-webkit-progress-value{background:var(--route-accent)}
+.city-route-hud .crh-progress::-moz-progress-bar{background:var(--route-accent)}
+.city-route-hud[data-route-status="arrived"]{--route-accent:#b9dfa6}
+.city-route-hud[data-route-status="no-route"]{--route-accent:#ffc69d}
+@media(max-width:850px){
+ .city-stage[data-city-mode="world"] .city-route-hud{top:100px;width:min(350px,calc(100% - 24px))}
+}
+@media(max-width:520px){
+ .city-stage[data-city-mode="world"] .city-route-hud{top:92px;padding:6px 7px 5px;width:min(340px,calc(100% - 18px))}
+ .city-route-hud .crh-main{grid-template-columns:34px minmax(0,1fr) auto;gap:5px}
+ .city-route-hud .crh-bearing{width:32px;height:32px}
+ .city-route-hud .crh-bearing svg{width:22px;height:22px}
+ .city-route-hud .crh-copy>strong{font-size:13px}
+ .city-route-hud .crh-actions button{padding:4px 6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .city-stage[data-city-mode="world"] .city-route-hud{top:10px;width:min(320px,calc(100% - 230px));padding:6px}
+ .city-route-hud .crh-bearing{width:32px;height:32px}
+ .city-route-hud .crh-main{grid-template-columns:34px minmax(0,1fr) auto;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.city-route-hud,.city-route-hud *{animation:none!important;transition:none!important}}
