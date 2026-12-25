@@ -18,8 +18,8 @@ def phase(hud,value,timeout=40000):expect(hud).to_have_attribute('data-route-sta
 def follow(page,cv,hud,board,limit=110):
  # Steer with only real keyboard input based on the visible rendered path
  # and position telemetry; no waypoint/teleport or engine state writes.
- deadline=time.monotonic()+limit;i=1;last_line=None;held=set();steps=0;prior_pos=None;stalled=0
- board.focus();page.keyboard.down('Shift')
+ deadline=time.monotonic()+limit;held=set();steps=0;prior_pos=None;stalled=0
+ board.focus()
  try:
   while time.monotonic()<deadline:
    if hud.get_attribute('data-route-status')=='arrived':return location(cv),steps
@@ -27,34 +27,30 @@ def follow(page,cv,hud,board,limit=110):
     for k in held:page.keyboard.up(k)
     held=set();page.wait_for_timeout(150);continue
    phase(hud,'active',timeout=15000)
-   data=page.evaluate("()=>{const c=document.querySelector('canvas[data-city-canvas]'),p=document.querySelector('.city-mini [data-local-route-line]');return {x:+c.dataset.playerX,z:+c.dataset.playerZ,heading:+c.dataset.playerHeading,d:p?.getAttribute('d')}}")
-   if not data['d']:page.wait_for_timeout(100);continue
-   nn=list(map(float,re.findall(r'-?\d+(?:\.\d+)?',data['d'])))
-   pp=[(nn[i],nn[i+1]) for i in range(0,len(nn),2)];signature=data['d']
-   pos=(data['x'],data['z']);heading=data['heading']
-   stalled=stalled+1 if prior_pos is not None and distance(pos,prior_pos)<.045 else 0;prior_pos=pos
-   if signature!=last_line:i=1;last_line=signature
-   while i<len(pp)-1 and distance(pos,pp[i])<1.5:i+=1
-   if i>=len(pp):i=len(pp)-1
-   dx,dz=pp[i][0]-pos[0],pp[i][1]-pos[1]
+   data=page.evaluate("""()=>{const c=document.querySelector('canvas[data-city-canvas]'),p=document.querySelector('.city-mini [data-local-route-line]'),m=document.querySelector('.city-local-map');return {x:+c.dataset.playerX,z:+c.dataset.playerZ,heading:+c.dataset.playerHeading,d:p?.getAttribute('d'),gx:+m?.dataset.guidanceX,gz:+m?.dataset.guidanceZ}}""")
+   if not data['d'] or not math.isfinite(data['gx']):page.wait_for_timeout(100);continue
+   pos=(data['x'],data['z']);heading=data['heading'];goal=(data['gx'],data['gz'])
+   stalled=stalled+1 if prior_pos is not None and distance(pos,prior_pos)<.04 else 0;prior_pos=pos
+   dx,dz=goal[0]-pos[0],goal[1]-pos[1]
    right=dx*math.cos(heading)-dz*math.sin(heading);front=-dx*math.sin(heading)-dz*math.cos(heading)
    desired=set()
-   if abs(front)>0.25 and abs(front)>abs(right)*.42:desired.add('w' if front>0 else 's')
-   if abs(right)>0.25 and abs(right)>abs(front)*.42:desired.add('d' if right>0 else 'a')
-   # If a canal edge blocks forward motion, align laterally to the actual path.
-   if stalled>=3 and abs(right)>.22:desired={'d' if right>0 else 'a'}
-   if not desired:
-    for k in held:page.keyboard.up(k)
-    held=set();page.wait_for_timeout(180);continue
+   # Use smaller steps around turns and the rail, rather than overrun the marker.
+   if abs(front)>.12 and abs(front)>abs(right)*.55:desired.add('w' if front>0 else 's')
+   if abs(right)>.12 and abs(right)>abs(front)*.55:desired.add('d' if right>0 else 'a')
+   # When diagonal motion is blocked, alternate a small alignment step and forward.
+   if stalled>=2:
+    if stalled%4 in (2,3) and abs(right)>.09:desired={'d' if right>0 else 'a'}
+    elif abs(front)>.09:desired={'w' if front>0 else 's'}
+   near_bank=any(abs(pos[1]-z)<5.5 for z in (18,-24.5,96))
+   if desired and not near_bank and distance(pos,goal)>5 and stalled==0:desired.add('Shift')
    for k in held-desired:page.keyboard.up(k)
    for k in desired-held:page.keyboard.down(k)
    held=desired;steps+=1
-   if steps%40==0:print('Walking checkpoint',pos,'toward',pp[i],flush=True)
-   page.wait_for_timeout(180)
+   if steps%45==0:print('Walking checkpoint',pos,'toward',goal,'stalled=',stalled,flush=True)
+   page.wait_for_timeout(100 if near_bank or distance(pos,goal)<5 else 180)
   raise AssertionError("Unable to reach route destination, position="+str(location(cv))+" route="+str(points(page)))
  finally:
   for k in held:page.keyboard.up(k)
-  page.keyboard.up('Shift')
 
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS)

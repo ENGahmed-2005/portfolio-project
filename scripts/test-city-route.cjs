@@ -6,7 +6,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-city-route-'));
  try {
   execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityRoute.ts','--module','commonjs','--target','es2020','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
   const {spawn,places,collides}=require(path.join(dir,'city.js'));
-  const {planCityRoute,routeProgress,cityRouteSegmentClear,routeRadius}=require(path.join(dir,'cityRoute.js'));
+  const {planCityRoute,routeProgress,routeGuidancePoint,cityRouteSegmentClear,routeRadius}=require(path.join(dir,'cityRoute.js'));
   const initial={x:spawn.x,z:spawn.z};
   function check(route,start,mode,destination,requireParking=false){
    assert.equal(route.status,'ok',JSON.stringify(route));
@@ -64,6 +64,18 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-city-route-'));
   let driveFrom=initial;
   for(const id of order){const route=await planCityRoute({start:driveFrom,target:id,mode:'drive',onYield:()=>yields++});check(route,driveFrom,'drive',id);driveFrom=route.goal}
   console.log('PASS sequential walking from station bays and driving from parking to every story destination');
+  // Actual V23 browser trace at the eastern rail: nearest geometric point
+  // through the rail is blocked; guide back onto a clear bridge approach.
+  const bridgeRoute=await planCityRoute({start:{x:7,z:29},target:'menupilot',mode:'walk'});
+  assert.equal(bridgeRoute.status,'ok');
+  const off={x:5.88,z:21.4};
+  const guide=routeGuidancePoint(bridgeRoute,off);
+  assert.notDeepEqual(guide,routeProgress(bridgeRoute,off).nextPoint);
+  for(let i=0;i<=30;i++)assert(!collides(off.x+(guide.x-off.x)*i/30,off.z+(guide.z-off.z)*i/30,routeRadius('walk')));
+  const south={x:5.2,z:14.72};
+  assert.deepEqual(routeGuidancePoint(bridgeRoute,south),routeProgress(bridgeRoute,south).nextPoint);
+  console.log('PASS bridge rail rejoin and south-bank continuation at real recorded positions');
+
   const invalidStart=await planCityRoute({start:{x:places[1].x,z:places[1].z},target:'experience',mode:'walk'});
   assert.equal(invalidStart.status,'invalid-start');
   assert.equal((await planCityRoute({start:initial,target:{x:999,z:0},mode:'walk'})).status,'invalid-goal');

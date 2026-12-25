@@ -70,14 +70,16 @@ export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,
  const destination=target?places.find(p=>p.id===target):undefined;
  const targetPosition=destination?{x:destination.bay[0],z:destination.bay[1]}:points[points.length-1];
  const waypoint=nextPoint??(points.length===0?targetPosition:null);
- const edge=waypoint?localMapEdge(projectLocalMap(waypoint,center,span)):null;
+ const projectedWaypoint=waypoint?projectLocalMap(waypoint,center,span):null;
+ const edge=projectedWaypoint?localMapEdge(projectedWaypoint):null;
  const localized=(en:string,ar:string)=>lang==="ar"?ar:en;
  // The scale line spans exactly 10 fictional world metres.
  const scaleWidth=1000/span;
- return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} role="img" aria-label={localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
+ return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} data-guidance-x={waypoint?.x} data-guidance-z={waypoint?.z} role="img" aria-label={localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
    <svg x="0" y="0" width="100" height="100" viewBox={[center.x-span/2,center.z-span/2,span,span].join(" ")} overflow="hidden">
      <StaticLocalTerrain/><LocalPlaces completed={progress.completed}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><LocalRoute points={points} target={target}/>
    </svg>
+   {projectedWaypoint&&!edge&&<circle cx={projectedWaypoint.x} cy={projectedWaypoint.y} r="3.1" data-guidance-marker="" fill="#ffcf78" stroke="#233c31" strokeWidth="1.3" aria-hidden="true"/>}
    {edge&&<g transform={`translate(${edge.x} ${edge.y}) rotate(${edge.angle})`} data-local-map-edge="" aria-hidden="true"><path d="M0 -6 L5.1 4.2 L0 2.6 L-5.1 4.2Z" fill="#ffd07c" stroke="#243e32" strokeWidth="1.5" strokeLinejoin="round"/></g>}
    <g transform={`translate(50 50) rotate(${angle})`} data-local-map-player="">
      <circle r="7.8" fill="#203f35a6" stroke="#fff0ca" strokeWidth=".8"/>

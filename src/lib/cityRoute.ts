@@ -290,3 +290,31 @@ export function routeProgress(route:CityRoute,position:CityRoutePoint){
   return {remaining:remaining<EPS?0:remaining,fraction:remaining<EPS||route.distance<=EPS?1:clamp(along/route.distance,0,1),
     offRoute:best,distanceToRoute:best,index,nearest,nextIndex:Math.min(index+1,route.points.length-1),nextPoint:route.points[Math.min(index+1,route.points.length-1)]};
 }
+
+/** Keep the next instruction on a clear local corridor. A geometrically near
+ * corner is not necessarily safe to cut: bridge rails and bank walls separate
+ * points just metres apart. Check only the first 8m of the candidate so this
+ * stays bounded and outside the render loop. Current movement still owns
+ * collisions. */
+export function routeGuidancePoint(route:CityRoute,position:CityRoutePoint,projection=routeProgress(route,position)){
+ const {points,mode}=route;
+ const next=projection.nextIndex;
+ const clear=(point:CityRoutePoint)=>{
+   const length=distance(position,point),steps=Math.max(1,Math.ceil(Math.min(length,8)/.2));
+   const fraction=Math.min(1,8/Math.max(length,EPS));
+   for(let i=1;i<=steps;i++){
+    const t=i/steps*fraction;
+    if(collides(position.x+(point.x-position.x)*t,position.z+(point.z-position.z)*t,routeRadius(mode)))return false;
+   }
+   return true;
+ };
+ const upcoming=points[next];
+ // Skip a very close corner only when the outgoing path is genuinely clear.
+ if(next<points.length-1&&distance(position,upcoming)<(mode==="walk"?1.2:1.8)&&clear(points[next+1]))return points[next+1];
+ if(clear(upcoming))return upcoming;
+ const previous=points[Math.max(0,next-1)];
+ // A player slightly outside the route should rejoin before turning.
+ if(distance(position,projection.nearest)>.22&&clear(projection.nearest))return projection.nearest;
+ if(distance(position,previous)>.22&&clear(previous))return previous;
+ return upcoming;
+}

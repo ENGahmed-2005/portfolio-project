@@ -72,7 +72,7 @@ export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:Mut
  },[enabled,request,route,arrived,begin,liveSnap]);
  const nextPoint=useMemo(()=>{
   if(!route||!projection||arrived)return null;
-  const next=projection.nextPoint;return Math.hypot(next.x-snap.x,next.z-snap.z)<1.2&&projection.nextIndex<route.points.length-1?route.points[projection.nextIndex+1]:next;
+  return moduleRef.current?.routeGuidancePoint(route,{x:snap.x,z:snap.z},projection)??projection.nextPoint;
  },[route,projection,arrived,snap.x,snap.z]);
  const bearing=useMemo(()=>{
   if(!nextPoint)return null;const next=nextPoint;
