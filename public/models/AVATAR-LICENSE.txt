@@ -1,0 +1,6 @@
+Model: "Casual Man" by vinish.dev.
+Source: https://vinish.dev/free-3d-models/people
+Download: https://models.vinish.dev/people/casual-man.glb
+License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Original model and Idle, Walk, Run animations authored by vinish.dev. No asset changes; file renamed gaza-avatar.glb for this project.
+Generic walking avatar, not a likeness or scan of Ahmed Kahlout.

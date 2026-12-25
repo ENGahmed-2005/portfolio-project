@@ -1,10 +1,10 @@
 export type CityId = "experience"|"khotwa"|"menupilot"|"rukza"|"process"|"contact"|"archive"|"skills"|"services";
 export type Place = {id: CityId; x:number; z:number; w:number; d:number; h:number; color:string; en:string; ar:string; bay:[number,number]; district:string};
-export const bounds={minX:-81,maxX:81,minZ:-119,maxZ:121};
-export const crossStreets=[-105,-79,-46,-20,11,43,78,108];
+export const bounds={minX:-126,maxX:169,minZ:-211,maxZ:211};
+export const crossStreets=[-194,-167,-135,-105,-79,-46,-20,11,43,78,108,139,171,195];
 export const canals=[{z:18,width:4.8},{z:-24.5,width:4.3},{z:96,width:6.0}];
-export const bridges=[-45,-25.5,0,25.5,45];
-export const nearWater=(x:number,z:number)=>x<-71||canals.some(c=>Math.abs(z-c.z)<8);
+export const bridges=[-106,-79,-45,-25.5,0,25.5,45,82,116,151];
+export const nearWater=(x:number,z:number)=>x<-112||canals.some(c=>Math.abs(z-c.z)<8);
 export const places:Place[]=[
  {id:"experience",x:-15,z:34,w:9,d:9,h:6.5,color:"#d7a564",en:"The beginning",ar:"بداية الرحلة",bay:[-7,34],district:"01"},
  {id:"khotwa",x:15,z:29,w:12,d:10,h:6.3,color:"#68998a",en:"Khotwa school",ar:"مدرسة خطوة",bay:[7,29],district:"02"},
@@ -16,7 +16,7 @@ export const places:Place[]=[
  {id:"skills",x:57,z:67,w:12,d:13,h:8.7,color:"#91a9ae",en:"Skills academy",ar:"أكاديمية المهارات",bay:[49,67],district:"08"},
  {id:"services",x:59,z:-68,w:13,d:13,h:9.0,color:"#638e7c",en:"Creative workshop",ar:"ورشة الخدمات",bay:[50,-68],district:"09"},
 ];
-export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string};
+export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string;damaged?:boolean};
 export const secondaryBuildings:CityBuilding[]=[
  {x:-30,z:23,w:4,d:8,h:4.2,color:"#e2cfad"},{x:-30,z:5,w:4,d:7,h:3.6,color:"#c4b38d"},{x:-30,z:-13,w:4,d:8,h:5.1,color:"#d7c8a4"},{x:-30,z:-35,w:4,d:9,h:4.9,color:"#b5c6ae"},
  {x:30,z:31,w:4,d:9,h:5.7,color:"#c9b28e"},{x:30,z:0,w:4,d:9,h:5.3,color:"#a3b9b0"},{x:30,z:-35,w:4,d:7,h:6.5,color:"#b8b8a4"},
@@ -43,7 +43,7 @@ export const crates:CityFragment[]=[
  {id:"c09",x:0,z:-83},{id:"c10",x:46,z:104},{id:"c11",x:-62,z:86},{id:"c12",x:65,z:24}
 ];
 export const spawn={x:0,z:89,yaw:0};
-export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8}];
+export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8},{x:137,z:157,rx:25,rz:23,h:8.5},{x:102,z:-188,rx:22,rz:16,h:7},{x:-117,z:156,rx:7,rz:19,h:2.6}];
 export function heightAt(x:number,z:number){let y=0;for(const p of hills){const d=Math.pow((x-p.x)/p.rx,2)+Math.pow((z-p.z)/p.rz,2);if(d<1)y+=p.h*Math.pow(1-d,2)}return y}
 export function nearestCrate(x:number,z:number,destroyed:Set<string>,r=4.1){let best:CityFragment|null=null,d=r;for(const c of crates){const distance=Math.hypot(c.x-x,c.z-z);if(!destroyed.has(c.id)&&distance<d){best=c;d=distance}}return best}
 
@@ -61,6 +61,27 @@ for(let zi=0;zi<candidatesZ.length;zi++)for(let xi=0;xi<candidatesX.length;xi++)
  if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+2&&Math.abs(p.z-z)<d/2+2))continue;
  secondaryBuildings.push({x,z,w,d,h,color:districtPalette[(xi+zi*2)%districtPalette.length]});
 }
+// Fictional Mediterranean urban expansion, not a reconstruction of a specific street.
+const outerAxes=[-116,-93,-63,-35,-14,14,34,63,96,133,161];
+const outerRows=[-202,-181,-154,-145,-121,-88,-64,-33,-3,32,64,91,122,152,182,204];
+const coastPalette=["#b9aa95","#c9baa4","#ded3bc","#bcae97","#c7c5b9","#cbb096","#d4c7b2"];
+for(let j=0;j<outerRows.length;j++)for(let i=0;i<outerAxes.length;i++){
+ const x=outerAxes[i]+((i*13+j*7)%5-2)*.6,z=outerRows[j]+((i*7+j*11)%5-2)*.65;
+ if(Math.abs(z)<117&&x>-81&&x<81)continue;
+ const w=7+(i*7+j*3)%6,d=8+(i*3+j*7)%5,h=6+((i*11+j*7)%5)*2.5;
+ if(Math.abs(x-98)<19&&Math.abs(z-154)<19)continue;
+ if(bridges.some(r=>Math.abs(x-r)<w/2+(r===0?6.6:3.15))||crossStreets.some(r=>Math.abs(z-r)<d/2+3.4)||canals.some(c=>Math.abs(z-c.z)<d/2+c.width/2+2.0))continue;
+ if(hills.some(p=>Math.pow((x-p.x)/(p.rx+w/2+1),2)+Math.pow((z-p.z)/(p.rz+d/2+1),2)<1.08))continue;
+ if([...places,...secondaryBuildings].some(p=>Math.abs(p.x-x)<(p.w+w)/2+1.5&&Math.abs(p.z-z)<(p.d+d)/2+1.5))continue;
+ if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+4&&Math.abs(p.z-z)<d/2+4))continue;
+ const damaged=(x>85&&z<-116&&(i+j)%5!==0)||(x<-85&&z>120&&(i+j)%3!==0);
+ secondaryBuildings.push({x,z,w,d,h,color:coastPalette[(i+2*j)%coastPalette.length],damaged});
+}
+export const sceneryStops=[
+ {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},
+ {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
+] as const;
+export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 export const obstacles=[...places,...secondaryBuildings,...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 export const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
