@@ -1,0 +1,519 @@
+/* Optional, original AMK game HUD treatment. Import after city.css.
+   Everything is gated on a running world; the ready screen, map-only
+   mode and portfolio pages keep their existing styles and layout. */
+.city-experience:has(> .city-stage[data-city-mode="world"]) {
+  --amk-hud-dark: #112622;
+  --amk-hud-glass: #102722e8;
+  --amk-hud-line: #8ea99870;
+  --amk-hud-ink: #f6edd9;
+  --amk-hud-soft: #c4d6c7;
+  --amk-hud-gold: #e6bd78;
+  --amk-hud-focus: #ffda91;
+  --amk-hud-shadow: 0 8px 22px #09201f35;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+  padding: 9px clamp(10px,2vw,22px);
+  background: #142b25;
+  color: var(--amk-hud-ink);
+  border: 1px solid var(--amk-hud-line);
+  border-radius: 14px 14px 0 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand {
+  gap: 9px;
+  flex: 0 0 auto;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand img {
+  width: 34px;
+  height: 34px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand strong {
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand small {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--amk-hud-soft);
+  opacity: 1;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 5px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-count {
+  color: var(--amk-hud-soft);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 6px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  padding: 6px 9px;
+  color: var(--amk-hud-ink);
+  border: 1px solid #aec2ad4d;
+  background: #203b31;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color .14s ease, border-color .14s ease;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button[aria-pressed="true"] {
+  background: #d8bc82;
+  border-color: #e5cc9d;
+  color: #1c302a;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button:not(:disabled):hover {
+  background: #3e6252;
+  border-color: #adbfaa;
+  color: #fff6e4;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-progression {
+  display: grid;
+  grid-template-columns: minmax(135px,.9fr) minmax(125px,1.7fr) auto auto minmax(0,max-content);
+  align-items: center;
+  gap: 7px clamp(8px,1.4vw,20px);
+  min-height: 48px;
+  padding: 7px clamp(10px,2vw,22px);
+  font-variant-numeric: tabular-nums;
+  color: var(--amk-hud-ink);
+  background: #0e2520;
+  border: 1px solid var(--amk-hud-line);
+  border-block: 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-level {
+  gap: 7px;
+  min-width: 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-level > strong {
+  width: auto;
+  min-width: 41px;
+  height: 36px;
+  padding-inline: 4px;
+  background: #d9b879;
+  color: #172e26;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 850;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-level > div {
+  min-width: 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-level span,
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-mission-current > span {
+  margin-bottom: 3px;
+  font-size: 10px;
+  color: var(--amk-hud-soft);
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-level progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--amk-hud-gold);
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-mission-current {
+  min-width: 0;
+  line-height: 1.22;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-mission-current b {
+  color: var(--amk-hud-ink);
+  font-size: clamp(11px,1.5vw,13px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-chips {
+  font-size: clamp(10px,1vw,12px);
+  color: var(--amk-hud-gold);
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-chips span {
+  color: var(--amk-hud-soft);
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-mixer {
+  background: #213b30;
+  color: var(--amk-hud-ink);
+  border-color: var(--amk-hud-line);
+  padding: 7px 16px;
+  gap: 8px 18px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-mixer label {
+  min-block-size: 32px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-mixer input {
+  accent-color: var(--amk-hud-gold);
+}
+
+/* Keep the world larger than its decorative controls without locking page scroll. */
+.city-experience > .city-stage[data-city-mode="world"],
+.city-home .city-experience > .city-stage[data-city-mode="world"] {
+  height: clamp(450px,75vh,950px);
+  height: clamp(450px,calc(100svh - 140px),950px);
+  min-height: 450px;
+  background: #243f36;
+  border-inline: 1px solid var(--amk-hud-line);
+  outline-offset: -4px;
+}
+.city-stage[data-city-mode="world"] .city-canvas {
+  inset: 0;
+}
+.city-stage[data-city-mode="world"] .city-canvas:after {
+  background: linear-gradient(0deg,#142b262e,transparent 25%,transparent 80%,#102d2b1a);
+  box-shadow: inset 0 0 45px #18352c1c;
+}
+.city-stage[data-city-mode="world"] .city-location {
+  top: max(14px,env(safe-area-inset-top));
+  left: max(14px,env(safe-area-inset-left));
+  min-width: min(155px,40%);
+  max-width: min(255px,42%);
+  color: var(--amk-hud-ink);
+  background: var(--amk-hud-glass);
+  border: 1px solid var(--amk-hud-line);
+  border-inline-start: 3px solid var(--amk-hud-gold);
+  border-radius: 10px;
+  padding: 10px 13px;
+  box-shadow: var(--amk-hud-shadow);
+}
+.city-stage[data-city-mode="world"] .city-location span {
+  color: #d8c28b;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .085em;
+}
+[dir="rtl"] .city-stage[data-city-mode="world"] .city-location span {letter-spacing: normal}
+.city-stage[data-city-mode="world"] .city-location strong {
+  font-size: 16px;
+  line-height: 1.2;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.city-stage[data-city-mode="world"] .city-location small {
+  font-size: 11px;
+  color: var(--amk-hud-soft);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.city-stage[data-city-mode="world"] .city-mini {
+  width: clamp(84px,12vw,130px);
+  right: max(14px,env(safe-area-inset-right));
+  top: max(14px,env(safe-area-inset-top));
+  padding: 5px;
+  color: #ead9b0;
+  background: #1a382df2;
+  border: 1px solid #c7ccaa90;
+  border-radius: 11px;
+  box-shadow: var(--amk-hud-shadow);
+}
+.city-stage[data-city-mode="world"] .city-mini svg {
+  max-height: min(21vh,190px);
+  width: 100%;
+  border-radius: 6px;
+}
+.city-stage[data-city-mode="world"] .city-action {
+  left: max(14px,env(safe-area-inset-left));
+  bottom: max(14px,env(safe-area-inset-bottom));
+  gap: 7px;
+}
+.city-stage[data-city-mode="world"] .city-action button,
+.city-stage[data-city-mode="world"] .city-mobile-actions button {
+  min-height: 44px;
+  padding: 9px 13px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--amk-hud-ink);
+  background: var(--amk-hud-glass);
+  border: 1px solid var(--amk-hud-line);
+  border-radius: 9px;
+  box-shadow: var(--amk-hud-shadow);
+}
+.city-stage[data-city-mode="world"] .city-action button:first-child {
+  color: #182f26;
+  background: #ead098;
+  border-color: #f2dca8;
+  font-weight: 800;
+}
+.city-stage[data-city-mode="world"] .city-drive {
+  right: max(14px,env(safe-area-inset-right));
+  bottom: max(14px,env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3,46px);
+  grid-template-rows: repeat(2,44px);
+  gap: 5px;
+}
+.city-stage[data-city-mode="world"] .city-drive button {
+  color: var(--amk-hud-ink);
+  background: #1b372edb;
+  border-color: #bed0b884;
+  border-radius: 10px;
+  box-shadow: 0 5px 10px #12292333;
+}
+.city-stage[data-city-mode="world"] .city-drive button:active,
+.city-stage[data-city-mode="world"] .city-mobile-actions button:active {
+  color: #162e24;
+  background: var(--amk-hud-gold);
+}
+.city-stage[data-city-mode="world"] .city-drive .city-turbo {background:#c7b17c;color:#20352d}
+.city-stage[data-city-mode="world"] .city-toast {
+  top: 14px;
+  max-width: 48%;
+  padding: 9px 12px;
+  white-space: normal;
+  text-align: center;
+  font-size: 11px;
+  text-wrap: balance;
+  z-index: 16;
+}
+.city-stage[data-city-mode="world"] .city-walk-hud,
+.city-stage[data-city-mode="world"] .city-arena-hud {
+  max-width: min(43%,370px);
+  background: var(--amk-hud-glass);
+  color: var(--amk-hud-ink);
+  border: 1px solid var(--amk-hud-line);
+  box-shadow: var(--amk-hud-shadow);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.city-stage[data-city-mode="world"] .city-walk-hud {
+  top: 14px;
+  padding: 10px 38px 10px 14px;
+  min-width: 0;
+}
+.city-stage[data-city-mode="world"] .city-walk-hud button {
+  width: 36px;
+  height: 36px;
+  inset: 2px 2px auto auto;
+}
+.city-stage[data-city-mode="world"] .city-arena-hud {
+  top: 76px;
+  max-height: 49%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.city-stage[data-city-mode="world"]:has(.city-walk-hud) .city-arena-hud {top:112px}
+.city-stage[data-city-mode="world"] .city-arena-hud button {
+  min-height: 38px;
+  border-radius: 7px;
+}
+.city-stage[data-city-mode="world"] .city-map-panel {
+  z-index: 25;
+  top: max(10px,env(safe-area-inset-top));
+  right: max(10px,env(safe-area-inset-right));
+  width: min(350px,calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 12px;
+}
+.city-stage[data-city-mode="world"] .city-map-panel .city-panel-head {
+  position: sticky;
+  top: -15px;
+  z-index: 1;
+  background: #f5f0e5;
+  padding: 9px 0;
+  margin-top: -9px;
+}
+.city-stage[data-city-mode="world"] .city-map-panel button.city-map-row {
+  min-height: 44px;
+}
+.city-stage[data-city-mode="world"] .city-map-panel .city-panel-head button,
+.city-stage[data-city-mode="world"] .city-detail .city-panel-head button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.city-stage[data-city-mode="world"] .city-detail-overlay {
+  z-index: 30;
+  background: #0a211ccc;
+  backdrop-filter: blur(2px);
+}
+.city-stage[data-city-mode="world"] .city-detail {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-bottom {
+  min-height: 40px;
+  background: #142b25;
+  color: var(--amk-hud-soft);
+  border-color: var(--amk-hud-line);
+  font-size: 11px;
+  border-radius: 0 0 14px 14px;
+  padding: 7px 15px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) > .city-bottom button {
+  background: #203b31;
+  border-color: #a8baa76b;
+  color: var(--amk-hud-ink);
+  min-height: 34px;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]) button:focus-visible,
+.city-experience:has(> .city-stage[data-city-mode="world"]) a:focus-visible,
+.city-stage[data-city-mode="world"]:focus-visible {
+  outline: 3px solid var(--amk-hud-focus);
+  outline-offset: 2px;
+}
+.city-stage[data-city-mode="world"]:focus-visible {outline-offset:-4px}
+
+/* Native fullscreen supports the current stage-only button, and optionally
+   a fullscreen .city-experience section to retain the top toolbar/XP HUD. */
+.city-experience > .city-stage[data-city-mode="world"]:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]):fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
+  overflow: hidden;
+  background: #112622;
+  padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  box-sizing: border-box;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]):fullscreen > .city-stage {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+.city-experience:has(> .city-stage[data-city-mode="world"]):fullscreen > :is(.city-directory,.city-credit,.city-scenery,.city-bottom) {display:none}
+
+@media (max-width: 820px) {
+  .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-topbar {gap:6px 10px;padding:7px 9px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {
+    min-width: 39px;
+    padding: 6px 7px;
+    min-height: 39px;
+    font-size: 14px;
+  }
+  /* Keep icon-only controls named by their original text; display:none
+     would remove the text from accessible names on narrow viewports. */
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button span {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-progression {
+    grid-template-columns: minmax(99px,1fr) minmax(95px,1.5fr) auto auto;
+    padding: 7px 9px;
+  }
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-chips:last-child {
+    display: none;
+  }
+  .city-experience > .city-stage[data-city-mode="world"] {height:clamp(440px,calc(100svh - 160px),760px);min-height:440px}
+  .city-stage[data-city-mode="world"] .city-location {padding:8px 10px;border-radius:8px}
+  .city-stage[data-city-mode="world"] .city-location strong {font-size:14px}
+  .city-stage[data-city-mode="world"] .city-mini {width:82px}
+  .city-stage[data-city-mode="world"] .city-mini svg {max-height:20vh}
+  .city-stage[data-city-mode="world"] .city-action {gap:5px}
+  .city-stage[data-city-mode="world"] .city-action button {font-size:11px;padding:8px 10px;min-width:0}
+}
+@media (max-width: 520px) {
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand small {font-size:9px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-brand img {height:30px;width:30px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {flex:1 1 30px;min-width:30px;padding-inline:3px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-progression {
+    grid-template-columns: minmax(92px,1fr) minmax(0,1.5fr) auto;
+    gap: 5px 8px;
+  }
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-level > strong {min-width:37px;height:31px;font-size:11px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-mission-current {grid-column: 2 / 4}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-chips {font-size:10px}
+  .city-stage[data-city-mode="world"] .city-location {
+    left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));max-width:min(65%,230px);
+  }
+  .city-stage[data-city-mode="world"] .city-location span {font-size:9px}
+  .city-stage[data-city-mode="world"] .city-mini {width:65px;top:max(9px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right))}
+  .city-stage[data-city-mode="world"] .city-action {left:9px;bottom:9px;align-items:stretch}
+  .city-stage[data-city-mode="world"] .city-drive {right:9px;bottom:9px;grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,40px)}
+  .city-stage[data-city-mode="world"] .city-toast {top:118px;max-width:82%;padding:7px 11px}
+  .city-stage[data-city-mode="world"] .city-walk-hud {
+    top:90px;width:max-content;max-width:80%;font-size:11px;
+  }
+  .city-stage[data-city-mode="world"] .city-arena-hud {top:104px;max-width:84%;font-size:11px;max-height:44%}
+  .city-stage[data-city-mode="world"]:has(.city-walk-hud) .city-arena-hud {top:180px;max-height:30%}
+  .city-stage[data-city-mode="world"]:has(.city-arena-hud) .city-toast,
+  .city-stage[data-city-mode="world"]:has(.city-walk-hud) .city-toast {top:50%}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-bottom {font-size:10px;padding:6px 9px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-bottom button {min-height:40px}
+}
+@media (pointer: coarse) {
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {min-height:44px;min-inline-size:39px}
+  .city-stage[data-city-mode="world"] .city-joystick {
+    width:118px;height:118px;
+    left:max(13px,env(safe-area-inset-left));bottom:max(13px,env(safe-area-inset-bottom));
+    background:#15332d95;border:1.5px solid #d4e0c9b3;
+    box-shadow:inset 0 0 0 7px #d9e3ce0b,0 6px 17px #142a2550;
+  }
+  .city-stage[data-city-mode="world"] .city-joystick span {
+    width:44px;height:44px;
+    background:#d2dcbf;color:#1b342c;
+    border:2px solid #fbf3db;
+    box-shadow:0 4px 12px #142a2555;
+  }
+  .city-stage[data-city-mode="world"] .city-action {
+    bottom:calc(max(13px,env(safe-area-inset-bottom)) + 130px)!important;
+    left:max(13px,env(safe-area-inset-left));
+    flex-direction:column;align-items:stretch;
+    max-width:min(52%,210px);
+  }
+  .city-stage[data-city-mode="world"] .city-mobile-actions {
+    right:max(13px,env(safe-area-inset-right));bottom:max(13px,env(safe-area-inset-bottom));
+    gap:7px;
+  }
+  .city-stage[data-city-mode="world"] .city-mobile-actions button {
+    min-width:88px;min-height:46px;font-size:12px;
+  }
+  .city-stage[data-city-mode="world"] .city-mobile-actions button:last-child {
+    color:#20352b;background:#dfc38d;border-color:#f2ddaa;
+  }
+  .city-stage[data-city-mode="world"] .city-arena-hud button {min-height:44px}
+  .city-stage[data-city-mode="world"] .city-walk-hud button {width:44px;height:44px}
+  .city-stage[data-city-mode="world"] .city-walk-hud {padding-right:47px}
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .city-experience > .city-stage[data-city-mode="world"] {height:clamp(315px,calc(100svh - 85px),520px);min-height:315px}
+  .city-experience > .city-stage[data-city-mode="world"]:fullscreen {height:100dvh;min-height:0}
+  .city-stage[data-city-mode="world"] .city-location {padding:6px 9px;max-width:29%}
+  .city-stage[data-city-mode="world"] .city-mini {width:70px}
+  .city-stage[data-city-mode="world"] .city-walk-hud {max-width:44%;top:10px;font-size:11px}
+  .city-stage[data-city-mode="world"] .city-arena-hud {top:82px;max-height:65%;max-width:48%;font-size:10px}
+  .city-stage[data-city-mode="world"]:has(.city-walk-hud) .city-arena-hud {top:94px;max-height:55%}
+  .city-stage[data-city-mode="world"] .city-toast {top:10px;max-width:45%}
+}
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .city-stage[data-city-mode="world"] .city-joystick {width:100px;height:100px;bottom:max(8px,env(safe-area-inset-bottom))}
+  .city-stage[data-city-mode="world"] .city-action {bottom:calc(max(8px,env(safe-area-inset-bottom)) + 108px)!important;max-width:28%}
+  .city-stage[data-city-mode="world"] .city-action button {min-height:40px}
+  .city-stage[data-city-mode="world"] .city-mobile-actions {gap:4px;bottom:max(8px,env(safe-area-inset-bottom))}
+  .city-stage[data-city-mode="world"] .city-mobile-actions button {min-height:44px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {transition:none}
+}
+
+.city-stage[data-city-mode="world"] .city-arena-hud{max-width:min(340px,60%);top:4.6rem;gap:.38rem;min-width:190px;background:#102722f0;border-color:#b2c8ab85}.arena-meters{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;text-align:start}.arena-meters label{font-size:.68rem}.arena-meters progress{display:block;height:6px;accent-color:#84d9ac}.arena-meters .arena-stamina{accent-color:#f6d089}.arena-controls{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center}.arena-controls button{flex:1 1 auto;font-size:.7rem}.city-arena-hud .arena-alert{color:#ffca8b;font-weight:700}.city-arena-hud .arena-good{color:#b4eff4;font-weight:700}@media(max-width:600px){.city-stage[data-city-mode="world"] .city-arena-hud{max-width:62%;top:5.1rem;font-size:.63rem;min-width:145px;padding:.45rem}.arena-meters label,.arena-controls button{font-size:.62rem}.arena-controls button{padding:.3rem .4rem}}
+
+.city-stage[data-city-mode="world"]{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}.city-experience:fullscreen>.city-stage,.city-stage:fullscreen{scroll-margin:0}@media(max-width:600px){.city-stage[data-city-mode="world"]{scroll-margin-top:calc(104px + env(safe-area-inset-top,0px))}.city-experience:fullscreen>.city-stage{scroll-margin:0}}

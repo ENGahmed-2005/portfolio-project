@@ -17,6 +17,7 @@ export type CityWater = {
   setQuality: (high: boolean) => void;
   setNight: (night: boolean) => void;
   setSky: (sky: T.Texture | null) => void;
+  setSunDirection: (dir: T.Vector3) => void;
   dispose: () => void;
 };
 
@@ -45,6 +46,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uSkyMap: { value: null },
       uUseSkyMap: { value: 0 },
       uSun: { value: new T.Color("#ffe9c0") },
+      uSunDir: {value: new T.Vector3(.792,.198,.577).normalize()},
       uFoamColor: { value: new T.Color("#e4f3df") },
     },
   ]);
@@ -71,7 +73,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       varying vec3 vWorld;
       uniform float uTime, uQuality, uNight, uFoam;
       uniform float uSeaShore, uShoreX, uCanal, uChannelZ, uChannelHalf;
-      uniform vec3 uDeep, uShallow, uSky, uSun, uFoamColor;
+      uniform vec3 uDeep, uShallow, uSky, uSun, uFoamColor, uSunDir;
       uniform sampler2D uSkyMap;
       uniform float uUseSkyMap;
       #include <fog_pars_fragment>
@@ -128,7 +130,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         }
         water *= mix(1.0,0.33,uNight);
         water = mix(water,sky,reflection);
-        vec3 L = normalize(mix(vec3(-0.62,0.50,0.53),vec3(-0.40,0.66,-0.55),uNight));
+        vec3 L = normalize(mix(uSunDir,vec3(-0.40,0.66,-0.55),uNight));
         vec3 H = normalize(L+V);
         float highlight = max(0.0,dot(N,H));
         float glint = pow(highlight,mix(35.0,65.0,uQuality)) * (0.32 + 0.24*farFade);
@@ -169,6 +171,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uniforms.uNight.value = night ? 1 : 0;
     },
     setSky(sky) { uniforms.uSkyMap.value=sky;uniforms.uUseSkyMap.value=sky?1:0; },
+    setSunDirection(dir) { uniforms.uSunDir.value.copy(dir).normalize(); },
     dispose() {
       material.dispose();
     },

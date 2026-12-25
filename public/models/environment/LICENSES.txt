@@ -31,3 +31,4 @@ Poly Haven CC0 assets (https://polyhaven.com/license):
 - stone-albedo.webp and stone-normal.webp: Stone Block Wall, https://polyhaven.com/a/stone_block_wall
 Textures resized from verified official 1K JPG albedo/GL normal source files to 512 WebP for the web.
 For a warm Levantine limestone and sand appearance, the stone, concrete and sand albedo maps were luminance-remapped and subtly desaturated; photographed surface variations and the downloaded GL normals remain. These are artistic adaptations, not scans of Gaza.
+V11 replaces the optional HD sky asset at coastal-sky.hdr with Hilly Terrain 01 (Pure Sky), Poly Haven CC0, original 1K HDR MD5 c2663d360bfc98605bf0226f568a3429, https://polyhaven.com/a/hilly_terrain_01_puresky . This is real sky-only photography, not a photograph of Gaza. Solar direction derived from the actual image for consistent rendering.
