@@ -4,6 +4,7 @@ import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows} from "./cityContactShadows";
 import {selectCityProps,shouldRefreshCityProps,type CityPropView} from "@/lib/cityPropSelection";
 import {cityLightProfiles,normalizeCityLightMode,type CityLightMode} from "@/lib/cityLighting";
+import {paintCoastalClouds} from "@/lib/citySkyClouds";
 import {createCityDynamicSky} from "./cityDynamicSky";
 import {CITY_PHOTO_DEFAULT,normalizeCityPhotoPose,type CityPhotoPose} from "@/lib/cityPhoto";
 import {chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCameraFraming";
@@ -84,7 +85,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const envCanvas=document.createElement("canvas");envCanvas.width=384;envCanvas.height=192;const ec=envCanvas.getContext("2d")!;
  const gradient=ec.createLinearGradient(0,0,0,192);gradient.addColorStop(0,"#82abc6");gradient.addColorStop(.42,"#f5d6ae");gradient.addColorStop(.53,"#b9a48b");gradient.addColorStop(1,"#535f5d");ec.fillStyle=gradient;ec.fillRect(0,0,384,192);
  const glow=ec.createRadialGradient(89,83,1,89,83,55);glow.addColorStop(0,"#fff4d6");glow.addColorStop(1,"#f7d5a500");ec.fillStyle=glow;ec.fillRect(0,0,384,192);
- const skyCanvas=document.createElement("canvas");skyCanvas.width=512;skyCanvas.height=256;const sc=skyCanvas.getContext("2d")!;const sg=sc.createLinearGradient(0,0,0,256);sg.addColorStop(0,"#6395c1");sg.addColorStop(.40,"#abcfe0");sg.addColorStop(.53,"#e1ded1");sg.addColorStop(1,"#e8dcca");sc.fillStyle=sg;sc.fillRect(0,0,512,256);const sky=new T.CanvasTexture(skyCanvas);sky.colorSpace=T.SRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;scene.background=sky;
+ const skyCanvas=document.createElement("canvas");skyCanvas.width=512;skyCanvas.height=256;const sc=skyCanvas.getContext("2d")!;const sg=sc.createLinearGradient(0,0,0,256);sg.addColorStop(0,"#6395c1");sg.addColorStop(.40,"#abcfe0");sg.addColorStop(.53,"#e1ded1");sg.addColorStop(1,"#e8dcca");sc.fillStyle=sg;sc.fillRect(0,0,512,256);paintCoastalClouds(sc,512,256,"morning");const sky=new T.CanvasTexture(skyCanvas);sky.colorSpace=T.SRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;scene.background=sky;canvas.dataset.skySource="local-clouds";
  const environment=new T.CanvasTexture(envCanvas);environment.colorSpace=T.SRGBColorSpace;environment.mapping=T.EquirectangularReflectionMapping;scene.environment=callbacks.quality?environment:null;scene.environmentIntensity=.72;
  const cache=new Map<string,T.MeshStandardMaterial>();
  const mats=(color:string)=>{let m=cache.get(color);if(!m){m=new T.MeshStandardMaterial({color,roughness:.82});cache.set(color,m)}return m};
@@ -718,7 +719,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function applyLightEnvironment(){
   const profile=cityLightProfiles[lightMode];let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
   if(!lightSky&&lightMode!=="morning"){try{lightSky=createCityDynamicSky(lightMode);dynamicSkies.set(lightMode,lightSky);surfaceTextures.push(lightSky)}catch{/* gradient fallback */}}
-  scene.background=lightSky??new T.Color(profile.fog);
+  scene.background=lightSky??new T.Color(profile.fog);canvas.dataset.skySource=lightSky===hdrSky&&hdrSky?"licensed-hdr":lightSky?lightMode==="night"?"local-night":"local-clouds":"fallback";
   scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
   scene.environmentIntensity=profile.environment;
   waterSurfaces.forEach(w=>{w.setSky(highQuality?(lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setAtmosphere(profile.waterSky,profile.waterSun)})

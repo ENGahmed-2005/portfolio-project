@@ -1,4 +1,5 @@
 import * as T from "three";
+import {paintCoastalClouds} from "@/lib/citySkyClouds";
 import {cityLightProfiles,type CityLightMode} from "@/lib/cityLighting";
 /** Original low-resolution, local equirectangular sky. No photography,
  * downloaded texture, image generator, or post-process is involved. */
@@ -6,6 +7,7 @@ export function createCityDynamicSky(mode:Exclude<CityLightMode,"morning">){
  const profile=cityLightProfiles[mode],c=document.createElement("canvas");c.width=768;c.height=384;const g=c.getContext("2d")!;
  const grad=g.createLinearGradient(0,0,0,c.height);for(const [at,color] of profile.skyStops)grad.addColorStop(at,color);
  g.fillStyle=grad;g.fillRect(0,0,c.width,c.height);
+ if(mode==="sunset")paintCoastalClouds(g,c.width,c.height,"sunset");
  const dir=new T.Vector3(...profile.direction).normalize();
  const u=(Math.atan2(dir.z,dir.x)/(2*Math.PI)+.5)*c.width,v=(.5-Math.asin(dir.y)/Math.PI)*c.height;
  // Broad low horizon haze, stylized thin wisps. Deterministic, not a real sky photo.
