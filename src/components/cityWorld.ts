@@ -33,6 +33,8 @@ import {addCityWelcomePavilion} from "./cityWelcomePavilion";
 import {welcomePavilionObstacles} from "@/lib/cityWelcomePavilionData";
 import {addCityGarageForecourt} from "./cityGarageForecourt";
 import {garageForecourtObstacles,garageForecourtView} from "@/lib/cityGarageForecourtData";
+import {addCityHillRoads} from "./cityHillRoads";
+import {isGradedRoad} from "@/lib/cityRoadGrade";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
@@ -123,6 +125,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(let z=bounds.minZ;z<bounds.maxZ;z+=5.4){box("#dbc79d",0,.155,z,.13,.027,1.55,scene,false);for(const x of bridges.filter(n=>n!==0))box("#d5c6a5",x===-106?coastalAvenueX(z):x,.155,z,.10,.023,1.2,scene,false)}
  for(const x of [-5.6,5.6,...bridges.filter(n=>n!==0&&n!==-106).flatMap(x=>[x-2.55,x+2.55])])box("#cfc4aa",x,.15,centerZ,.11,.03,worldLength,scene,false);
  for(const r of crossRoadSpans)for(const x of bridges.flatMap(b=>[b-3.2,b-2.2,b+2.2,b+3.2]).filter(x=>x>r.start&&x<r.end))box("#ece3cd",x,.16,r.z,1,.03,.14,scene,false);
+ const grades=addCityHillRoads(scene,mats(road),mats("#d5c6a5"),mats("#cfc4aa"));canvas.dataset.gradedRoadTriangles=String(grades.triangles);canvas.dataset.gradedRoadPatches=String(grades.patches);
  for(const channel of canals){
   const water=createCityWater({quality:callbacks.quality,channel:{z:channel.z,width:channel.width},deepColor:"#28616f",shallowColor:"#78ada5"});
   waterSurfaces.push(water);const plane=new T.Mesh(new T.PlaneGeometry(worldWidth,channel.width),water.material);plane.rotation.x=-Math.PI/2;plane.position.set(centerX,.159,channel.z);scene.add(plane);
@@ -177,7 +180,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   for(let i=0;i<attr.count;i++){const wx=p.x+attr.getX(i),wz=p.z+attr.getZ(i),h=heightAt(wx,wz);attr.setY(i,h+.055);const c=c1.clone().lerp(c2,Math.min(.65,h/p.h*.62));colors.push(c.r,c.g,c.b)}
   geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const hill=new T.Mesh(geo,hillMat);hill.position.set(p.x,0,p.z);hill.castShadow=true;hill.receiveShadow=true;scene.add(hill);
   if(p.x===134&&p.z===155)continue;
-  for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=p.x+Math.cos(a)*p.rx*.65,tz=p.z+Math.sin(a)*p.rz*.65,h=heightAt(tx,tz);cyl("#705f4c",tx,h+.9,tz,.13,1.8);mesh(sphereG,"#698e65",tx,h+2,tz,.9,1.3,.9)}
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=p.x+Math.cos(a)*p.rx*.65,tz=p.z+Math.sin(a)*p.rz*.65,h=heightAt(tx,tz);if([[0,0],[.75,0],[-.75,0],[0,.75],[0,-.75]].some(([dx,dz])=>isGradedRoad(tx+dx,tz+dz)))continue;cyl("#705f4c",tx,h+.9,tz,.13,1.8);mesh(sphereG,"#698e65",tx,h+2,tz,.9,1.3,.9)}
  }
  const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);
  // Low-cost distant town continues outside the playable area. These

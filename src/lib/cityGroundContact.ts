@@ -3,6 +3,7 @@ import {coastalOverlookBounds} from "./cityCoastalOverlookData";
 import {coastalPlazaBounds} from "./cityCoastalPlazaData";
 import {garageForecourtBounds} from "./cityGarageForecourtData";
 import {marketBounds} from "./cityCoastalMarketData";
+import {isGradedRoad} from "./cityRoadGrade";
 import {commonsBounds} from "./cityCommonsData";
 import {servicesWorkshopForecourt} from "./cityServicesWorkshopData";
 import {projectArchiveForecourt} from "./cityProjectArchiveData";
@@ -21,7 +22,7 @@ export function cityContactGround(x:number,z:number):ContactGround{
  const h=heightAt(x,z);
  if(h>.012){
   const r=.35,sx=(heightAt(x+r,z)-heightAt(x-r,z))/(2*r),sz=(heightAt(x,z+r)-heightAt(x,z-r))/(2*r);
-  return{y:h+.074,slopeX:sx,slopeZ:sz}
+  return{y:h+(isGradedRoad(x,z)?.172:.074),slopeX:sx,slopeZ:sz}
  }
  // The raised project pad and hand-laid pavers use different elevations.
  if(places.some(p=>Math.abs(x-p.bay[0])<.86&&Math.abs(z-p.bay[1])<.86))return{y:.205,slopeX:0,slopeZ:0};
