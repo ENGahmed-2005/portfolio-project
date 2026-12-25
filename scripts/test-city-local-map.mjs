@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {localMapSpan,projectLocalMap,localMapHeading,localMapEdge} from "../src/lib/cityLocalMap.ts";
+import {localMapSpan,projectLocalMap,localMapHeading,localMapEdge,localMapRotation,rotateLocalMapPoint,normalizeMapOrientation} from "../src/lib/cityLocalMap.ts";
 assert.equal(localMapSpan(true),30);
 assert.equal(localMapSpan(false),50);
 assert.deepEqual(projectLocalMap({x:0,z:0},{x:0,z:0},30),{x:50,y:50});
@@ -18,3 +18,15 @@ assert.equal(localMapEdge({x:50,y:150}).angle,180);
 assert.deepEqual(localMapEdge({x:-100,y:-100}),{x:10,y:10,angle:-45});
 assert.equal(localMapEdge({x:Infinity,y:1}),null);
 console.log("Local map: projection, heading, scale, offscreen boundary and malformed data PASS");
+
+assert.equal(normalizeMapOrientation("heading"),"heading");assert.equal(normalizeMapOrientation(null),"north");
+assert.equal(localMapRotation("north",Math.PI/2),0);assert.equal(localMapRotation("heading",Math.PI/2),90);
+function close(a,b){assert(Math.abs(a.x-b.x)<1e-8&&Math.abs(a.y-b.y)<1e-8)}
+close(rotateLocalMapPoint({x:20,y:50},90),{x:50,y:20});
+close(rotateLocalMapPoint({x:50,y:20},90),{x:80,y:50});
+close(rotateLocalMapPoint({x:80,y:50},-90),{x:50,y:20});
+close(rotateLocalMapPoint({x:50,y:20},180),{x:50,y:80});
+const ahead=rotateLocalMapPoint(projectLocalMap({x:-75,z:0},{x:0,z:0},30),localMapRotation("heading",Math.PI/2));
+assert.equal(localMapEdge(ahead).y,10);assert(Math.abs(localMapEdge(ahead).angle)<1e-8);
+assert.equal(rotateLocalMapPoint(null,90),null);assert.equal(rotateLocalMapPoint({x:50,y:50},NaN),null);
+console.log("Heading-up: cardinal bearings, offscreen edge, finite and legacy north-up PASS");

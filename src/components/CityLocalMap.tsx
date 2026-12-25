@@ -13,7 +13,7 @@ import {garageForecourtBounds} from "@/lib/cityGarageForecourtData";
 import {coastalOverlookBounds} from "@/lib/cityCoastalOverlookData";
 import type { CityProgress } from "@/lib/cityProgress";
 import type { Language } from "@/lib/portfolio";
-import { localMapSpan, localMapHeading, localMapEdge, projectLocalMap, type LocalMapPoint } from "@/lib/cityLocalMap";
+import { localMapSpan, localMapHeading, localMapEdge, projectLocalMap, localMapRotation, rotateLocalMapPoint, type LocalMapOrientation, type LocalMapPoint } from "@/lib/cityLocalMap";
 import "./cityLocalMap.css";
 
 export type CityLocalMapProps = {
@@ -26,6 +26,7 @@ export type CityLocalMapProps = {
   target: CityNavId | null;
   walking?: boolean;
   nextPoint?:LocalMapPoint|null;
+  orientation?:LocalMapOrientation;
 };
 const land="#d0c3a5", water="#418087", road="#52635c", border="#293f37";
 const buildingPath=secondaryBuildings.reduce((result,p)=>{
@@ -62,8 +63,8 @@ const StaticLocalTerrain=memo(function StaticLocalTerrain(){
     {sceneryStops.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="1.3" fill="#56765c" stroke="#f3eed8" strokeWidth=".5"/>)}
  </g>
 });
-const LocalPlaces=memo(function LocalPlaces({completed}:{completed:CityProgress["completed"]}){
- return <g data-local-map-layer="stations">{places.map(p=><g key={p.id}><rect x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} fill={p.color} rx="1" stroke={completed.includes(p.id)?"#ffe094":border} strokeWidth=".7"/><text x={p.x} y={p.z+1} fontSize="3.1" fontWeight="750" textAnchor="middle" fill="#20382f">{p.district}</text></g>)}</g>
+const LocalPlaces=memo(function LocalPlaces({completed,rotation}:{completed:CityProgress["completed"];rotation:number}){
+ return <g data-local-map-layer="stations">{places.map(p=><g key={p.id}><rect x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} fill={p.color} rx="1" stroke={completed.includes(p.id)?"#ffe094":border} strokeWidth=".7"/><text x={p.x} y={p.z+1} transform={`rotate(${-rotation} ${p.x} ${p.z+1})`} fontSize="3.1" fontWeight="750" textAnchor="middle" fill="#20382f">{p.district}</text></g>)}</g>
 });
 const LocalCollectibles=memo(function LocalCollectibles({collected,destroyed}:{collected:CityProgress["collected"];destroyed:CityProgress["destroyed"]}){
  return <g data-local-map-layer="collectibles">{fragments.filter(p=>!collected.includes(p.id)).map(p=><path key={p.id} d={`M${p.x} ${p.z-.85}l.85 .85-.85 .85-.85-.85Z`} data-local-chip={p.id} fill="#ffd27b" stroke="#6a502f" strokeWidth=".28"/>)}{crates.filter(p=>!destroyed.includes(p.id)).map(p=><rect key={p.id} x={p.x-.8} y={p.z-.8} width="1.6" height="1.6" rx=".25" data-local-cache={p.id} fill="#58ac9a" stroke="#284e42" strokeWidth=".35"/>)}</g>
@@ -77,21 +78,22 @@ const LocalRoute=memo(function LocalRoute({points,target}:{points:readonly Local
    {p&&<circle cx={p.x} cy={p.z} r="1.5" stroke="#f9df9b" strokeWidth=".8" fill="none"/>}
  </g>
 });
-export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,points,target,walking=true,nextPoint=null}:CityLocalMapProps){
+export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,points,target,walking=true,nextPoint=null,orientation="north"}:CityLocalMapProps){
  const span=localMapSpan(walking);
  const center={x:Number.isFinite(x)?x:0,z:Number.isFinite(z)?z:0};
- const angle=localMapHeading(heading);
- const destination=target?places.find(p=>p.id===target):undefined;
- const targetPosition=destination?{x:destination.bay[0],z:destination.bay[1]}:points[points.length-1];
+ const rotation=localMapRotation(orientation,heading);
+ const angle=orientation==="heading"?0:localMapHeading(heading);
+ const destination=cityNavDestination(target);
+ const targetPosition=destination?{x:destination.x,z:destination.z}:points[points.length-1];
  const waypoint=nextPoint??(points.length===0?targetPosition:null);
- const projectedWaypoint=waypoint?projectLocalMap(waypoint,center,span):null;
+ const projectedWaypoint=waypoint?rotateLocalMapPoint(projectLocalMap(waypoint,center,span),rotation):null;
  const edge=projectedWaypoint?localMapEdge(projectedWaypoint):null;
  const localized=(en:string,ar:string)=>lang==="ar"?ar:en;
  // The scale line spans exactly 10 fictional world metres.
  const scaleWidth=1000/span;
- return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} data-guidance-x={waypoint?.x} data-guidance-z={waypoint?.z} role="img" aria-label={localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
+ return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} data-map-orientation={orientation} data-map-rotation={rotation} data-guidance-x={waypoint?.x} data-guidance-z={waypoint?.z} role="img" aria-label={orientation==="heading"?localized("Heading-up local map, click for full map","خريطة محلية تتبع اتجاه التحكم، اضغط لعرض الخريطة الكاملة"):localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
    <svg x="0" y="0" width="100" height="100" viewBox={[center.x-span/2,center.z-span/2,span,span].join(" ")} overflow="hidden">
-     <StaticLocalTerrain/><LocalPlaces completed={progress.completed}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><LocalRoute points={points} target={target}/>
+     <g data-local-map-world="" transform={`rotate(${rotation} ${center.x} ${center.z})`}><StaticLocalTerrain/><LocalPlaces completed={progress.completed} rotation={rotation}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><LocalRoute points={points} target={target}/></g>
    </svg>
    {projectedWaypoint&&!edge&&<circle cx={projectedWaypoint.x} cy={projectedWaypoint.y} r="3.1" data-guidance-marker="" fill="#ffcf78" stroke="#233c31" strokeWidth="1.3" aria-hidden="true"/>}
    {edge&&<g transform={`translate(${edge.x} ${edge.y}) rotate(${edge.angle})`} data-local-map-edge="" aria-hidden="true"><path d="M0 -6 L5.1 4.2 L0 2.6 L-5.1 4.2Z" fill="#ffd07c" stroke="#243e32" strokeWidth="1.5" strokeLinejoin="round"/></g>}
@@ -99,7 +101,7 @@ export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,
      <circle r="7.8" fill="#203f35a6" stroke="#fff0ca" strokeWidth=".8"/>
      <path d="M0 -6.2 4.5 4.1 0 2.1 -4.5 4.1Z" fill="#fff2c9" stroke="#243a31" strokeWidth="1.1" strokeLinejoin="round"/>
    </g>
-   <g aria-hidden="true"><rect x="4" y="4" width="15" height="17" rx="3" fill="#1b372eed"/><text x="11.5" y="12" fill="#fff5d7" fontSize="8" fontWeight="750" textAnchor="middle">{localized("N","ش")}</text><path d="M11.5 14v4m-2 -2 2-2 2 2" stroke="#efcb86" strokeWidth="1.15" fill="none"/></g>
+   <g aria-hidden="true"><rect x="4" y="4" width="15" height="17" rx="3" fill="#1b372eed"/><text x="11.5" y="12" fill="#fff5d7" fontSize="8" fontWeight="750" textAnchor="middle">{localized("N","ش")}</text><path d="M11.5 14v4m-2 -2 2-2 2 2" transform={`rotate(${rotation} 11.5 16)`} data-local-north-pointer="" stroke="#efcb86" strokeWidth="1.15" fill="none"/></g>
    <g transform="translate(5 84)" aria-hidden="true"><rect x="-1" y="-2" width={scaleWidth+7} height="15" rx="2.5" fill="#1b372eef"/><text x={(scaleWidth+3)/2} y="5.5" textAnchor="middle" fontSize="6.9" fill="#fff3d0">{localized("10 m","١٠ م")}</text><path d={`M2 8v2h${scaleWidth}v-2`} fill="none" stroke="#f2d39a" strokeWidth="1.2"/></g>
  </svg>
 });
