@@ -1,4 +1,6 @@
 import * as T from "three";
+import {cityLightProfiles,normalizeCityLightMode,type CityLightMode} from "@/lib/cityLighting";
+import {createCityDynamicSky} from "./cityDynamicSky";
 import {CITY_PHOTO_DEFAULT,normalizeCityPhotoPose,type CityPhotoPose} from "@/lib/cityPhoto";
 import {chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCameraFraming";
 import {createCityCameraQuery,type CameraTree} from "@/lib/cityCameraQuery";
@@ -32,7 +34,7 @@ import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBu
 export type CityQualityTier="lite"|"balanced"|"hd";
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
 export type CitySnapshot={x:number;z:number;speed:number;heading?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot};
-export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setGaragePaint:(color:string)=>void;setPhotoOpen:(open:boolean)=>boolean;setPhotoPose:(pose:CityPhotoPose)=>void;capturePhoto:()=>Promise<Blob>;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;setQualityTier:(tier:CityQualityTier)=>void;dispose:()=>void};
+export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setLightMode:(mode:CityLightMode)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setGaragePaint:(color:string)=>void;setPhotoOpen:(open:boolean)=>boolean;setPhotoPose:(pose:CityPhotoPose)=>void;capturePhoto:()=>Promise<Blob>;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;setQualityTier:(tier:CityQualityTier)=>void;dispose:()=>void};
 type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;onBreak:(id:string)=>void;onVisit:(id:CityId)=>void;collected?:string[];destroyed?:string[];boost?:boolean;paintColor?:string;quality?:boolean;tier?:CityQualityTier;onArenaCue?:(kind:"burst"|"collect"|"stage"|"wrong")=>void};
 
 let nextTravelEpoch=0;
@@ -45,7 +47,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const scene=new T.Scene();scene.background=new T.Color("#bdd6e2");scene.fog=new T.Fog("#cbc9bd",200,780);
  const camera=new T.PerspectiveCamera(54,1,.1,1100);
  const ambient=new T.HemisphereLight("#d7e5f4","#c3a580",1.12);scene.add(ambient);
- const morningSun=new T.Vector3(.792,.198,.577).normalize();const sun=new T.DirectionalLight("#ffe0b4",2.65);sun.position.copy(morningSun).multiplyScalar(70);sun.castShadow=true;
+ const lightDirection=new T.Vector3(...cityLightProfiles.morning.direction).normalize();const sun=new T.DirectionalLight("#ffe0b4",2.65);sun.position.copy(lightDirection).multiplyScalar(70);sun.castShadow=true;
  sun.shadow.mapSize.set(software?512:1024,software?512:1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=130;sun.shadow.normalBias=.055;scene.add(sun);scene.add(sun.target);
  const fill=new T.DirectionalLight("#b4d5e5",.53);fill.position.set(42,22,-25);scene.add(fill);
  const envCanvas=document.createElement("canvas");envCanvas.width=384;envCanvas.height=192;const ec=envCanvas.getContext("2d")!;
@@ -382,7 +384,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const arm=new T.Group();arm.position.set(side*.39,1.43,0);person.add(arm);box("#2e5b5d",0,-.22,0,.16,.46,.19,arm);mesh(sphereG,"#bf8d65",0,-.48,0,.092,.12,.095,arm);arms.push(arm);
   const leg=new T.Group();leg.position.set(side*.18,.77,0);person.add(leg);box("#273a3c",0,-.33,0,.22,.66,.25,leg);box("#252d2e",0,-.69,-.062,.24,.15,.36,leg);legs.push(leg);
  }
- const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=true,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,night=false,disposed=false,forceDraw=false,forceCameraSnap=false;
+ const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=true,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,disposed=false,forceDraw=false,forceCameraSnap=false;
+ let lightMode:CityLightMode="morning";
+ const dynamicSkies=new Map<CityLightMode,T.Texture>();
  let photoPose:CityPhotoPose|null=null;
  let photoPending:{resolve:(blob:Blob)=>void;reject:(error:Error)=>void}|null=null;
  function cancelPhotoCapture(){if(photoPending){photoPending.reject(new Error("Photo mode closed"));photoPending=null}}
@@ -491,7 +495,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   for(const g of [...kioskGroups,...crateMeshes.values()])if(g.visible)for(const item of g.children)if(item instanceof T.Sprite){const dx=camera.position.x-g.position.x,dz=camera.position.z-g.position.z;item.visible=top||Math.hypot(dx,dz)>4.2}
 
 
-  let shadowRefresh=false;if(highQuality&&(shadowDirty||Math.hypot(x-shadowX,z-shadowZ)>1.9)){shadowRefresh=true;shadowDirty=false;shadowX=x;shadowZ=z;sun.target.position.set(x,heightAt(x,z),z);sun.position.set(x+morningSun.x*70,heightAt(x,z)+morningSun.y*70,z+morningSun.z*70);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
+  let shadowRefresh=false;if(highQuality&&(shadowDirty||Math.hypot(x-shadowX,z-shadowZ)>1.9)){shadowRefresh=true;shadowDirty=false;shadowX=x;shadowZ=z;sun.target.position.set(x,heightAt(x,z),z);sun.position.set(x+lightDirection.x*70,heightAt(x,z)+lightDirection.y*70,z+lightDirection.z*70);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
   const start=performance.now();canvas.dataset.prepareMs=(start-prepareStart).toFixed(2);
   const routeWasVisible=routeDots.visible,routeEndWasVisible=routeEnd.visible;
   if(photoPose){routeDots.visible=false;routeEnd.visible=false}
@@ -507,8 +511,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(hdAssetReady||hdAssetLoading||disposed)return;hdAssetLoading=true;canvas.dataset.environmentAssets="loading";
   const load=(name:string,normal=false)=>new T.TextureLoader().loadAsync("/models/environment/"+name+".webp").then(tex=>{tex.colorSpace=normal?T.NoColorSpace:T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return tex});
   try{
-   const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");const skyTex=await new RGBELoader().loadAsync("/models/environment/coastal-sky.hdr");skyTex.mapping=T.EquirectangularReflectionMapping;if(disposed){skyTex.dispose();return}hdrSky=skyTex;surfaceTextures.push(skyTex);waterSurfaces.forEach(w=>{w.setSky(skyTex);w.setSunDirection(morningSun)});
-   if(highQuality&&!night){scene.background=hdrSky;scene.environment=hdrSky;scene.environmentIntensity=.58}
+   const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");const skyTex=await new RGBELoader().loadAsync("/models/environment/coastal-sky.hdr");skyTex.mapping=T.EquirectangularReflectionMapping;if(disposed){skyTex.dispose();return}hdrSky=skyTex;surfaceTextures.push(skyTex);applyLightEnvironment();
    let installedMaps=0;await Promise.all([["road",mats(road)],["sand",beachMat],["stone",architecture.materials.stone],["concrete",architecture.materials.concrete]].map(async([key,mat])=>{
     try{const [albedo,normal]=await Promise.all([load(String(key)+"-albedo"),load(String(key)+"-normal",true)]);if(disposed){albedo.dispose();normal.dispose();return}
      const material=mat as T.MeshStandardMaterial;const previous=material.map;const prevNormal=material.normalMap;const repeat=previous?.repeat??new T.Vector2(1,1);albedo.repeat.copy(repeat);normal.repeat.copy(repeat);
@@ -578,7 +581,25 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(now-lastPublish>=150){lastPublish=now;const near=nearestPlace(x,z);if(near)loadKiosk(near.id);publish()}
  }
  const lost=(e:Event)=>{e.preventDefault();callbacks.onError();dispose()};canvas.addEventListener("webglcontextlost",lost);
- function setNight(v:boolean){night=v;shadowDirty=true;waterSurfaces.forEach(w=>w.setNight(v));scene.background=v?new T.Color("#182d4a"):(highQuality&&hdrSky?hdrSky:sky);scene.fog=new T.Fog(v?"#203350":"#cbc9bd",200,780);sun.intensity=v?.65:2.65;ambient.intensity=v?.83:1.12;fill.intensity=v?.3:.53;windowsMat.emissiveIntensity=v?1.1:0;residences.windowMaterial.emissiveIntensity=v?.4:0;architecture.windowMaterial.emissiveIntensity=v?.5:0;for(const beam of beams)beam.intensity=v?13:0;renderer.toneMappingExposure=v?1.05:.96;draw()}
+ function applyLightEnvironment(){
+  const profile=cityLightProfiles[lightMode];let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
+  if(!lightSky&&lightMode!=="morning"){try{lightSky=createCityDynamicSky(lightMode);dynamicSkies.set(lightMode,lightSky);surfaceTextures.push(lightSky)}catch{/* gradient fallback */}}
+  scene.background=lightSky??new T.Color(profile.fog);
+  scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
+  scene.environmentIntensity=profile.environment;
+  waterSurfaces.forEach(w=>{w.setSky(highQuality?(lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setAtmosphere(profile.waterSky,profile.waterSun)})
+ }
+ function setLightMode(value:CityLightMode){
+  const next=normalizeCityLightMode(value);if(disposed||next===lightMode)return;lightMode=next;const profile=cityLightProfiles[next];shadowDirty=true;
+  lightDirection.set(...profile.direction).normalize();
+  ambient.color.set(profile.ambientSky);ambient.groundColor.set(profile.ambientGround);ambient.intensity=profile.ambient;
+  sun.color.set(profile.sunColor);sun.intensity=profile.sun;fill.color.set(profile.fillColor);fill.intensity=profile.fill;
+  sun.target.position.set(x,heightAt(x,z),z);sun.position.copy(sun.target.position).addScaledVector(lightDirection,70);sun.target.updateMatrixWorld();
+  scene.fog=new T.Fog(profile.fog,200,780);renderer.toneMappingExposure=profile.exposure;
+  windowsMat.emissiveIntensity=profile.windows;residences.windowMaterial.emissiveIntensity=profile.residences;architecture.windowMaterial.emissiveIntensity=profile.architecture;for(const beam of beams)beam.intensity=profile.streetLamps;
+  applyLightEnvironment();canvas.dataset.lightMode=next;canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);forceDraw=true;forceCameraSnap=true
+ }
+ function setNight(v:boolean){setLightMode(v?"night":"morning")}
  function waypoint(id:CityId){setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;setCamera(true);draw();publish()}
  function scenery(id:SceneryId){setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;invalidateTravel();
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
@@ -629,12 +650,12 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   waterSurfaces.forEach(w=>w.setQuality(highQuality));
   if(detailed&&!avatarRoot)void loadAvatar();
   if(avatarRoot){avatarRoot.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite"}
-  scene.environment=highQuality?(hdrSky??environment):null;scene.background=night?new T.Color("#182d4a"):highQuality&&hdrSky?hdrSky:sky;
+  applyLightEnvironment();
   if((highQuality||tier==="balanced"&&(!walking||inspect))&&!modelRoot&&!modelLoading)void loadRealRoadster();
   if(modelRoot){modelRoot.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite")}
   renderer.setPixelRatio(qualityPixelRatio(highQuality));renderer.shadowMap.enabled=highQuality;resize();
  }
  function dispose(){if(disposed)return;disposed=true;cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);avatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();renderer.dispose();canvas.remove()}
- canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadAvatar();void loadHDMaterials()}else if(qualityTier==="balanced")void loadAvatar();else canvas.dataset.avatarModel="lite";
- return {keys,waypoint,scenery,reset,jump,setGuideRoute,setGaragePaint,setPhotoOpen,setPhotoPose,capturePhoto,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);draw();publish()},breakCrate(){return destroyCrate()},orbit(delta){if(photoPose)return;if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
+ canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.lightMode=lightMode;canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadAvatar();void loadHDMaterials()}else if(qualityTier==="balanced")void loadAvatar();else canvas.dataset.avatarModel="lite";
+ return {keys,waypoint,scenery,reset,jump,setGuideRoute,setGaragePaint,setPhotoOpen,setPhotoPose,capturePhoto,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setLightMode,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);draw();publish()},breakCrate(){return destroyCrate()},orbit(delta){if(photoPose)return;if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
 }

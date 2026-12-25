@@ -1,0 +1,84 @@
+"use client";
+
+import { memo } from "react";
+import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, type CityId } from "@/lib/city";
+import type { CityProgress } from "@/lib/cityProgress";
+import type { Language } from "@/lib/portfolio";
+import { localMapSpan, localMapHeading, localMapEdge, projectLocalMap, type LocalMapPoint } from "@/lib/cityLocalMap";
+import "./cityLocalMap.css";
+
+export type CityLocalMapProps = {
+  lang: Language;
+  x: number;
+  z: number;
+  heading?: number;
+  progress: CityProgress;
+  points: readonly LocalMapPoint[];
+  target: CityId | null;
+  walking?: boolean;
+  nextPoint?:LocalMapPoint|null;
+};
+const land="#d0c3a5", water="#418087", road="#52635c", border="#293f37";
+const buildingPath=secondaryBuildings.reduce((result,p)=>{
+  const group=p.damaged?"memory":"ordinary";
+  result[group]+="M"+(p.x-p.w/2)+" "+(p.z-p.d/2)+"h"+p.w+"v"+p.d+"h"+(-p.w)+"Z ";
+  return result;
+},{ordinary:"",memory:""});
+const avenuePath=Array.from({length:100},(_,i)=>{
+  const z=bounds.minZ+(bounds.maxZ-bounds.minZ)*i/99;
+  return (i?"L":"M")+coastalAvenueX(z)+" "+z;
+}).join(" ");
+// Source terrain matches the authored city road/bridge footprints in metres;
+// shoreline is the approximate world water boundary, not a real-world map.
+const StaticLocalTerrain=memo(function StaticLocalTerrain(){
+ return <g data-local-map-layer="terrain">
+    <rect x={-200} y={-300} width={400} height={600} fill={water}/>
+    <rect x={-142} y={-300} width={350} height={600} fill={land}/>
+    <rect x={bounds.minX} y={bounds.minZ} width={bounds.maxX-bounds.minX} height={bounds.maxZ-bounds.minZ} fill="#dfd5bd" stroke="#948f7e" strokeWidth=".65"/>
+    {hills.map((p,i)=><ellipse key={i} cx={p.x} cy={p.z} rx={p.rx} ry={p.rz} fill="#9cab87"/>)}
+    {bridges.filter(x=>x!==-106).map(x=><rect key={x} x={x-(x===0?6:2.75)} y={bounds.minZ} width={x===0?12:5.5} height={bounds.maxZ-bounds.minZ} fill={road}/>)}
+    <path d={avenuePath} fill="none" stroke={road} strokeWidth="5.5"/>
+    {crossRoadSpans.map(r=><rect key={r.z} x={r.start} y={r.z-3.15} width={r.end-r.start} height="6.3" fill={road}/>)}
+    {canals.map(c=><g key={c.z}><rect x={bounds.minX} y={c.z-c.width/2} width={bounds.maxX-bounds.minX} height={c.width} fill={water}/>{bridges.map(x=><rect key={x} x={x-(x===0?6:2.75)} y={c.z-(c.width+1.35)/2} width={x===0?12:5.5} height={c.width+1.35} fill="#b9ab8d"/>)}</g>)}
+    <path d={buildingPath.ordinary} fill="#a8aa94" stroke="#939784" strokeWidth=".35"/>
+    <path d={buildingPath.memory} fill="#998b7c" stroke="#897868" strokeWidth=".35"/>
+    {sceneryStops.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="1.3" fill="#56765c" stroke="#f3eed8" strokeWidth=".5"/>)}
+ </g>
+});
+const LocalPlaces=memo(function LocalPlaces({completed}:{completed:CityProgress["completed"]}){
+ return <g data-local-map-layer="stations">{places.map(p=><g key={p.id}><rect x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} fill={p.color} rx="1" stroke={completed.includes(p.id)?"#ffe094":border} strokeWidth=".7"/><text x={p.x} y={p.z+1} fontSize="3.1" fontWeight="750" textAnchor="middle" fill="#20382f">{p.district}</text></g>)}</g>
+});
+const LocalRoute=memo(function LocalRoute({points,target}:{points:readonly LocalMapPoint[];target:CityId|null}){
+ const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
+ const path=valid.length>1?valid.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+" "+p.z.toFixed(2)).join(" "):"";
+ const p=target ? places.find(place=>place.id===target) : undefined;
+ return <g data-local-map-layer="route">
+   {path&&<><path d={path} stroke="#233c31" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/><path d={path} data-local-route-line stroke="#ffcf78" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></>}
+   {p&&<circle cx={p.bay[0]} cy={p.bay[1]} r="1.5" stroke="#f9df9b" strokeWidth=".8" fill="none"/>}
+ </g>
+});
+export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,points,target,walking=true,nextPoint=null}:CityLocalMapProps){
+ const span=localMapSpan(walking);
+ const center={x:Number.isFinite(x)?x:0,z:Number.isFinite(z)?z:0};
+ const angle=localMapHeading(heading);
+ const destination=target?places.find(p=>p.id===target):undefined;
+ const targetPosition=destination?{x:destination.bay[0],z:destination.bay[1]}:points[points.length-1];
+ const waypoint=nextPoint??(points.length===0?targetPosition:null);
+ const edge=waypoint?localMapEdge(projectLocalMap(waypoint,center,span)):null;
+ const localized=(en:string,ar:string)=>lang==="ar"?ar:en;
+ // The scale line spans exactly 10 fictional world metres.
+ const scaleWidth=1000/span;
+ return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} role="img" aria-label={localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
+   <svg x="0" y="0" width="100" height="100" viewBox={[center.x-span/2,center.z-span/2,span,span].join(" ")} overflow="hidden">
+     <StaticLocalTerrain/><LocalPlaces completed={progress.completed}/><LocalRoute points={points} target={target}/>
+   </svg>
+   {edge&&<g transform={`translate(${edge.x} ${edge.y}) rotate(${edge.angle})`} data-local-map-edge="" aria-hidden="true"><path d="M0 -6 L5.1 4.2 L0 2.6 L-5.1 4.2Z" fill="#ffd07c" stroke="#243e32" strokeWidth="1.5" strokeLinejoin="round"/></g>}
+   <g transform={`translate(50 50) rotate(${angle})`} data-local-map-player="">
+     <circle r="7.8" fill="#203f35a6" stroke="#fff0ca" strokeWidth=".8"/>
+     <path d="M0 -6.2 4.5 4.1 0 2.1 -4.5 4.1Z" fill="#fff2c9" stroke="#243a31" strokeWidth="1.1" strokeLinejoin="round"/>
+   </g>
+   <g aria-hidden="true"><rect x="4" y="4" width="15" height="17" rx="3" fill="#1b372eed"/><text x="11.5" y="12" fill="#fff5d7" fontSize="8" fontWeight="750" textAnchor="middle">{localized("N","ش")}</text><path d="M11.5 14v4m-2 -2 2-2 2 2" stroke="#efcb86" strokeWidth="1.15" fill="none"/></g>
+   <g transform="translate(5 84)" aria-hidden="true"><rect x="-1" y="-2" width={scaleWidth+7} height="15" rx="2.5" fill="#1b372eef"/><text x={(scaleWidth+3)/2} y="5.5" textAnchor="middle" fontSize="6.9" fill="#fff3d0">{localized("10 m","١٠ م")}</text><path d={`M2 8v2h${scaleWidth}v-2`} fill="none" stroke="#f2d39a" strokeWidth="1.2"/></g>
+ </svg>
+});
+export default CityLocalMap;

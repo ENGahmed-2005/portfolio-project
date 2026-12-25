@@ -1,0 +1,7 @@
+/* Only the mini-map button changes. The full map retains the overview geometry. */
+.city-local-map{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:5px;overflow:hidden;background:#dfd5bd;direction:ltr}
+.city-stage[data-city-mode="world"] .city-mini:has(.city-local-map){width:clamp(94px,11vw,132px);padding:4px;background:#1b372d;border:1px solid #d2bd837d;border-radius:9px}
+.city-stage[data-city-mode="world"] .city-mini:has(.city-local-map) svg{max-height:none}
+@media(max-width:850px){.city-stage[data-city-mode="world"] .city-mini:has(.city-local-map){width:96px}}
+@media(max-width:520px){.city-stage[data-city-mode="world"] .city-mini:has(.city-local-map){width:84px;padding:3px}}
+@media(orientation:landscape) and (max-height:520px){.city-stage[data-city-mode="world"] .city-mini:has(.city-local-map){width:76px;padding:3px}}

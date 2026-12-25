@@ -9,16 +9,16 @@ def shot(page,name,el=None):
  cdp=page.context.new_cdp_session(page);cap=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True,'captureBeyondViewport':False});(OUT/name).write_bytes(base64.b64decode(cap['data']));cdp.detach()
 def location(cv):return (float(cv.get_attribute('data-player-x')),float(cv.get_attribute('data-player-z')))
 def points(page):
- d=page.locator('.city-mini [data-city-route-line]').get_attribute('d')
+ d=page.locator('.city-mini [data-local-route-line]').get_attribute('d')
  n=list(map(float,re.findall(r'-?\d+(?:\.\d+)?',d)))
- # Read the actual rendered route path; invert the map's world coordinate transform.
- return [((n[i]-21)*295/196-126,(n[i+1]-16)*422/285-211) for i in range(0,len(n),2)]
+ # Read the actual local map route path in world metres.
+ return [(n[i],n[i+1]) for i in range(0,len(n),2)]
 def distance(a,b):return math.hypot(a[0]-b[0],a[1]-b[1])
 def phase(hud,value,timeout=40000):expect(hud).to_have_attribute('data-route-status',value,timeout=timeout)
 def follow(page,cv,hud,board,limit=110):
  # Steer with only real keyboard input based on the visible rendered path
  # and position telemetry; no waypoint/teleport or engine state writes.
- deadline=time.monotonic()+limit;i=1;last_line=None;held=set();steps=0
+ deadline=time.monotonic()+limit;i=1;last_line=None;held=set();steps=0;prior_pos=None;stalled=0
  board.focus();page.keyboard.down('Shift')
  try:
   while time.monotonic()<deadline:
@@ -27,11 +27,12 @@ def follow(page,cv,hud,board,limit=110):
     for k in held:page.keyboard.up(k)
     held=set();page.wait_for_timeout(150);continue
    phase(hud,'active',timeout=15000)
-   data=page.evaluate("()=>{const c=document.querySelector('canvas[data-city-canvas]'),p=document.querySelector('.city-mini [data-city-route-line]');return {x:+c.dataset.playerX,z:+c.dataset.playerZ,heading:+c.dataset.playerHeading,d:p?.getAttribute('d')}}")
+   data=page.evaluate("()=>{const c=document.querySelector('canvas[data-city-canvas]'),p=document.querySelector('.city-mini [data-local-route-line]');return {x:+c.dataset.playerX,z:+c.dataset.playerZ,heading:+c.dataset.playerHeading,d:p?.getAttribute('d')}}")
    if not data['d']:page.wait_for_timeout(100);continue
    nn=list(map(float,re.findall(r'-?\d+(?:\.\d+)?',data['d'])))
-   pp=[((nn[i]-21)*295/196-126,(nn[i+1]-16)*422/285-211) for i in range(0,len(nn),2)];signature=data['d']
+   pp=[(nn[i],nn[i+1]) for i in range(0,len(nn),2)];signature=data['d']
    pos=(data['x'],data['z']);heading=data['heading']
+   stalled=stalled+1 if prior_pos is not None and distance(pos,prior_pos)<.045 else 0;prior_pos=pos
    if signature!=last_line:i=1;last_line=signature
    while i<len(pp)-1 and distance(pos,pp[i])<1.5:i+=1
    if i>=len(pp):i=len(pp)-1
@@ -40,6 +41,8 @@ def follow(page,cv,hud,board,limit=110):
    desired=set()
    if abs(front)>0.25 and abs(front)>abs(right)*.42:desired.add('w' if front>0 else 's')
    if abs(right)>0.25 and abs(right)>abs(front)*.42:desired.add('d' if right>0 else 'a')
+   # If a canal edge blocks forward motion, align laterally to the actual path.
+   if stalled>=3 and abs(right)>.22:desired={'d' if right>0 else 'a'}
    if not desired:
     for k in held:page.keyboard.up(k)
     held=set();page.wait_for_timeout(180);continue
@@ -60,9 +63,9 @@ with sync_playwright() as p:
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');expect(page.locator('[data-city-start="lite"]')).to_be_enabled(timeout=90000)
  page.locator('[data-city-start="lite"]').click();board=page.locator('.city-stage');expect(board).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]');expect(cv).to_have_attribute('data-player-z','89.00')
  passport=page.locator('.city-courier-hud');expect(passport).to_have_attribute('data-courier-state','idle');start=location(cv);epoch=cv.get_attribute('data-travel-epoch');origin=float(cv.get_attribute('data-travel-distance'))
- passport.get_by_role('button',name='ابدأ الجولة').click();expect(passport).to_have_attribute('data-courier-state','active')
+ passport.get_by_role('button',name='ابدأ الجولة').click();expect(page.locator('.city-local-map')).to_have_attribute('data-local-map-span','30');expect(passport).to_have_attribute('data-courier-state','active')
  hud=page.locator('.city-route-hud');phase(hud,'active');assert distance(location(cv),start)<.2 and cv.get_attribute('data-travel-epoch')==epoch
- shot(page,'passport-start.png',board)
+ expect(page.locator('.city-mini [data-local-route-line]')).to_be_visible(timeout=40000);shot(page,'passport-start.png',board)
  # Cancel only guidance, retain challenge, resume without a teleport.
  hud.get_by_role('button',name='إلغاء المسار').click();expect(hud).to_have_count(0);expect(passport).to_have_attribute('data-courier-state','active')
  passport.get_by_role('button',name='استأنف المسار').click();phase(hud,'active');assert cv.get_attribute('data-travel-epoch')==epoch
@@ -102,6 +105,18 @@ with sync_playwright() as p:
  page.reload(wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click();expect(page.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000)
  expect(passport).to_have_attribute('data-courier-state','completed');expect(passport.locator('.cch-stamped')).to_have_count(3)
  print('Persistent badge survives reload; run is not restored into a reset world.',flush=True)
+ # Unlock actually earned teal, then verify it through same-origin reload and actual language switch.
+ page.locator('[data-scenery="garage"]').click();page.get_by_role('button',name='معاينة السيارة').click()
+ teal=page.locator('button[data-garage-paint="teal"]');expect(teal).to_be_enabled();teal.click();expect(cv).to_have_attribute('data-garage-paint-actual','248986')
+ page.wait_for_function("JSON.parse(localStorage.getItem('amk-city-progress-v2')).garagePaint==='teal'")
+ shot(page,'earned-teal-same-origin.png',board)
+ page.get_by_role('button',name='أغلق ورشة الألوان').click();page.get_by_role('link',name=re.compile('English')).first.click();page.wait_for_url(lambda url:'/ar/' not in url)
+ page.locator('[data-city-start="lite"]').click();expect(cv).to_have_attribute('data-garage-paint-actual','248986',timeout=90000)
+ expect(passport).to_have_attribute('data-courier-state','completed')
+ page.get_by_role('button',name='Inspect car').click();expect(teal).to_have_attribute('data-selected','yes');shot(page,'earned-teal-english.png',board)
+ page.reload(wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click();expect(cv).to_have_attribute('data-garage-paint-actual','248986',timeout=90000)
+ assert saved().get('courierCompleted') is True and saved()['garagePaint']=='teal';assert not errs,errs
+ print('Actual earned courier paint survives Arabic→English navigation and same-origin reload.',flush=True)
  page.close()
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce')
  mreq=[];mobile.on('request',lambda r:mreq.append(r.url));mobile.goto(BASE+'/ar/',wait_until='domcontentloaded');mobile.locator('[data-city-start="lite"]').tap();mboard=mobile.locator('.city-stage');expect(mboard).to_have_attribute('data-city-mode','world',timeout=90000)

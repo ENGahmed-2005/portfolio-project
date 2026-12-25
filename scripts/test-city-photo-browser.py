@@ -48,7 +48,10 @@ with sync_playwright() as p:
  assert cv.get_attribute('data-travel-epoch')==epoch and float(cv.get_attribute('data-travel-distance'))>start+5
  shot(page,'coastal-overlook-walk-hd.png',board)
  open_photo(page,cv);page.locator('[data-photo-axis="yaw"]').fill('30');expect(cv).to_have_attribute('data-photo-yaw','30');page.locator('[data-photo-axis="distance"]').fill('16');page.locator('[data-photo-axis="height"]').fill('7');page.locator('[data-photo-axis="fov"]').fill('43');expect(cv).to_have_attribute('data-photo-fov','43');shot(page,'photo-coast-hd.png',board);shotdata.append(png(page,cv,'export-coast-hd.png'))
- before=state(cv);page.locator('[data-photo-light]').click();page.wait_for_timeout(300);shotdata.append(png(page,cv,'export-coast-night.png'));assert state(cv)==before
+ before=state(cv);page.locator('[data-photo-light]').click();expect(cv).to_have_attribute('data-light-mode','sunset');assert float(cv.get_attribute('data-sun-direction-x'))<-.90;page.wait_for_timeout(300);shotdata.append(png(page,cv,'export-coast-golden.png'));shot(page,'photo-golden-hd.png',board)
+ page.locator('[data-photo-light]').click();expect(cv).to_have_attribute('data-light-mode','night');page.wait_for_timeout(300);shotdata.append(png(page,cv,'export-coast-night.png'));assert state(cv)==before
+ assert (out/'export-coast-hd.png').read_bytes()!=(out/'export-coast-golden.png').read_bytes()
+ page.locator('[data-photo-light]').click();expect(cv).to_have_attribute('data-light-mode','morning')
  assert (out/'export-coast-hd.png').read_bytes()!=(out/'export-coast-night.png').read_bytes()
  page.locator('[data-photo-close]').click();expect(cv).to_have_attribute('data-photo-mode','no');assert not errors,errors;page.close()
  # Touch: no horizontal overflow, controls usable; no model requests in Lite.

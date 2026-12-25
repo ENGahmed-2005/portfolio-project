@@ -18,6 +18,7 @@ export type CityWater = {
   setNight: (night: boolean) => void;
   setSky: (sky: T.Texture | null) => void;
   setSunDirection: (dir: T.Vector3) => void;
+  setAtmosphere: (sky:T.ColorRepresentation,sun:T.ColorRepresentation) => void;
   dispose: () => void;
 };
 
@@ -172,6 +173,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
     },
     setSky(sky) { uniforms.uSkyMap.value=sky;uniforms.uUseSkyMap.value=sky?1:0; },
     setSunDirection(dir) { uniforms.uSunDir.value.copy(dir).normalize(); },
+    setAtmosphere(sky,sun){uniforms.uSky.value.set(sky);uniforms.uSun.value.set(sun)},
     dispose() {
       material.dispose();
     },

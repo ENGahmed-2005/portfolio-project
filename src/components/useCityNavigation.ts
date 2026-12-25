@@ -70,17 +70,19 @@ export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:Mut
   },450);
   return()=>clearInterval(timer);
  },[enabled,request,route,arrived,begin,liveSnap]);
- const bearing=useMemo(()=>{
+ const nextPoint=useMemo(()=>{
   if(!route||!projection||arrived)return null;
-  let next=projection.nextPoint;
-  if(Math.hypot(next.x-snap.x,next.z-snap.z)<1.2&&projection.nextIndex<route.points.length-1)next=route.points[projection.nextIndex+1];
+  const next=projection.nextPoint;return Math.hypot(next.x-snap.x,next.z-snap.z)<1.2&&projection.nextIndex<route.points.length-1?route.points[projection.nextIndex+1]:next;
+ },[route,projection,arrived,snap.x,snap.z]);
+ const bearing=useMemo(()=>{
+  if(!nextPoint)return null;const next=nextPoint;
   const dx=next.x-snap.x,dz=next.z-snap.z,heading=snap.heading??0;
   if(Math.hypot(dx,dz)<.05)return null;
   // Match the real engine's W and right directions, not a north-only arrow.
   return Math.atan2(dx*Math.cos(heading)-dz*Math.sin(heading),-dx*Math.sin(heading)-dz*Math.cos(heading));
- },[route,projection,arrived,snap.x,snap.z,snap.heading]);
+ },[nextPoint,snap.x,snap.z,snap.heading]);
  const target=request?.id??null;
  const retry=useCallback(()=>{if(request)begin(request.id,liveSnap.current)},[request,begin,liveSnap]);
- return {target,status,mode:request?.mode??routeMode(snap),points:route?.points??EMPTY,route,remaining:projection?projection.remaining+projection.distanceToRoute:null,
+ return {target,status,mode:request?.mode??routeMode(snap),points:route?.points??EMPTY,nextPoint,route,remaining:projection?projection.remaining+projection.distanceToRoute:null,
   fraction:projection?.fraction??0,bearing,parking:Boolean(request&&request.mode==="drive"),begin,cancel,retry};
 }
