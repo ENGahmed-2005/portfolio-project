@@ -1,5 +1,6 @@
 import {coastalOverlookObstacles,coastalOverlookBounds,coastalOverlookShadeView} from "./cityCoastalOverlookData";
 import {garageScenicYaw,entryGroundObstacles} from "./cityEntryCameraData";
+import {libraryGroundObstacles,librarySightlineClear} from "./cityRukzaLibraryData";
 import {studioGroundObstacles} from "./cityAMKStudioData";
 import {marketBounds,marketGroundObstacles,marketView} from "./cityCoastalMarketData";
 import {garageForecourtObstacles,garageForecourtView} from "./cityGarageForecourtData";
@@ -133,13 +134,13 @@ export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];
-export const obstacles=[...entryGroundObstacles,...marketGroundObstacles,...studioGroundObstacles,...coastalOverlookObstacles,...garageForecourtObstacles,...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+export const obstacles=[...entryGroundObstacles,...marketGroundObstacles,...studioGroundObstacles,...libraryGroundObstacles,...coastalOverlookObstacles,...garageForecourtObstacles,...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 // Tree trunks are ordinary static scenery collisions, not objectives.
 const vegetationTrunks:{x:number;z:number;r:number}[]=[];
 for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});
 for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=10.4)if(!canals.some(c=>Math.abs(c.z-z)<5)){
  for(const [x,dz] of [[6.9,0],[-6.9,2],[31.6,2],[-32,1]]){
-  if([...fragments,...crates].some(p=>Math.hypot(p.x-x,p.z-z-dz)<1.5)||places.some(p=>Math.hypot(p.bay[0]-x,p.bay[1]-z-dz)<1.5))continue;
+  if(librarySightlineClear(x,z+dz)||[...fragments,...crates].some(p=>Math.hypot(p.x-x,p.z-z-dz)<1.5)||places.some(p=>Math.hypot(p.bay[0]-x,p.bay[1]-z-dz)<1.5))continue;
   vegetationTrunks.push({x,z:z+dz,r:.19});
  }
 }
