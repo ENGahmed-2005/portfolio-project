@@ -3,6 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} fro
 import {cityNavDestination,type CityNavId} from "@/lib/city";
 import type {CityRoute,CityRouteMode,CityRoutePoint} from "@/lib/cityRoute";
 import type {CitySnapshot} from "./cityWorld";
+import {hasCityMotionIntent} from "@/lib/cityMotion";
 type RouteModule=typeof import("@/lib/cityRoute");
 type Request={id:CityNavId;start:CityRoutePoint;mode:CityRouteMode;seq:number;avoid:readonly CityRoutePoint[]};
 type NavStatus="planning"|"active"|"arrived"|"no-route";
@@ -67,7 +68,7 @@ export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:Mut
   let anchor={x:liveSnap.current.x,z:liveSnap.current.z,since:performance.now()};
   const timer=setInterval(()=>{
    const p=liveSnap.current,now=performance.now();
-   if(p.speed<.3||Math.hypot(p.x-anchor.x,p.z-anchor.z)>.45){anchor={x:p.x,z:p.z,since:now};return}
+   if(!hasCityMotionIntent(p.speed,p.blocked)||Math.hypot(p.x-anchor.x,p.z-anchor.z)>.45){anchor={x:p.x,z:p.z,since:now};return}
    const nearTraffic=p.traffic?.some(v=>Math.hypot(p.x-v.x,p.z-v.z)<(p.walking?3.1:4.5));
    if(nearTraffic&&now-anchor.since>1700&&now-lastRequest.current>1800){begin(request.id,p)}
   },450);

@@ -35,6 +35,7 @@ import {addCityGarageForecourt} from "./cityGarageForecourt";
 import {garageForecourtObstacles,garageForecourtView} from "@/lib/cityGarageForecourtData";
 import {addCityHillRoads} from "./cityHillRoads";
 import {addCityHillLandscape} from "./cityHillLandscape";
+import {idleCityMotion,measureCityMotion,cityWalkAnimation} from "@/lib/cityMotion";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
@@ -55,7 +56,7 @@ import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBu
 
 export type CityQualityTier="lite"|"balanced"|"hd";
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
-export type CitySnapshot={x:number;z:number;speed:number;heading?:number;jumpHeight?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot;arenaRadar?:ArenaRadar|null};
+export type CitySnapshot={x:number;z:number;speed:number;blocked?:boolean;heading?:number;jumpHeight?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot;arenaRadar?:ArenaRadar|null};
 export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setLightMode:(mode:CityLightMode)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setGaragePaint:(color:string)=>void;setPhotoOpen:(open:boolean)=>boolean;setPhotoPose:(pose:CityPhotoPose)=>void;capturePhoto:()=>Promise<Blob>;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;setQualityTier:(tier:CityQualityTier)=>void;dispose:()=>void};
 type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;onBreak:(id:string)=>void;onVisit:(id:CityId)=>void;collected?:string[];destroyed?:string[];boost?:boolean;paintColor?:string;quality?:boolean;tier?:CityQualityTier;onArenaCue?:(kind:"burst"|"collect"|"stage"|"wrong")=>void};
 
@@ -428,8 +429,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const pending=photoPending;if(!pending)return;photoPending=null;
    try{canvas.toBlob(blob=>{if(blob&&blob.size>0)pending.resolve(blob);else pending.reject(new Error("PNG failed"))},"image/png")}catch{pending.reject(new Error("PNG failed"))}
  }
+ let motion=idleCityMotion;
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
- function invalidateTravel(){travelEpoch=++nextTravelEpoch}
+ function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
  const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;motion:"Idle"|"Walk"}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let prepareNeighbours:(()=>void)|null=null;
  function avatarMotion(name:string,dt:number){
@@ -488,7 +490,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const contacts=createCityContactShadows(scene);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
  const cameraQuery=createCityCameraQuery({buildings:[...studioCameraObstacles,...libraryCameraObstacles,...academyCameraObstacles,...projectArchiveCameraObstacles,...servicesWorkshopCameraObstacles,...commonsCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
- function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.pedestrians=JSON.stringify(neighbours.filter(n=>n.root.visible).map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion})));canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,heading:walking?walkAngle:yaw,jumpHeight:jumpY,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
+ function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.pedestrians=JSON.stringify(neighbours.filter(n=>n.root.visible).map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion})));canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);canvas.dataset.playerSpeed=motion.speed.toFixed(3);canvas.dataset.pathBlocked=String(motion.blocked);callbacks.onState({x,z,speed:motion.speed,blocked:motion.blocked,heading:walking?walkAngle:yaw,jumpHeight:jumpY,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
  function setCamera(immediate=false){
   const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);let followFov=54;
   if(photoPose){
@@ -640,13 +642,16 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const max=arena.state.active?3.75*arena.speedMultiplier(keys.boost):keys.boost?6.8:3.3;if(jumpY>0||jumpV>0){jumpY=Math.max(0,jumpY+jumpV*dt-6.75*dt*dt);jumpV-=13.5*dt;if(jumpY===0)jumpV=0;changed=true}
    if(moving){dx/=moving;dz/=moving;speed=Math.min(max,speed+18*dt);const target=Math.atan2(-dx,-dz);const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*Math.min(1,dt*13);const steps=Math.max(1,Math.ceil(speed*dt/.22));for(let i=0;i<steps;i++){const nx=x+dx*speed*dt/steps,nz=z+dz*speed*dt/steps;if(!collides(nx,z,.36)&&!traffic.blocked(nx,z,.36))x=nx;if(!collides(x,nz,.36)&&!traffic.blocked(x,nz,.36))z=nz}changed=true}
    else{speed=0}
-   personPhase+=speed*dt*2.2;for(let i=0;i<2;i++){const angle=!reduced&&speed>0?Math.sin(personPhase+i*Math.PI)*.48:0;legs[i].rotation.x=angle;arms[i].rotation.x=-angle*.75}
-   person.position.set(x,heightAt(x,z)+.13+jumpY+(speed&&!reduced&&!avatarRoot?.visible?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;avatarMotion(jumpY>0?"Idle":speed>0?(keys.boost?"Run":"Walk"):"Idle",dt);
+   motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,moving>.01);
+   personPhase+=Math.abs(motion.speed)*dt*2.2;for(let i=0;i<2;i++){const angle=!reduced&&motion.speed>.12?Math.sin(personPhase+i*Math.PI)*.48:0;legs[i].rotation.x=angle;arms[i].rotation.x=-angle*.75}
+   person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!avatarRoot?.visible?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const animation=cityWalkAnimation(motion.speed,jumpY);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt);
   }else{
    const max=keys.boost&&boostUnlocked?25:16;
    if(throttle!==0){speed=clamp(speed+throttle*12*dt,-max*.55,max);changed=true}else{speed*=Math.exp(-dt*3.3);if(Math.abs(speed)<.04)speed=0}
    if(turn&&Math.abs(speed)>.03){yaw-=turn*dt*1.65*Math.sign(speed);changed=true}
-   if(Math.abs(speed)>.02){const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.40));let hit=false;for(let i=0;i<steps;i++){const nx=x-Math.sin(yaw)*speed*dt/steps,nz=z-Math.cos(yaw)*speed*dt/steps;if(!collides(nx,z,1.02)&&!traffic.blocked(nx,z,1.02))x=nx;else hit=true;if(!collides(x,nz,1.02)&&!traffic.blocked(x,nz,1.02))z=nz;else hit=true;if(hit)break}if(hit)speed*=.25;changed=true;for(const w of wheels)w.rotation.x+=speed*dt*2.6;for(const w of modelWheels)w.rotateX(speed*dt*2.6)}
+   if(Math.abs(speed)>.02){const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.40));let hit=false;for(let i=0;i<steps;i++){const nx=x-Math.sin(yaw)*speed*dt/steps,nz=z-Math.cos(yaw)*speed*dt/steps;if(!collides(nx,z,1.02)&&!traffic.blocked(nx,z,1.02))x=nx;else hit=true;if(!collides(x,nz,1.02)&&!traffic.blocked(x,nz,1.02))z=nz;else hit=true;if(hit)break}if(hit)speed*=.25;changed=true}
+   motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
+   for(const w of wheels)w.rotation.x+=motion.speed*dt*2.6;for(const w of modelWheels)w.rotateX(motion.speed*dt*2.6);if(canvas.dataset.playerMotion!=="Driving")canvas.dataset.playerMotion="Driving";
    car.position.set(x,heightAt(x,z)+.14,z);car.rotation.y=yaw;parked={x,z,yaw};
   }
   travelDistance+=Math.hypot(x-beforeMoveX,z-beforeMoveZ);
@@ -722,7 +727,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  function reset(){setPhotoOpen(false);clearGuide();invalidateTravel();arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
  function toggleWalk(){
-  if(photoPose||arena.state.status==="playing")return;jumpY=0;jumpV=0;speed=0;inspect=false;top=false;
+  if(photoPose||arena.state.status==="playing")return;jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;inspect=false;top=false;
   if(!walking){parked={x,z,yaw};const nx=x+1.7;if(!collides(nx,z,.36))x=nx;else if(!collides(x-1.7,z,.36))x-=1.7;else return;walking=true;walkAngle=yaw;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);}
   else if(!canEnter()){car.visible=true;for(const [dx,dz] of [[2.8,0],[-2.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=yaw;break}}}
   else{x=parked.x;z=parked.z;yaw=parked.yaw;carOrbit=0;walking=false;person.visible=false}
@@ -757,7 +762,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function pulseArena(){if(paused)return false;const did=arena.pulse(x,z);if(did){persistArenaResult();startBurst({x,z});callbacks.onArenaCue?.("burst");publish()}return did}
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}
  function jump(){if(!photoPose&&walking&&jumpY===0&&!paused){jumpV=4.85;jumpY=.015}}
- function clear(){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0}
+ function clear(){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion}
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
   qualityTier=tier;highQuality=tier==="hd";const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
