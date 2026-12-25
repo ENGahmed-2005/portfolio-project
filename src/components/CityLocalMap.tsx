@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import {pocketPlantings} from "@/lib/cityPocketPlantingData";
 import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, cityNavDestination, type CityNavId } from "@/lib/city";
 import {commonsBounds,commonsPlanters,commonsBasin} from "@/lib/cityCommonsData";
 import {servicesWorkshopForecourt,servicesWorkshopNiches} from "@/lib/cityServicesWorkshopData";
@@ -60,7 +61,7 @@ const StaticLocalTerrain=memo(function StaticLocalTerrain(){
     <g data-local-library=""><rect x={libraryForecourt.minX} y={libraryForecourt.minZ} width={libraryForecourt.maxX-libraryForecourt.minX} height={libraryForecourt.maxZ-libraryForecourt.minZ} rx=".3" fill="#c6b89d" stroke="#567278" strokeWidth=".28"/>{libraryNiches.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill="#5c918b" stroke="#315a59" strokeWidth=".18"/>)}</g>
     <g data-local-studio=""><rect x={studioForecourt.minX} y={studioForecourt.minZ} width={studioForecourt.maxX-studioForecourt.minX} height={studioForecourt.maxZ-studioForecourt.minZ} rx=".3" fill="#c1b18d" stroke="#575d4a" strokeWidth=".28"/>{studioPlanters.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill="#62816c" stroke="#385a49" strokeWidth=".18"/>)}</g>
     <g data-local-market=""><rect x={marketBounds.minX} y={marketBounds.minZ} width={marketBounds.maxX-marketBounds.minX} height={marketBounds.maxZ-marketBounds.minZ} rx=".3" fill="#c4b18b" stroke="#8d7b5e" strokeWidth=".28"/>{marketGroundObstacles.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill={["#688775","#b16c55","#587c8a"][i]} stroke="#5e6958" strokeWidth=".18"/>)}</g>
-    {sceneryStops.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="1.3" fill="#56765c" stroke="#f3eed8" strokeWidth=".5"/>)}
+    <g data-local-pocket-plantings="">{pocketPlantings.map(p=><g key={p.x+":"+p.z} data-local-pocket-planting=""><rect x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".18" fill="#87956e" stroke="#526b49" strokeWidth=".20"/><circle cx={p.x} cy={p.z} r=".72" fill="#58764c"/></g>)}</g>{sceneryStops.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="1.3" fill="#56765c" stroke="#f3eed8" strokeWidth=".5"/>)}
  </g>
 });
 const LocalPlaces=memo(function LocalPlaces({completed,rotation}:{completed:CityProgress["completed"];rotation:number}){
