@@ -46,7 +46,7 @@ export const crates:CityFragment[]=[
 ];
 export const spawn={x:0,z:89,yaw:0};
 export const hills=[{x:-65,z:89,rx:14,rz:14,h:5.7},{x:68,z:33,rx:13,rz:11,h:4.3},{x:-65,z:-106,rx:13,rz:11,h:6.2},{x:67,z:-106,rx:12,rz:11,h:4.8},{x:137,z:157,rx:25,rz:23,h:8.5},{x:102,z:-188,rx:22,rz:16,h:7},{x:-117,z:156,rx:7,rz:19,h:2.6}];
-export function heightAt(x:number,z:number){let y=0;for(const p of hills){const d=Math.pow((x-p.x)/p.rx,2)+Math.pow((z-p.z)/p.rz,2);if(d<1)y+=p.h*Math.pow(1-d,2)}return y}
+export function heightAt(x:number,z:number){let y=0;for(const p of hills){const d=Math.pow((x-p.x)/p.rx,2)+Math.pow((z-p.z)/p.rz,2);if(d<1)y+=p.h*Math.pow(1-d,2)}if(x<-125.26&&z>41&&z<47)y+=Math.min(.12,(-125.26-x)*.12);return y}
 export function nearestCrate(x:number,z:number,destroyed:Set<string>,r=4.1){let best:CityFragment|null=null,d=r;for(const c of crates){const distance=Math.hypot(c.x-x,c.z-z);if(!destroyed.has(c.id)&&distance<d){best=c;d=distance}}return best}
 
 // Fill the surrounding districts with varied blocks, while preserving avenues, plazas, hills, bridges and every objective.
@@ -105,16 +105,31 @@ for(const p of secondaryBuildings){
  else if(Math.hypot(p.x+93.6,p.z-31.35)<.22){Object.assign(p,{w:9.52,d:16.63,h:12.28,showcase:"apartment"})}
  else if(Math.hypot(p.x+115.4,p.z-33.3)<.22){Object.assign(p,{w:9.61,d:9.61,h:7.08,showcase:"shop"})}
 }
+export const harborTrail=[{x:-94,z:44,en:"Market street",ar:"شارع المحال"},{x:-109,z:44,en:"Coastal avenue",ar:"طريق الساحل"},{x:-132,z:44,en:"Fishing harbour",ar:"الميناء"}] as const;
 export const sceneryStops=[
+ {id:"harborwalk",x:-94,z:44,yaw:Math.PI/2,en:"Harbour walk",ar:"جولة الميناء"},
  {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},
  {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
 ] as const;
 export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 export const obstacles=[...places,...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+// Tree trunks are ordinary static scenery collisions, not objectives.
+const vegetationTrunks:{x:number;z:number;r:number}[]=[];
+for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});
+for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=10.4)if(!canals.some(c=>Math.abs(c.z-z)<5)){
+ for(const [x,dz] of [[6.9,0],[-6.9,2],[31.6,2],[-32,1]]){
+  if([...fragments,...crates].some(p=>Math.hypot(p.x-x,p.z-z-dz)<1.5)||places.some(p=>Math.hypot(p.bay[0]-x,p.bay[1]-z-dz)<1.5))continue;
+  vegetationTrunks.push({x,z:z+dz,r:.19});
+ }
+}
 export const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 export function collides(x:number,z:number,r=1.05){
- if(x<bounds.minX+r||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r)return true;
+ // The harbour viewing deck has a pedestrian-only corridor; vehicles stop
+ // at the promenade entrance and the player cannot pass the seawall.
+ const onViewingDeck=r<=.55&&x>=-135.1+r&&x<bounds.minX+r&&z>=41+r&&z<=47-r;
+ if((x<bounds.minX+r&&!onViewingDeck)||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r)return true;
+ if(vegetationTrunks.some(t=>Math.hypot(x-t.x,z-t.z)<r+t.r))return true;
  if(canals.some(c=>Math.abs(z-c.z)<c.width/2+r*.5)&&!bridges.some(b=>Math.abs(x-b)<(b===0?5.3:2.5)-r*.15))return true;
  return obstacles.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);
 }
