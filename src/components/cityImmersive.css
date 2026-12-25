@@ -550,3 +550,10 @@
 
 /* AE: announce stage transitions rather than rapidly changing energy and score. */
 .city-arena-status-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* A lazy lab can be unavailable without taking down the loaded city. */
+.city-lab-unavailable{display:grid;gap:.65rem;padding:1rem;border:1px solid #d4ac70;border-radius:.75rem;background:#fff4dc;color:#3b2920;line-height:1.65;margin:.8rem 0;overflow-wrap:anywhere}
+.city-lab-unavailable strong{font-size:1.05rem}
+.city-lab-unavailable p,.city-lab-unavailable small{margin:0;color:#50392a}
+.city-lab-unavailable button{justify-self:start;min-height:44px;border:1px solid #8f6940;background:#fff;color:#3b2920;border-radius:.5rem;padding:.55rem .85rem;white-space:normal}
+.city-lab-unavailable button:disabled{opacity:.65;cursor:not-allowed}
