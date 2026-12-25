@@ -45,7 +45,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.12}),
   glass:windowMaterial,
  };
- const pending:Record<BatchName,T.BufferGeometry[]>={stone:[],concrete:[],solid:[],metal:[],glass:[]};
+ const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>();const cellSize=72;
  const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(),color=new T.Color();
  const unitBox=new T.BoxGeometry(1,1,1),unitCylinder=new T.CylinderGeometry(.5,.5,1,10),unitPlane=new T.PlaneGeometry(1,1);
  const boxGeo=unitBox.toNonIndexed(), cylinderGeo=unitCylinder.toNonIndexed(), planeGeo=unitPlane.toNonIndexed();
@@ -66,7 +66,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     uv.setXY(i,uv.getX(i)*sx/3,uv.getY(i)*sy/3);
    }
   }
-  pending[batch].push(g);
+  const cellX=Math.floor(x/cellSize),cellZ=Math.floor(z/cellSize),key=`${cellX}:${cellZ}:${batch}`;let tile=pending.get(key);if(!tile){tile={batch,cellX,cellZ,parts:[]};pending.set(key,tile)}tile.parts.push(g);
  }
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
@@ -214,16 +214,14 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   }
  }
  let faces=0,batches=0;
- for(const key of Object.keys(pending) as BatchName[]){
-  const parts=pending[key];
-  if(parts.length===0)continue;
-  const merged=mergeGeometries(parts,false);
-  for(const p of parts)p.dispose();
-  if(!merged)continue;
-  const mesh=new T.Mesh(merged,materials[key]);mesh.name="architecture / "+key;
-  mesh.castShadow=key!=="glass";mesh.receiveShadow=true;group.add(mesh);
-  faces+=merged.getAttribute("position").count/3;batches++;
+ const tiles=new Map<string,T.Group>();
+ for(const tile of pending.values()){
+  const geometry=mergeGeometries(tile.parts,false);for(const part of tile.parts)part.dispose();if(!geometry)continue;
+  geometry.computeBoundingSphere();geometry.computeBoundingBox();const key=`${tile.cellX}:${tile.cellZ}`;let holder=tiles.get(key);
+  if(!holder){holder=new T.Group();holder.name="architecture tile / "+key;holder.userData.centerX=(tile.cellX+.5)*cellSize;holder.userData.centerZ=(tile.cellZ+.5)*cellSize;group.add(holder);tiles.set(key,holder)}
+  const mesh=new T.Mesh(geometry,materials[tile.batch]);mesh.name="architecture / "+tile.batch;mesh.castShadow=tile.batch!=="glass";mesh.receiveShadow=true;holder.add(mesh);
+  faces+=geometry.getAttribute("position").count/3;batches++;
  }
  boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,textures:[stoneMap,concreteMap],stats:{buildings:buildings.length,damagedCount,windowsCount,batches,faces}};
+ return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap],stats:{buildings:buildings.length,damagedCount,windowsCount,batches,faces}};
 }

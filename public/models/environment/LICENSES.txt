@@ -1,0 +1,33 @@
+Source assets authored by vinish.dev under Creative Commons Attribution 4.0 International (CC BY 4.0). https://creativecommons.org/licenses/by/4.0/ . Include attribution to vinish.dev in the game credits. Game assets are modified only as noted below.
+
+date-palm.glb
+Creator: vinish.dev
+Source: https://vinish.dev/free-3d-models/palms
+Direct original: https://vinish-models.pages.dev/palms/date-palm.glb
+Changes: Removed fruit node and unused geometry buffers; retained trunk, crown, alpha textures and UVs.
+
+olive-tree.glb
+Creator: vinish.dev
+Source: https://vinish.dev/free-3d-models/fruit-trees
+Direct original: https://vinish-models.pages.dev/fruit-trees/olive-tree.glb
+Changes: Removed fruit node and unused geometry buffers; retained trunk, crown, alpha textures and UVs.
+
+fishing-boat.glb
+Creator: vinish.dev
+Source: https://vinish.dev/free-3d-models/boats
+Direct original: https://models.vinish.dev/boats/fishing-boat.glb
+Changes: No changes; original file.
+
+Technical verification:
+date-palm: 736,496 -> 381,040 bytes, 22,568 -> 6,344 triangles; bounds [-4.449025630950928, 0, -4.5406694412231445] to [4.667359828948975, 12.667465209960938, 4.680346488952637]; SHA256 0c4096bc9300049650b4a220cf71ab3e47c04b19e915eb343704b766f2a1a827; "Date Palm" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+olive-tree: 1,967,540 -> 1,133,828 bytes, 61,064 -> 13,764 triangles; bounds [-2.2399981021881104, 0, -3.8042657375335693] to [3.3778626918792725, 4.443572044372559, 2.958935260772705]; SHA256 4bca83beae048e2f4168bf4e34daa0da1f6a8ee1156244ea7d9fd6a2ae915b23; "Olive Tree" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+fishing-boat: 522,480 -> 522,480 bytes, 18,224 -> 18,224 triangles; bounds [-2.275937080383301, 0, -5.650000095367432] to [2.275937080383301, 7.510000228881836, 6.25]; SHA256 6ded408925fe8598f5e0a060f2fe1c50de34457f7d160195e5e5feaa658e5010; "Fishing Boat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+Poly Haven CC0 assets (https://polyhaven.com/license):
+- coastal-sky.hdr: Kloppenheim 03 (Pure Sky), Greg Zaal and Jarod Guest; 1K HDR original, MD5 4398fb83b085aed97cef788cda6f9e2d. https://polyhaven.com/a/kloppenheim_03_puresky
+- road-albedo.webp and road-normal.webp: Asphalt 02, https://polyhaven.com/a/asphalt_02
+- sand-albedo.webp and sand-normal.webp: Sand 03, https://polyhaven.com/a/sand_03
+- concrete-albedo.webp and concrete-normal.webp: Concrete, https://polyhaven.com/a/concrete
+- stone-albedo.webp and stone-normal.webp: Stone Block Wall, https://polyhaven.com/a/stone_block_wall
+Textures resized from verified official 1K JPG albedo/GL normal source files to 512 WebP for the web.
+For a warm Levantine limestone and sand appearance, the stone, concrete and sand albedo maps were luminance-remapped and subtly desaturated; photographed surface variations and the downloaded GL normals remain. These are artistic adaptations, not scans of Gaza.

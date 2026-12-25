@@ -4,6 +4,8 @@ export const bounds={minX:-126,maxX:169,minZ:-211,maxZ:211};
 export const crossStreets=[-194,-167,-135,-105,-79,-46,-20,11,43,78,108,139,171,195];
 export const canals=[{z:18,width:4.8},{z:-24.5,width:4.3},{z:96,width:6.0}];
 export const bridges=[-106,-79,-45,-25.5,0,25.5,45,82,116,151];
+export function coastalAvenueX(z:number){const shoreBend=3.6*Math.sin(z*.047)+1.9*Math.sin(z*.093+.7);const bank=Math.min(1,...canals.map(c=>Math.max(0,(Math.abs(z-c.z)-c.width/2-2)/8)));return -106+shoreBend*bank}
+export const crossRoadSpans=crossStreets.map((z,i)=>({z,start:z<-119||z>119?(i%3===0?-82:bounds.minX):bounds.minX,end:z<-119||z>119?(i%3===1?83:bounds.maxX):bounds.maxX}));
 export const nearWater=(x:number,z:number)=>x<-112||canals.some(c=>Math.abs(z-c.z)<8);
 export const places:Place[]=[
  {id:"experience",x:-15,z:34,w:9,d:9,h:6.5,color:"#d7a564",en:"The beginning",ar:"بداية الرحلة",bay:[-7,34],district:"01"},
@@ -16,7 +18,7 @@ export const places:Place[]=[
  {id:"skills",x:57,z:67,w:12,d:13,h:8.7,color:"#91a9ae",en:"Skills academy",ar:"أكاديمية المهارات",bay:[49,67],district:"08"},
  {id:"services",x:59,z:-68,w:13,d:13,h:9.0,color:"#638e7c",en:"Creative workshop",ar:"ورشة الخدمات",bay:[50,-68],district:"09"},
 ];
-export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string;damaged?:boolean};
+export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string;damaged?:boolean;district?:"waterfront"|"market"|"residential"|"memory"};
 export const secondaryBuildings:CityBuilding[]=[
  {x:-30,z:23,w:4,d:8,h:4.2,color:"#e2cfad"},{x:-30,z:5,w:4,d:7,h:3.6,color:"#c4b38d"},{x:-30,z:-13,w:4,d:8,h:5.1,color:"#d7c8a4"},{x:-30,z:-35,w:4,d:9,h:4.9,color:"#b5c6ae"},
  {x:30,z:31,w:4,d:9,h:5.7,color:"#c9b28e"},{x:30,z:0,w:4,d:9,h:5.3,color:"#a3b9b0"},{x:30,z:-35,w:4,d:7,h:6.5,color:"#b8b8a4"},
@@ -75,7 +77,25 @@ for(let j=0;j<outerRows.length;j++)for(let i=0;i<outerAxes.length;i++){
  if([...places,...secondaryBuildings].some(p=>Math.abs(p.x-x)<(p.w+w)/2+1.5&&Math.abs(p.z-z)<(p.d+d)/2+1.5))continue;
  if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+4&&Math.abs(p.z-z)<d/2+4))continue;
  const damaged=(x>85&&z<-116&&(i+j)%5!==0)||(x<-85&&z>120&&(i+j)%3!==0);
- secondaryBuildings.push({x,z,w,d,h,color:coastPalette[(i+2*j)%coastPalette.length],damaged});
+ if(x<-85&&Math.abs(x-coastalAvenueX(z))<w/2+4)continue;
+ const district=damaged?"memory":x<-85?"waterfront":Math.abs(x)<45&&Math.abs(z)<65?"market":"residential";
+ const height=district==="waterfront"&&j%3!==0?h+5+(i+j)%4:h;
+ secondaryBuildings.push({x,z,w,d,h:height,color:coastPalette[(i+2*j)%coastPalette.length],damaged,district});
+}
+// Paired low storefronts and irregular residential infill break the repetition
+// of isolated towers. The map's primary routes and objectives stay walkable.
+for(let j=0;j<crossStreets.length-1;j++)for(let i=0;i<bridges.length-1;i++){
+ const x0=bridges[i],x1=bridges[i+1],z0=crossStreets[j],z1=crossStreets[j+1];
+ if((i+j*3)%3===0||x1-x0<20||z1-z0<19)continue;
+ const x=x0+(x1-x0)*(.36+.06*((i+j)%4)),z=z0+(z1-z0)*(.67-.07*(i%3));
+ const w=4.8+((i+j)%4)*.64,d=5.3+((i*2+j)%3)*.78,h=3.2+((i+j)%3)*1.4;
+ if(Math.abs(x-98)<20&&Math.abs(z-154)<20||x<-105&&Math.abs(x-coastalAvenueX(z))<w/2+4)continue;
+ if(bridges.some(r=>Math.abs(x-r)<w/2+(r===0?7.2:3.4))||crossStreets.some(r=>Math.abs(z-r)<d/2+3.1)||canals.some(c=>Math.abs(z-c.z)<d/2+c.width/2+2.0))continue;
+ if(hills.some(p=>Math.pow((x-p.x)/(p.rx+w/2+1),2)+Math.pow((z-p.z)/(p.rz+d/2+1),2)<1.08))continue;
+ if([...places,...secondaryBuildings].some(p=>Math.abs(p.x-x)<(p.w+w)/2+2&&Math.abs(p.z-z)<(p.d+d)/2+2))continue;
+ if(places.some(p=>Math.abs(p.bay[0]-x)<w/2+4.5&&Math.abs(p.bay[1]-z)<d/2+4))continue;
+ if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+3&&Math.abs(p.z-z)<d/2+3))continue;
+ secondaryBuildings.push({x,z,w,d,h,color:coastPalette[(i+j)%coastPalette.length],district:Math.abs(x)<45?"market":"residential"});
 }
 export const sceneryStops=[
  {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},
