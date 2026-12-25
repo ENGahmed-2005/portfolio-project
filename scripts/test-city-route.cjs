@@ -55,6 +55,15 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-city-route-'));
    else {assert.equal(route.status,'no-route');console.log('No driving route',dest,route.reason)}
    if(['experience','menupilot','archive'].includes(dest))assert.equal(route.status,'ok');
   }
+  // The story is played in sequence from the current station, not just spawn.
+  const order=['experience','khotwa','menupilot','rukza','process','contact','archive','skills','services'];
+  for(let i=1;i<order.length;i++){
+   const from=places.find(p=>p.id===order[i-1]),start={x:from.bay[0],z:from.bay[1]};
+   const route=await planCityRoute({start,target:order[i],mode:'walk',onYield:()=>yields++});check(route,start,'walk',order[i]);
+  }
+  let driveFrom=initial;
+  for(const id of order){const route=await planCityRoute({start:driveFrom,target:id,mode:'drive',onYield:()=>yields++});check(route,driveFrom,'drive',id);driveFrom=route.goal}
+  console.log('PASS sequential walking from station bays and driving from parking to every story destination');
   const invalidStart=await planCityRoute({start:{x:places[0].x,z:places[0].z},target:'experience',mode:'walk'});
   assert.equal(invalidStart.status,'invalid-start');
   assert.equal((await planCityRoute({start:initial,target:{x:999,z:0},mode:'walk'})).status,'invalid-goal');
