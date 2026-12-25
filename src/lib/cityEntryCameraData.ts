@@ -2,7 +2,7 @@ import type {CameraBuilding} from "./cityCameraQuery";
 
 /**
  * Camera-only geometry matching the rendered AMK starting arch
- * in cityWorld.ts. Do not add this overhead beam to movement collisions:
+ * in cityWorld.ts. Pillars are also ground obstacles; do not add the overhead beam:
  * the road and the opening beneath it are meant to remain traversable.
  */
 export const entryCameraObstacles:readonly CameraBuilding[]=[
@@ -18,6 +18,8 @@ export const entryCameraObstacles:readonly CameraBuilding[]=[
  * view a diagonally unobstructed approach, preserving the actual player
  * and parking positions at the forecourt.
  */
+export const entryGroundObstacles=entryCameraObstacles.slice(0,2).map(({x,z,w,d})=>({x,z,w,d}));
+
 export const garageScenicYaw=-Math.PI/2+1.00;
 
 /** Additional camera-only tall entry props at the nearby harbour courtyard.
