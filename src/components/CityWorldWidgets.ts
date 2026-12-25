@@ -5,3 +5,4 @@ export {default as CityLocalMap} from "./CityLocalMap";
 export {default as CityPhotoHUD} from "./CityPhotoHUD";
 export {default as CityGarageHUD} from "./CityGarageHUD";
 export {default as CityCourierHUD} from "./CityCourierHUD";
+export {default as CityTrainingHUD} from "./CityTrainingHUD";
