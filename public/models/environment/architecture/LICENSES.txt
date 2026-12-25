@@ -1,0 +1,13 @@
+Tevy assets (not photographs or actual Gaza landmarks): CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/
+
+Apartment Block: https://tevy.dev/models/apartment-block
+Original file: https://tevy.dev/models/apartment-block/v2/lod1.glb
+
+Corner Shop Block: https://tevy.dev/models/corner-shop-block
+Original file: https://tevy.dev/models/corner-shop-block/v2/lod1.glb
+
+Changes: Converted source preoptimized LOD1 GLB by decoding meshopt geometry (same triangle count, UVs and transforms) and transcoding embedded texture mip0 from Basis KTX2 to PNG at original resolution. Preserved materials and colors; no proprietary textures or game copies.
+
+Verification:
+apartment-block: 462,080 bytes original compressed -> 1,025,344 bytes portable GLB; 20,050 triangles; bounds ([-15.119999885559082, -0.00038460133608175795, -8.650151611520448], [15.119999885559082, 22.3203842961603, 8.650151611520448]); required extensions ['KHR_mesh_quantization']; SHA256 294bb90f971bc801e62814a38040353b8b09420e8760d368649ed6d6cc86a88d
+corner-shop-block: 271,744 bytes original compressed -> 498,676 bytes portable GLB; 8,261 triangles; bounds ([-9.420000076293945, -0.00014650488800604933, -9.420000076293945], [10.600000381469727, 14.750146504888006, 10.600000381469727]); required extensions ['KHR_mesh_quantization']; SHA256 6af30c9e9fde5e42fb13f915c0c9525ccd725004fc22119f4d8061c02c532430

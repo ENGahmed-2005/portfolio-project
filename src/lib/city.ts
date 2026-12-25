@@ -18,7 +18,7 @@ export const places:Place[]=[
  {id:"skills",x:57,z:67,w:12,d:13,h:8.7,color:"#91a9ae",en:"Skills academy",ar:"أكاديمية المهارات",bay:[49,67],district:"08"},
  {id:"services",x:59,z:-68,w:13,d:13,h:9.0,color:"#638e7c",en:"Creative workshop",ar:"ورشة الخدمات",bay:[50,-68],district:"09"},
 ];
-export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string;damaged?:boolean;district?:"waterfront"|"market"|"residential"|"memory"};
+export type CityBuilding={x:number;z:number;w:number;d:number;h:number;color:string;damaged?:boolean;district?:"waterfront"|"market"|"residential"|"memory";showcase?:"apartment"|"shop"};
 export const secondaryBuildings:CityBuilding[]=[
  {x:-30,z:23,w:4,d:8,h:4.2,color:"#e2cfad"},{x:-30,z:5,w:4,d:7,h:3.6,color:"#c4b38d"},{x:-30,z:-13,w:4,d:8,h:5.1,color:"#d7c8a4"},{x:-30,z:-35,w:4,d:9,h:4.9,color:"#b5c6ae"},
  {x:30,z:31,w:4,d:9,h:5.7,color:"#c9b28e"},{x:30,z:0,w:4,d:9,h:5.3,color:"#a3b9b0"},{x:30,z:-35,w:4,d:7,h:6.5,color:"#b8b8a4"},
@@ -96,6 +96,14 @@ for(let j=0;j<crossStreets.length-1;j++)for(let i=0;i<bridges.length-1;i++){
  if(places.some(p=>Math.abs(p.bay[0]-x)<w/2+4.5&&Math.abs(p.bay[1]-z)<d/2+4))continue;
  if([...fragments,...crates].some(p=>Math.abs(p.x-x)<w/2+3&&Math.abs(p.z-z)<d/2+3))continue;
  secondaryBuildings.push({x,z,w,d,h,color:coastPalette[(i+j)%coastPalette.length],district:Math.abs(x)<45?"market":"residential"});
+}
+// Authored landmark models replace a few anonymous procedural blocks. Match
+// their aspect ratios and keep the footprint in the collision map.
+for(const p of secondaryBuildings){
+ if(Math.hypot(p.x+14,p.z-58)<.2){Object.assign(p,{x:-15,w:9.52,d:16.63,h:12.28,showcase:"apartment"})}
+ else if(Math.hypot(p.x+14,p.z-88)<.2){Object.assign(p,{w:9,d:9,h:6.64,showcase:"shop"})}
+ else if(Math.hypot(p.x+93.6,p.z-31.35)<.22){Object.assign(p,{w:9.52,d:16.63,h:12.28,showcase:"apartment"})}
+ else if(Math.hypot(p.x+115.4,p.z-33.3)<.22){Object.assign(p,{w:9.61,d:9.61,h:7.08,showcase:"shop"})}
 }
 export const sceneryStops=[
  {id:"coast",x:-122,z:44,yaw:Math.PI/2,en:"Mediterranean coast",ar:"شاطئ المتوسط"},

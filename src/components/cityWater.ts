@@ -16,6 +16,7 @@ export type CityWater = {
   update: (seconds: number) => void;
   setQuality: (high: boolean) => void;
   setNight: (night: boolean) => void;
+  setSky: (sky: T.Texture | null) => void;
   dispose: () => void;
 };
 
@@ -40,7 +41,9 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uChannelHalf: { value: Math.max(0.1, (channel?.width ?? 1) * 0.5) },
       uDeep: { value: new T.Color(options.deepColor ?? "#18576e") },
       uShallow: { value: new T.Color(options.shallowColor ?? "#50afa7") },
-      uSky: { value: new T.Color("#b4d0d2") },
+      uSky: { value: new T.Color("#a8c6d0") },
+      uSkyMap: { value: null },
+      uUseSkyMap: { value: 0 },
       uSun: { value: new T.Color("#ffe9c0") },
       uFoamColor: { value: new T.Color("#e4f3df") },
     },
@@ -69,6 +72,8 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uniform float uTime, uQuality, uNight, uFoam;
       uniform float uSeaShore, uShoreX, uCanal, uChannelZ, uChannelHalf;
       uniform vec3 uDeep, uShallow, uSky, uSun, uFoamColor;
+      uniform sampler2D uSkyMap;
+      uniform float uUseSkyMap;
       #include <fog_pars_fragment>
       void main() {
         vec2 p = vWorld.xz;
@@ -80,7 +85,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         vec2 d2 = vec2(-0.42, 0.91);
         vec2 d3 = vec2(0.62, -0.78);
         float t = uTime;
-        vec2 warp=vec2(sin(p.y*.088+t*.12),sin(p.x*.072-t*.09))*.68;
+        vec2 warp=vec2(sin(p.y*.088+t*.12)+sin(p.x*.13-p.y*.17)*.4,sin(p.x*.072-t*.09)+sin(p.y*.18+p.x*.09)*.35)*1.1;
         vec2 waveP=p+warp;
         float a = dot(waveP,d1)*0.69 - t*1.25;
         float b = dot(waveP,d2)*1.37 - t*1.91 + 1.2;
@@ -112,6 +117,15 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         // Fresnel sky reflection increases naturally near the horizon.
         float reflection = 0.12 + rim*0.64;
         vec3 sky = mix(uSky, vec3(0.022,0.047,0.095),uNight);
+        if(uUseSkyMap>.5&&uNight<.5&&uQuality>.5){
+          vec3 R=normalize(reflect(-V,N));
+          vec2 skyUv=vec2(atan(R.z,R.x)*0.15915494+.5,asin(clamp(R.y,-1.0,1.0))*.31830989+.5);
+          vec3 reflected=texture2D(uSkyMap,skyUv).rgb;
+          // Clouds/sky from the real HDR environment, compressed in luminance
+          // to keep the near-shore palette legible.
+          reflected=reflected/(vec3(1.0)+reflected);
+          sky=mix(sky,reflected,.83);
+        }
         water *= mix(1.0,0.33,uNight);
         water = mix(water,sky,reflection);
         vec3 L = normalize(mix(vec3(-0.62,0.50,0.53),vec3(-0.40,0.66,-0.55),uNight));
@@ -154,6 +168,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
     setNight(night) {
       uniforms.uNight.value = night ? 1 : 0;
     },
+    setSky(sky) { uniforms.uSkyMap.value=sky;uniforms.uUseSkyMap.value=sky?1:0; },
     dispose() {
       material.dispose();
     },
