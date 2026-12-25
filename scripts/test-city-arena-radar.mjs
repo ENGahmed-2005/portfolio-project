@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {arenaSite,arenaRules,createArena} from '../src/components/cityArenaV2.ts';
+import {makeArenaRadar,radarOffset} from '../src/lib/cityArenaRadar.ts';
+const a=createArena({difficulty:'relaxed',seed:2026}),player={x:arenaSite.x,z:arenaSite.z};
+const get=()=>makeArenaRadar({center:arenaSite,radius:a.radius,maxRadius:arenaSite.radius,player,heading:0,pulseRadius:arenaRules.pulseRadius,state:a.state,bots:a.bots,pickups:a.pickups});
+assert.equal(get(),null);
+a.start();let r=get();assert.equal(r.bots.length,5);assert.equal(r.pickups.length,2);assert.equal(r.pulseRadius,4.4);assert.equal(r.radius,13);assert.deepEqual(radarOffset(r.player,r.center),{x:0,z:0});
+const before=a.bots[0].x;r.bots[0].x=0;assert.equal(a.bots[0].x,before);
+for(let i=0;i<90;i++)a.update(.04,player.x,player.z);
+r=get();assert.equal(r.bots.length,a.state.remaining);assert(r.bots.some(b=>b.intent!=="spawn"));
+a.stop();assert.equal(get(),null);console.log('Radar maps real fictional ring, pulse radius, live bot markers and pickups; copied snapshots do not mutate arena and stop clears.');

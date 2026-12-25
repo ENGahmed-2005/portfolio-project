@@ -1,0 +1,6 @@
+.city-arena-radar{display:block;width:100%;height:auto;aspect-ratio:1;overflow:hidden;border-radius:7px}
+.city-stage[data-city-mode="world"] .city-mini:has(.city-arena-radar){width:clamp(100px,12vw,140px);padding:4px;background:#162f26;border:1px solid #d2bd837d;border-radius:9px}
+.city-stage[data-city-mode="world"] .city-mini:has(.city-arena-radar) svg{max-height:none}
+@media(max-width:850px){.city-stage[data-city-mode="world"] .city-mini:has(.city-arena-radar){width:100px}}
+@media(max-width:520px){.city-stage[data-city-mode="world"] .city-mini:has(.city-arena-radar){width:90px;padding:3px}}
+@media(orientation:landscape) and (max-height:520px){.city-stage[data-city-mode="world"] .city-mini:has(.city-arena-radar){width:76px;padding:3px}}
