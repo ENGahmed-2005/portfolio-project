@@ -38,6 +38,8 @@ import {addCityHillLandscape} from "./cityHillLandscape";
 import {idleCityMotion,measureCityMotion,cityWalkAnimation} from "@/lib/cityMotion";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {createCityCoastalBirds} from "./cityCoastalBirds";
+import {createHarborBoat} from "./cityHarborBoats";
+import {harborBoats} from "@/lib/cityHarborBoatsData";
 import {coastalBirdsVisible} from "@/lib/cityCoastalBirdsData";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
@@ -153,7 +155,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(let z=-196;z<200;z+=17){cameraTrees.push({x:-125,z,radius:.24,height:3.4,bottom:0});cyl("#9a8267",-125,1.6,z,.10,3.2);box("#4c514c",-125,3.2,z,.34,.12,.65)}
  // Fishing boats in the water and a stone harbour, inspired by the coastal city.
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
- for(let i=0;i<18;i++){const bx=-150-(i%5)*5.2,bz=40+Math.floor(i/5)*6.7;const boat=new T.Group();boat.position.set(bx,-.07,bz);boat.rotation.y=(i%4)*.14-.2;scene.add(boat);const hull=mesh(sphereG,["#506c78","#987f48","#b9ad8b","#637a70"][i%4],0,0,0,1.08,.38,2.65,boat);box("#c9b994",0,.25,0,1.22,.12,2.6,boat);box("#695f51",0,.43,.65,.8,.3,.75,boat);cyl("#b4a48b",0,.96,-.5,.035,1.3,boat);if(i===1||i===5||i===12)detailedProps.push({kind:"boat",x:bx,z:bz,scale:.47,rotation:boat.rotation.y,fallback:boat})}
+ const boatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});let harborBoatTriangles=0;
+ for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;if(spec.hd)detailedProps.push({kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group})}
+ canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
