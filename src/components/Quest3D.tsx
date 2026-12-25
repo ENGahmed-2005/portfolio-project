@@ -32,7 +32,7 @@ function ball(parent:THREE.Object3D,mat:THREE.Material,x:number,y:number,z:numbe
 }
 function createAvatar(root:THREE.Group,m:(c:THREE.ColorRepresentation,o?:THREE.MeshStandardMaterialParameters)=>THREE.MeshStandardMaterial):Avatar{
  const navy=m(0x233f59),navyLight=m(0x365f77),skin=m(0xc79065),hair=m(0x222421),pants=m(0x28353d),sole=m(0x171e20),white=m(0xeee5d0),badge=m(0xe5bd82,{emissive:0x856238,emissiveIntensity:.23});
- const group=new THREE.Group();root.add(group);
+ const group=new THREE.Group();group.userData.cpuDynamic=true;root.add(group);
  block(group,navy,0,.57,0,.43,.43,.27);
  block(group,navyLight,0,.67,.147,.38,.12,.025);
  block(group,white,0,.67,.171,.045,.28,.02);
@@ -163,7 +163,7 @@ function createLevel(stage:number):SceneObjects{
  const shadowMat=new THREE.MeshBasicMaterial({color:0x132521,transparent:true,opacity:.32,depthWrite:false});
  materials.push(shadowMat);
  const shadowGeo=new THREE.CircleGeometry(.32,28);
- const shadow=new THREE.Mesh(shadowGeo,shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.073;shadow.userData.cpuLayer=-.5;root.add(shadow);
+ const shadow=new THREE.Mesh(shadowGeo,shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.073;shadow.userData.cpuLayer=-.5;shadow.userData.cpuDynamic=true;root.add(shadow);
  return {stage,root,avatar,tokens,switches,gates,terminal,terminalDots,exit,portal,portalSurface,shadows:[shadow],theme,dispose:()=>{materials.forEach(mat=>mat.dispose());portal.geometry.dispose();shadowGeo.dispose();tokens.forEach(g=>g.traverse(o=>{if(o instanceof THREE.Mesh&&o.geometry.type==="TorusGeometry")o.geometry.dispose()}))}};
 }
 
@@ -204,23 +204,34 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
    // One directional shadow map, limited resolution and DPR for mobile.
    renderer.shadowMap.enabled=!usingSoftware;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
    keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-13;keyLight.shadow.camera.right=13;keyLight.shadow.camera.top=13;keyLight.shadow.camera.bottom=-13;keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=42;keyLight.shadow.bias=-.0005;keyLight.shadow.normalBias=.026;
-   let aspect=1.5;
+   let aspect=1.5,needsFrame=true;
    function resize(){
     if(disposed)return;
     const rect=host!.getBoundingClientRect();
     if(rect.width<=0||rect.height<=0)return;
-    aspect=rect.width/rect.height;renderer.setSize(rect.width,rect.height,false);
+    aspect=rect.width/rect.height;renderer.setSize(rect.width,rect.height,false);needsFrame=true;
    }
    const obs=new ResizeObserver(resize);obs.observe(host);resize();
    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
    
    let last=performance.now(),lastRender=0,lastPos:Point=stateRef.current.pos,anim=0,frameCount=0,lastFPS=performance.now(),slowReported=false;
+   let lastState:QuestState|null=null,lastView:typeof viewRef.current|null=null;
+   let expensiveFrames=0;
+   function reduceCost(){
+    if(slowReported||usingSoftware)return;
+    slowReported=true;renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;resize();setSlow(true);
+   }
    function tick(now:number){
     if(disposed)return;
     frame=requestAnimationFrame(tick);
-    if(now-lastRender<(usingSoftware?110:24))return; // Approximately 40 fps, leaving room for mobile GPUs.
-    const delta=Math.min(.1,(now-last)/1000);last=now;lastRender=now;
+    if(document.hidden)return;
     const s=stateRef.current,v=viewRef.current;
+    const changed=needsFrame||s!==lastState||v!==lastView;
+    const onDemand=usingSoftware||slowReported||reduced.matches;
+    if(onDemand&&!changed)return;
+    if(!changed&&now-lastRender<40)return;
+    if(changed&&now-lastRender<16)return;
+    const delta=Math.min(.1,(now-last)/1000);last=now;lastRender=now;lastState=s;lastView=v;needsFrame=false;
     if(!sceneObjects||sceneObjects.stage!==s.stage){
      if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()}
      sceneObjects=createLevel(s.stage);scene.add(sceneObjects.root);
@@ -242,29 +253,38 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     const player=data.avatar.group;
     const tx=target.x-player.position.x,tz=target.z-player.position.z,dist=Math.hypot(tx,tz);
     if(s.pos[0]!==lastPos[0]||s.pos[1]!==lastPos[1]){const dx=s.pos[0]-lastPos[0],dz=s.pos[1]-lastPos[1];player.rotation.y=Math.atan2(dx,dz);lastPos=s.pos}
-    const ease=reduced.matches?1:1-Math.pow(.0006,delta);
+    const ease=onDemand?1:1-Math.pow(.0006,delta);
     player.position.x+=tx*ease;player.position.z+=tz*ease;
     if(dist<.025){player.position.x=target.x;player.position.z=target.z}
-    const moving=dist>.055&&!reduced.matches;
+    const moving=dist>.055&&!onDemand;
     anim+=moving?delta*13:0;
     for(let i=0;i<2;i++){data.avatar.arms[i].rotation.x=moving?Math.sin(anim+i*Math.PI)*.48:0;data.avatar.legs[i].rotation.x=moving?Math.sin(anim+(i+1)*Math.PI)*.49:0;}
     player.position.y=.07+(moving?Math.abs(Math.sin(anim))*.038:0);
     data.shadows[0].position.x=player.position.x;data.shadows[0].position.z=player.position.z;
-    data.tokens.forEach((g,i)=>{g.visible=!s.collected.includes(i);if(!reduced.matches){g.rotation.y=now*.0016+i;g.position.y=.60+Math.sin(now*.003+i)*.11}});
-    data.switches.forEach((item,i)=>{const on=s.powered.includes(i);item.led.color.setHex(on?0x91e5a1:0xd38951);item.led.emissive.setHex(on?0x57c17a:0xd38951);item.lever.rotation.x+=(on?-.8-item.lever.rotation.x:.55-item.lever.rotation.x)*(reduced.matches?1:.22)});
-    data.gates.forEach((gate,i)=>{const on=s.powered.includes(levels[s.stage].gates[i].switchIndex);gate.bars.position.y+=((on?1.18:0)-gate.bars.position.y)*(reduced.matches?1:.18);gate.light.color.setHex(on?0x9ce7a9:0xc78a60);gate.light.emissive.setHex(on?0x57a567:0xb06e3c);gate.bars.visible=!on||gate.bars.position.y<1.13});
+    data.tokens.forEach((g,i)=>{g.visible=!s.collected.includes(i);if(!onDemand){g.rotation.y=now*.0016+i;g.position.y=.60+Math.sin(now*.003+i)*.11}});
+    data.switches.forEach((item,i)=>{const on=s.powered.includes(i);item.led.color.setHex(on?0x91e5a1:0xd38951);item.led.emissive.setHex(on?0x57c17a:0xd38951);item.lever.rotation.x+=(on?-.8-item.lever.rotation.x:.55-item.lever.rotation.x)*(onDemand?1:.22)});
+    data.gates.forEach((gate,i)=>{const on=s.powered.includes(levels[s.stage].gates[i].switchIndex);gate.bars.position.y+=((on?1.18:0)-gate.bars.position.y)*(onDemand?1:.18);gate.light.color.setHex(on?0x9ce7a9:0xc78a60);gate.light.emissive.setHex(on?0x57a567:0xb06e3c);gate.bars.visible=!on||gate.bars.position.y<1.13});
     data.terminal.color.setHex(s.solved?0xa3e2ad:0x6caaad);data.terminal.emissive.setHex(s.solved?0x75cf81:0x3c9b9e);
-    data.exit.color.setHex(s.solved?0x99d69e:0xad8057);data.exit.emissive.setHex(s.solved?0x77c27d:0xa96031);data.portalSurface.opacity=s.solved ? .36+(!reduced.matches?Math.sin(now*.004)*.055:0):.1;data.portalSurface.color.setHex(s.solved?0xa6e2ad:0xd5af70);
-    // Render only when the tab is visible.
-    if(!document.hidden){
+    data.exit.color.setHex(s.solved?0x99d69e:0xad8057);data.exit.emissive.setHex(s.solved?0x77c27d:0xa96031);data.portalSurface.opacity=s.solved ? .36+(!onDemand?Math.sin(now*.004)*.055:0):.1;data.portalSurface.color.setHex(s.solved?0xa6e2ad:0xd5af70);
+    // Software rendering runs on demand. The cache rebuilds only for room,
+    // camera or progression changes, not for each player movement.
+    const start=performance.now();
+    if(usingSoftware){
+      const revision=[s.stage,s.collected.join(","),s.powered.join(","),s.solved,v.yaw,v.zoom,v.top,aspect].join("|");
+      (renderer as QuestSoftwareRenderer).render(scene,camera,revision);
+    }else{
       renderer.render(scene,camera);
-      if(!usingSoftware&&!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12){slowReported=true;renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;resize();setSlow(true)}else{lastFPS=now;frameCount=0}}
+      const cost=performance.now()-start;
+      if(cost>34)expensiveFrames++;else expensiveFrames=Math.max(0,expensiveFrames-1);
+      if(expensiveFrames>=2||cost>100)reduceCost();
+      if(!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12)reduceCost();else{lastFPS=now;frameCount=0}}
     }
    }
    function lost(e:Event){e.preventDefault();if(!disposed)unavailableRef.current()}
    el.addEventListener("webglcontextlost",lost);
+   const visibility=()=>{needsFrame=true};document.addEventListener("visibilitychange",visibility);
    setLoaded(true);frame=requestAnimationFrame(tick);
-   return()=>{disposed=true;cancelAnimationFrame(frame);obs.disconnect();el.removeEventListener("webglcontextlost",lost);if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()};renderer.dispose();cameraRef.current=null;keyLight.shadow.dispose();};
+   return()=>{disposed=true;cancelAnimationFrame(frame);obs.disconnect();el.removeEventListener("webglcontextlost",lost);document.removeEventListener("visibilitychange",visibility);if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()};renderer.dispose();cameraRef.current=null;keyLight.shadow.dispose();};
  },[]);
  function down(e:ReactPointerEvent<HTMLCanvasElement>){
   if(e.button!==0)return;

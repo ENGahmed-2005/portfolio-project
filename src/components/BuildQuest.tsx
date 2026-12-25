@@ -39,20 +39,40 @@ export function BuildQuest({lang}:{lang:Language}){
     try{const saved=restore(window.localStorage.getItem(storageKey));if(saved){current.current=saved;setState(saved)}}catch{setStorageOK(false)}
     setReady(true);
   },[]);
+  const savePending=useRef(false);
   useEffect(()=>{
     if(!ready)return;
-    try{window.localStorage.setItem(storageKey,JSON.stringify(state))}catch{setStorageOK(false)}
+    savePending.current=true;
+    // Coalesce movement saves; never synchronously write storage during keydown.
+    const timer=setTimeout(()=>{
+      if(!savePending.current)return;
+      savePending.current=false;
+      try{window.localStorage.setItem(storageKey,JSON.stringify(current.current))}catch{setStorageOK(false)}
+    },240);
+    return()=>clearTimeout(timer);
   },[state,ready]);
+  useEffect(()=>{
+    if(!ready)return;
+    const flush=()=>{
+      if(!savePending.current)return;
+      savePending.current=false;
+      try{window.localStorage.setItem(storageKey,JSON.stringify(current.current))}catch{}
+    };
+    const onVisibility=()=>{if(document.hidden)flush()};
+    window.addEventListener("pagehide",flush);
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>{window.removeEventListener("pagehide",flush);document.removeEventListener("visibilitychange",onVisibility);flush()};
+  },[ready]);
   useEffect(()=>{if(puzzleOpen)puzzleHeading.current?.focus()},[puzzleOpen]);
 
-  const commit=(next:QuestState)=>{current.current=next;setState(next)};
+  const commit=(next:QuestState)=>{current.current=next;savePending.current=true;setState(next)};
   function step(direction:Direction){
     const s=current.current;
     if(puzzleOpen||s.finished||!ready)return;
     const next=move(s,direction);
     if(next===s){audio.play("blocked");setMessage(t.gate);return}
-    audio.play(next.collected.length>s.collected.length?"collect":"move");
     commit(next);
+    audio.play(next.collected.length>s.collected.length?"collect":"move");
     setMessage(next.collected.length>s.collected.length?t.token:equal(next.pos,levels[next.stage].terminal)?(readyForPuzzle(next)?t.terminal:t.need):equal(next.pos,levels[next.stage].exit)?(next.solved?t.exit:t.blockedExit):levels[next.stage].switches.some(p=>equal(p,next.pos))?t.onSwitch:t.idle);
   }
   function interact(){

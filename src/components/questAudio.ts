@@ -21,10 +21,24 @@ export function useQuestAudio(){
  const gain=useRef<GainNode|null>(null);
  const sound=useRef(true);
  const lastMove=useRef(0);
+ const pending=useRef<QuestEffect[]>([]);
+ const rafId=useRef(0);
+ const timerId=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const queued=useRef(false);
+ const mounted=useRef(true);
+ const readyRef=useRef(false);
  useEffect(()=>{
+  mounted.current=true;
   try{const saved=localStorage.getItem("amk-quest-sound");if(saved==="off"){sound.current=false;setEnabled(false)}}catch{}
-  return()=>{void ctx.current?.close().catch(()=>{});ctx.current=null;gain.current=null}
+  return()=>{
+   mounted.current=false;cancelAnimationFrame(rafId.current);if(timerId.current!==null)clearTimeout(timerId.current);
+   queued.current=false;pending.current.length=0;
+   void ctx.current?.close().catch(()=>{});ctx.current=null;gain.current=null;
+  }
  },[]);
+ function reportReady(){
+  if(mounted.current&&!readyRef.current){readyRef.current=true;setReady(true)}
+ }
  function init(){
   try{
    if(!ctx.current){
@@ -33,18 +47,13 @@ export function useQuestAudio(){
     const c=new C();const g=c.createGain();g.gain.value=.36;g.connect(c.destination);ctx.current=c;gain.current=g;
    }
    const c=ctx.current;
-   if(c.state==="suspended"){void c.resume().then(()=>setReady(true)).catch(()=>{})}else setReady(c.state==="running");
+   if(c.state==="suspended"){void c.resume().then(()=>{if(c.state==="running")reportReady()}).catch(()=>{})}else if(c.state==="running")reportReady();
    return c;
   }catch{return null}
  }
- function play(effect:QuestEffect){
-  if(!sound.current)return;
-  if(effect==="move"&&performance.now()-lastMove.current<78)return;
-  if(effect==="move")lastMove.current=performance.now();
-  const c=init(),out=gain.current;
-  if(!c||!out)return;
+ function emit(effect:QuestEffect,c:AudioContext,out:GainNode,offset=0){
   try{
-   const now=c.currentTime;
+   const now=c.currentTime+offset;
    for(const p of presets[effect]){
     const osc=c.createOscillator(),env=c.createGain();osc.type=p.type;
     const start=now+p.delay,stop=start+p.duration;
@@ -57,11 +66,49 @@ export function useQuestAudio(){
    }
   }catch{}
  }
+ function drain(){
+  queued.current=false;timerId.current=null;
+  const events=pending.current.splice(0);
+  if(!mounted.current||!sound.current||!events.length)return;
+  const c=init(),out=gain.current;
+  if(!c||!out)return;
+  events.forEach((effect,index)=>emit(effect,c,out,index*.025));
+ }
+ function schedule(){
+  if(queued.current)return;
+  queued.current=true;
+  // Paint the score/movement first, then create the audio graph in a new task.
+  // AudioContext construction can block for tens or hundreds of milliseconds.
+  if(document.hidden){timerId.current=setTimeout(drain,0);return}
+  rafId.current=requestAnimationFrame(()=>{
+   if(!ctx.current){
+    // Give the initial cold AudioContext setup an additional paint opportunity.
+    rafId.current=requestAnimationFrame(()=>{timerId.current=setTimeout(drain,0)});
+   }else timerId.current=setTimeout(drain,0);
+  });
+ }
+ function play(effect:QuestEffect){
+  if(!sound.current)return;
+  const now=performance.now();
+  if(effect==="move"&&now-lastMove.current<78)return;
+  if(effect==="move")lastMove.current=now;
+  // A suspended, existing context can be resumed under a genuine user gesture
+  // on browsers with a stricter autoplay policy. Never construct it in keydown.
+  if(ctx.current?.state==="suspended"&&navigator.userActivation?.isActive){
+   void ctx.current.resume().then(()=>reportReady()).catch(()=>{});
+  }
+  if(effect==="move"||effect==="blocked"){
+   if(pending.current.includes(effect))return;
+  }
+  if(pending.current.length>=6)pending.current.shift();
+  pending.current.push(effect);schedule();
+ }
  function toggle(){
   const next=!sound.current;sound.current=next;setEnabled(next);
   try{localStorage.setItem("amk-quest-sound",next?"on":"off")}catch{}
   if(gain.current&&ctx.current)gain.current.gain.setTargetAtTime(next ? .36 : 0,ctx.current.currentTime,.025);
-  if(next)play("click");
+  if(!next){pending.current.length=0;return}
+  play("click");
  }
  return {enabled,ready,play,toggle};
 }
