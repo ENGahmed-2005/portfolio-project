@@ -1,6 +1,7 @@
 import * as T from "three";
 import {arenaSite,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
 import {addCityDistantLOD} from "./cityDistantLOD";
+import {addCityCafeTerrace} from "./cityCafeTerrace";
 import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
 import {createCityTraffic} from "./cityTraffic";
@@ -182,9 +183,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   box("#eee3cc",front+side*.05,1.19,p.z,.16,2.18,1.65);
   box("#293c39",front+side*.15,1.19,p.z,.12,1.95,1.35);
   box("#e1d8c2",front+side*.72,.26,p.z,1.45,.21,3.2);
-  sign(p.en.toUpperCase(),p.ar,p.color,front+side*.21,Math.min(p.h-.38,3.75),p.z,side,1.12);
+  if(p.id!=="menupilot")sign(p.en.toUpperCase(),p.ar,p.color,front+side*.21,Math.min(p.h-.38,3.75),p.z,side,1.12);
   // front awnings, balcony strips, roof details vary by project
-  if(p.id==="menupilot"){for(let i=-3;i<=3;i++)box(i%2?"#eadac1":"#ad5146",front+side*.86,2.7,p.z+i*.45,1.68,.13,.45);for(let k=-1;k<=1;k++){const x=p.bay[0]+side*-2,z=p.z+k*2.6;cyl("#9b7c58",x,.56,z,.56,.13);cyl("#67554b",x,.27,z,.08,.55)}}
   if(p.id==="khotwa"){box("#e9d4ad",p.x,p.h+.93,p.z,3,.2,2.3);for(let i=-1;i<=1;i++)box(["#cf8c55","#e3c872","#648c7e"][i+1],p.x+i*.72,p.h+1.35,p.z,.5,.7,1.45);}
   if(p.id==="rukza"){for(let i=-1;i<=1;i++)box(["#d5a565","#7b9084","#a36f63"][i+1],p.x+i*1.2,p.h+1.1,p.z,1,.85,2.6)}
   if(p.id==="process"){for(let i=-2;i<=2;i++)box("#374944",p.x+i*1.3,p.h+1.4,p.z,1.05,1.3,1.8);box("#cfb67e",p.x,p.h+.9,p.z,7,.15,2.5)}
@@ -195,6 +195,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   cyl("#857a61",bay[0]-side*.6,.72,bay[1]+1.35,.08,1.25);
   box(p.color,bay[0]-side*.6,1.4,bay[1]+1.35,.65,.34,.65);
  }
+ const cafeTerrace=addCityCafeTerrace(scene);surfaceTextures.push(...cafeTerrace.textures);canvas.dataset.cafeTerraceTriangles=String(cafeTerrace.stats.triangles);
  const windowsMat=new T.MeshStandardMaterial({color:"#567c77",roughness:.8,emissive:"#ffc267",emissiveIntensity:0});
  nightWindows.forEach(x=>x.material=windowsMat);
  // plaza & starting arch
@@ -224,7 +225,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const defaultTex=texture(p.en.toUpperCase(),p.ar,p.color);textures.push(defaultTex);
   const mat=new T.MeshBasicMaterial({map:defaultTex,side:T.DoubleSide});const monitor=new T.Mesh(new T.PlaneGeometry(2.36,1.16),mat);
   monitor.rotation.y=side*Math.PI/2;monitor.position.set(-side*.29,1.66,0);monitor.userData.place=p.id;desk.add(monitor);kioskHits.push(monitor);kioskScreens.set(p.id,{mesh:monitor,material:mat,loaded:false});
-  const badgeTex=texture(p.en.toUpperCase(),"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);
+  const badgeTex=texture(p.en.toUpperCase(),p.id==="menupilot"?"ORDER LAB  /  E":"PROJECT  /  E",p.color);textures.push(badgeTex);const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthTest:true}));badge.position.set(0,2.8,0);badge.scale.set(3.65,1.15,1);badge.userData.place=p.id;desk.add(badge);kioskHits.push(badge);
   const hit=new T.Mesh(new T.BoxGeometry(2.0,2.15,3.1),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(0,1.08,0);hit.userData.place=p.id;desk.add(hit);kioskHits.push(hit);
   // tactile, themed objects on each desk
   if(p.id==="khotwa"||p.id==="rukza"||p.id==="experience"){for(let i=0;i<3;i++)box(["#ca8463","#e5c477","#688c83"][i],side*.36,1.06+i*.085,1.0,.74,.08,1.06,desk)}

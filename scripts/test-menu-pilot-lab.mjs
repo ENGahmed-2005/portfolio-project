@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {emptyLab,simulateMenuPilot,orderBody,ticket} from '../src/lib/menuPilotLab.ts';
+let s=emptyLab;const request=(method,path,body)=>{s=simulateMenuPilot(s,{method,path,body});return s.log[0].status};
+assert.equal(request('GET','/demo/orders',orderBody(ticket)),405);
+assert.equal(request('POST','/orders',orderBody(ticket)),404);
+assert.equal(request('POST','/demo/orders',orderBody({wrap:1,lemonade:1,coffee:0})),422);
+assert.equal(request('POST','/demo/orders',{table:4,items:[{id:'wrap',quantity:-1}]}),422);
+assert.equal(request('POST','/demo/orders',orderBody(ticket)),201);
+assert.equal(s.order?.total,26);
+assert.equal(request('POST','/demo/orders',orderBody(ticket)),409);
+assert.equal(request('PATCH','/demo/orders/MP-DEMO-04/status',{status:'ready'}),409);
+for(const status of ['confirmed','preparing','ready'])assert.equal(request('PATCH','/demo/orders/MP-DEMO-04/status',{status}),200);
+assert.equal(s.order?.status,'ready');assert.equal(s.completed,true);
+assert.equal(request('PATCH','/demo/orders/MP-DEMO-04/status',{status:'ready'}),409);
+assert.equal(s.completed,true);assert.equal(emptyLab.order,null);assert.equal(emptyLab.log.length,0);
+console.log('MenuPilot lab: all validation, lifecycle, guest status, completion and reset checks passed');
