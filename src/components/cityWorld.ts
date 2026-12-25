@@ -7,6 +7,7 @@ import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCitySchoolCourtyard} from "./citySchoolCourtyard";
 import {addCityCafeTerrace} from "./cityCafeTerrace";
 import {addCityResidentialCorner,isResidentialCorner} from "./cityResidentialCorner";
+import {addCityStreetFinish} from "./cityStreetFinish";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalPlaza} from "./cityCoastalPlaza";
 import {addCityHarborWalk} from "./cityHarborWalk";
@@ -164,6 +165,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const landmarks=createLandmarkBuildings(scene,secondaryBuildings,Boolean(callbacks.quality),()=>{if(!disposed){shadowDirty=true;draw()}});
  surfaceTextures.push(...architecture.textures);
  const urban=addCityUrbanDetails(scene,secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p)),{quality:callbacks.quality,bounds,bridges,crossStreets,canals,heightAt,protectedPoints:[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}]});surfaceTextures.push(...urban.textures);canvas.dataset.buildings=String(secondaryBuildings.length);canvas.dataset.damagedBuildings=String(architecture.stats.damagedCount);
+ const streetFinish=addCityStreetFinish(scene);surfaceTextures.push(...streetFinish.textures);canvas.dataset.streetFinishTriangles=String(streetFinish.stats.triangles);
  // An abstract debugging arena: separate from the real-world-inspired memorial scenery.
  let arenaBest=0;try{arenaBest=Math.max(0,Number(localStorage.getItem("amk-arena-best")||0)||0)}catch{}let arena=createArena({bestScore:arenaBest});let savedArenaResult=false;const arenaPad=new T.Mesh(new T.CircleGeometry(arenaSite.radius,64),new T.MeshStandardMaterial({color:"#263d43",roughness:.76}));arenaPad.rotation.x=-Math.PI/2;arenaPad.position.set(arenaSite.x,.18,arenaSite.z);scene.add(arenaPad);
  const routeDotGeometry=new T.CircleGeometry(.27,8);routeDotGeometry.rotateX(-Math.PI/2);

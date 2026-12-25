@@ -541,3 +541,5 @@
 .city-stage[data-city-mode="world"] .city-map-route-note{clear:both}
 .city-quick-badge{font-size:9px;color:#58766b;font-weight:500;white-space:nowrap}
 @media(max-width:520px){.city-stage[data-city-mode="world"] .city-map-panel .city-map-big .city-map-svg{height:min(205px,30vh)}}
+
+@media(max-width:850px){.city-stage[data-city-mode="world"]:has(.city-route-hud) .city-toast{top:45%}}

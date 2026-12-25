@@ -433,3 +433,10 @@ body { background: var(--bg); }
 .brand img{width:43px;height:43px}
 @media(max-width:420px){.brand img{width:35px;height:35px}}
 .quest-teaser>img{width:100%;height:auto;aspect-ratio:15/10;object-fit:cover;display:block}
+
+/* City startup has a separate regular-only Arabic font family. The browser
+   may synthesize heavier city UI weights, avoiding two extra font downloads
+   before the map opens. All traditional portfolio pages retain real weights. */
+@font-face{font-family:"Plex City";src:url("/fonts/plex-arabic-400.woff2") format("woff2");font-weight:400;font-display:optional;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+.city-page-shell{--sans:"Segoe UI",Arial,"Plex City",sans-serif}
+.city-page-shell:lang(ar),.city-page-shell :lang(ar){font-family:"Plex City","Segoe UI",Tahoma,Arial,sans-serif}
