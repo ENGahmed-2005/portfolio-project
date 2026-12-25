@@ -10,8 +10,8 @@ export const sections = {
     ar: { name: "مختبر الواجهات", label: "التصميم والتنفيذ", description: "جرّب بطاقة طلب بالعربية والإنجليزية، واكتشف كيف يتغيّر ترتيب عناصرها واتجاه القراءة وعرض الأرقام عند بناء واجهة ثنائية اللغة." },
   },
   experience: {
-    en: { name: "Experience & education", label: "Background", description: "Read about Ahmed Kahlout’s frontend leadership on MenuPilot, software engineering studies in Gaza and training in frontend development." },
-    ar: { name: "الخبرة والدراسة", label: "مساري المهني", description: "تعرّف إلى دور أحمد الكحلوت في قيادة فريق واجهات MenuPilot، ودراسته لهندسة البرمجيات في غزة، وتدريبه في تطوير الواجهات الأمامية." },
+    en: { name: "Experience & education", label: "Background", description: "Read about Ahmed Kahlout’s frontend leadership on MenuPilot, Computer Systems Engineering studies in Gaza and training in frontend development." },
+    ar: { name: "الخبرة والدراسة", label: "مساري المهني", description: "تعرّف إلى دور أحمد الكحلوت في قيادة فريق واجهات MenuPilot، ودراسته لهندسة أنظمة الحاسوب في غزة، وتدريبه في تطوير الواجهات الأمامية." },
   },
 };
 

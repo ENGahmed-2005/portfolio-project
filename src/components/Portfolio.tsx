@@ -59,16 +59,19 @@ function Hero({ lang }: { lang: Language }) {
   const c = copy[lang];
   return <section className="wrap hero" aria-labelledby="hero-title">
     <div className="hero-text">
-      <p className="overline role"><span className="status-dot" aria-hidden="true" />{c.role}</p>
+      <p className="overline role"><span className="status-dot" aria-hidden="true" />{c.available}</p>
+      <p className="hero-identity">{c.name}<span aria-hidden="true">/</span>{c.role}</p>
       <h1 id="hero-title">{c.heroOne} <br /><em>{c.heroTwo}</em></h1>
       <p className="intro">{c.intro}</p>
       <div className="hero-actions">
-        <a className="button" href={pagePath(lang, "explore")}><Icon name="map" />{walkCopy[lang].play}</a>
-        <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}<small>{c.cvDetail}</small></span></a>
+        <a className="button" href="#work">{c.workCta}<Icon name="down" /></a>
+        <a className="hero-secondary" href="#contact">{c.talkCta}<Icon name="forward" /></a>
+        <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}</span></a>
       </div>
     </div>
     <figure className="portrait">
       <div className="portrait-mat">
+        <span className="portrait-index" aria-hidden="true">AK / 01</span>
         <span className="guide guide-a" aria-hidden="true" /><span className="guide guide-b" aria-hidden="true" />
         <div className="portrait-print"><Image src="/media/ahmed.webp" width={720} height={720} alt={c.name} priority sizes="(max-width: 620px) 50vw, (max-width: 900px) 38vw, 293px" quality={82} /></div>
       </div>
@@ -98,6 +101,7 @@ function ProfileSummary({ lang }: { lang: Language }) {
         <dl>{c.services.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl>
       </div>
     </div>
+    <div className="wrap workflow"><h3>{c.processTitle}</h3><ol>{c.processSteps.map(([n,title,detail]) => <li key={n}><span lang="en" className="step-no">{n}</span><h4>{title}</h4><p>{detail}</p></li>)}</ol></div>
   </section>;
 }
 
@@ -124,7 +128,7 @@ function Work({ lang }: { lang: Language }) {
     <div className="wrap project-index">
       <div className="work-views"><p className="overline rule-label">{c.workKicker}</p><a className="map-return" href={pagePath(lang, "explore")}><Icon name="map" />{sections.explore[lang].label}</a></div>
       <div className="section-head">
-        <h2 id="work-title">{c.workTitle}<span className="period" aria-hidden="true">.</span></h2>
+        <div><h2 id="work-title">{c.workTitle}<span className="period" aria-hidden="true">.</span></h2><p className="work-detail">{c.workDetail}</p></div>
         <fieldset className="filters"><legend className="sr">{c.filterLabel}</legend>
           {[c.all, ...c.filters].map((label, i) => <label key={label}>
             <input type="radio" name="project-filter" id={"filter-" + (i ? projectSlugs[i - 1] : "all")} defaultChecked={i === 0} />
@@ -141,6 +145,7 @@ function Work({ lang }: { lang: Language }) {
               <div className="card-copy">
                 <p className="overline">{p.field}</p><h3>{p.name}</h3>
                 <p className="card-summary">{p.summary}</p>
+                <div className="card-meta"><span>{c.roleLabel}: {p.role}</span><span><bdi>{projects[slug].tools.join(" · ")}</bdi></span></div>
                 <span className="project-cta">{c.openProject}<Icon name="forward" /></span>
               </div>
             </a>
@@ -148,6 +153,22 @@ function Work({ lang }: { lang: Language }) {
         })}
       </div>
     </div>
+  </section>;
+}
+
+const linkedWork = [
+  { name: "EVAN Restaurant", en: "Restaurant table interface · earlier web project", ar: "واجهة طاولات المطعم · مشروع ويب سابق", url: "https://engahmed-2005.github.io/EVAN-res/", code: "https://github.com/ENGahmed-2005/EVAN-res", live: true },
+  { name: "Super Haa Adventure / مغامرة الهاء الخارقة", en: "Interactive Arabic learning game · web demo", ar: "لعبة تعليمية عربية تفاعلية · تجربة ويب", url: "https://engahmed-2005.github.io/gamePlay/", code: "https://github.com/ENGahmed-2005/gamePlay", live: true },
+  { name: "Nabta", en: "Team portfolio concept · source code", ar: "فكرة موقع للفريق · الكود المصدري", url: "https://github.com/ENGahmed-2005/nabta", live: false },
+  { name: "React JS practice", en: "Frontend learning exercises · source code", ar: "تمارين تعلم الواجهات · الكود المصدري", url: "https://github.com/ENGahmed-2005/react-JS-task", live: false },
+  { name: "EVAN Menu", en: "Restaurant menu exercise · source code (web preview unavailable)", ar: "تمرين قائمة مطعم · الكود المصدري (المعاينة غير متاحة)", url: "https://github.com/ENGahmed-2005/evan-menu", live: false },
+  { name: "Earlier portfolio", en: "Previous personal website · archived design", ar: "موقعي الشخصي السابق · تصميم سابق", url: "https://engahmed-2005.github.io/portfolio/", code: "https://github.com/ENGahmed-2005/portfolio", live: true },
+] as const;
+
+function LinkedProjects({ lang }: { lang: Language }) {
+  return <section className="wrap linked-projects" aria-labelledby="linked-work-title">
+    <div className="linked-heading"><p className="overline rule-label">{lang === "en" ? "Project archive" : "أرشيف المشاريع"}</p><h2 id="linked-work-title">{lang === "en" ? "More things I’ve built." : "المزيد من أعمالي."}</h2><p>{lang === "en" ? "Explore published web demos and public project repositories. Learning projects and source-only links are marked separately." : "تصفّح تجارب الويب المنشورة ومستودعات المشاريع العامة؛ الأعمال التدريبية وروابط الكود فقط مميزة بوضوح."}</p></div>
+    <ul className="linked-list">{linkedWork.map(item => <li key={item.name}><div><h3><bdi>{item.name}</bdi></h3><p>{item[lang]}</p></div><div className="linked-actions"><a href={item.url}>{item.live ? (lang === "en" ? "Open demo" : "فتح التجربة") : (lang === "en" ? "Source code" : "الكود المصدري")}<Icon name="external" /></a>{"code" in item && <a href={item.code}>{lang === "en" ? "Code" : "الكود"}<Icon name="external" /></a>}</div></li>)}</ul>
   </section>;
 }
 
@@ -160,7 +181,7 @@ function About({ lang }: { lang: Language }) {
       <div className="about-links">{(["experience", "process"] as const).map(id => <a key={id} href={pagePath(lang, id)}>{sections[id][lang].name}<Icon name="forward" /></a>)}</div>
     </div>
     <div className="credentials">
-      <div id="skills"><h3>{c.skills}</h3><ul className="tags">{["React", "Next.js", "TypeScript", "JavaScript", "HTML & CSS", "Git"].map((skill) => <li key={skill} lang="en" dir="ltr">{skill}</li>)}</ul></div>
+      <div id="skills"><h3>{c.skills}</h3><ul className="tags">{["React", "Next.js", "JavaScript (ECMAScript)", "TypeScript", "REST APIs", "Axios", "Tailwind CSS", "Zustand", "Zod", "React Hook Form", "React Icons", "SweetAlert2", "HTML & CSS", "Git"].map((skill) => <li key={skill} lang="en" dir="ltr">{skill}</li>)}</ul></div>
       <div id="journey"><h3>{c.journey}</h3><dl className="milestones">{c.milestones.map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>
     </div>
   </section>;
@@ -177,7 +198,7 @@ function Contact({ lang }: { lang: Language }) {
 }
 
 export function Home({ lang }: { lang: Language }) {
-  return <><Header lang={lang} /><main id="content" tabIndex={-1}><Hero lang={lang} /><ProfileSummary lang={lang} /><Work lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
+  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
 }
 
 export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug }) {
@@ -192,11 +213,14 @@ export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug })
         <div><p className="overline rule-label">{p.field}</p><h1 id="case-title">{p.name}</h1><p className="intro">{p.summary}</p></div>
         <dl className="specs"><div><dt>{c.roleLabel}</dt><dd>{p.role}</dd></div><div><dt>{c.techLabel}</dt><dd><bdi>{project.tools.join(" · ")}</bdi></dd></div></dl>
       </section>
+      <p className="case-disclaimer">{c.proofNote}</p>
       <ProjectVisual slug={slug} eager />
       <section className="project-facts" aria-labelledby="project-facts-title">
         <h2 id="project-facts-title">{lang === "en" ? "Project facts" : "حقائق المشروع"}</h2>
         <dl>{p.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </section>
+      {slug === "menupilot" && <section className="evidence-row" aria-label={c.evidenceLabel}><span>{c.evidenceLabel}</span><a href="https://taqat.academy/showcase/cmqqm72sv0001js04n8mkyqbz">{lang === "en" ? "TAQAT CodeMap project showcase" : "معرض مشاريع طاقات CodeMap"}<Icon name="external" /></a><a href="https://menupilot-lilac.vercel.app/">{lang === "en" ? "Web preview (in development)" : "معاينة الويب (قيد التطوير)"}<Icon name="external" /></a><a href="https://github.com/ENGahmed-2005/menuPilot-">{lang === "en" ? "Source repository" : "مستودع الكود"}<Icon name="external" /></a></section>}
+      {slug === "khotwa" && <section className="evidence-row" aria-label={c.evidenceLabel}><span>{c.evidenceLabel}</span><a href="https://github.com/ENGahmed-2005/Khotwa-Downloads/releases">{lang === "en" ? "Android test-release archive" : "أرشيف إصدارات Android التجريبية"}<Icon name="external" /></a></section>}
       <div className="case-notes">
         <section><h2>{c.context}</h2><p>{p.brief}</p></section><section><h2>{c.decision}</h2><p>{p.decision}</p></section>
       </div>

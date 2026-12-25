@@ -64,21 +64,21 @@ function InterfaceLab({ lang }: { lang: Language }) {
 
 const experience = {
   en: {
-    intro: "My route into frontend development runs through software engineering studies, practical training and work on a bilingual restaurant product.",
+    intro: "My route into frontend development runs through Computer Systems Engineering studies, practical training and work on a bilingual restaurant product.",
     list: "Roles and learning", evidence: "Explore MenuPilot", cv: "Download my CV", pdf: "English PDF",
     entries: [
-      ["Frontend team lead", "MenuPilot", "I lead frontend work on the guest and staff interfaces. A guest browses the menu on a phone, while the restaurant team follows orders from a dashboard."],
-      ["Software engineering student", "Al-Azhar University, Gaza", "Alongside my university studies, I explore how interfaces work in practice through projects in food service, education and study tools."],
-      ["Frontend development training", "120-hour course", "After my frontend foundations course, I continued learning React and Next.js and applying them in responsive web interfaces."],
+      ["Frontend team lead", "MenuPilot", "I led frontend work on the guest and staff interfaces during TAQAT. A guest browses the menu on a phone, while the restaurant team follows orders from a dashboard."],
+      ["Computer Systems Engineering student", "Al-Azhar University, Gaza", "Alongside my university studies, I explore how interfaces work in practice through projects in food service, education and study tools."],
+      ["Frontend development training", "120-hour course", "After my frontend foundations course, I continued with React, Next.js, ECMAScript and REST API coursework, which is nearing completion. I also practice Zustand, Zod and React Hook Form in frontend projects."],
     ],
   },
   ar: {
-    intro: "بدأ مساري من دراسة هندسة البرمجيات والتدريب العملي، وصولًا إلى قيادة فريق يبني واجهات مطاعم بالعربية والإنجليزية.",
+    intro: "بدأ مساري من دراسة هندسة أنظمة الحاسوب والتدريب العملي، وصولًا إلى قيادة فريق يبني واجهات مطاعم بالعربية والإنجليزية.",
     list: "العمل والتعلّم", evidence: "تصفّح مشروع MenuPilot", cv: "تنزيل سيرتي الذاتية", pdf: "PDF بالإنجليزية",
     entries: [
-      ["قائد فريق الواجهات الأمامية", "MenuPilot", "أقود تطوير واجهات الضيوف والموظفين. يتصفّح الضيف القائمة عبر هاتفه، بينما يتابع فريق المطعم الطلبات من لوحة التحكم."],
-      ["طالب هندسة برمجيات", "جامعة الأزهر، غزة", "إلى جانب الدراسة الجامعية أطبّق ما أتعلّمه في مشاريع تتناول طلب الطعام والتعليم وأدوات الدراسة."],
-      ["تدريب في تطوير الواجهات", "دورة مدتها ١٢٠ ساعة", "بعد دورة أساسيات الواجهات الأمامية، تابعت تعلّم React وNext.js وتطبيقهما في واجهات تتكيّف مع أحجام الشاشات المختلفة."],
+      ["قائد فريق الواجهات الأمامية", "MenuPilot", "قدت تطوير واجهات الضيوف والموظفين خلال برنامج طاقات. يتصفّح الضيف القائمة عبر هاتفه، بينما يتابع فريق المطعم الطلبات من لوحة التحكم."],
+      ["طالب هندسة أنظمة الحاسوب", "جامعة الأزهر، غزة", "إلى جانب الدراسة الجامعية أطبّق ما أتعلّمه في مشاريع تتناول طلب الطعام والتعليم وأدوات الدراسة."],
+      ["تدريب في تطوير الواجهات", "دورة مدتها ١٢٠ ساعة", "بعد دورة أساسيات الواجهات الأمامية، تابعت دراسة React وNext.js وECMAScript وREST API، وأنا على وشك الانتهاء منها. وأتدرّب أيضًا على Zustand وZod وReact Hook Form في مشاريع الواجهات."],
     ],
   },
 };
