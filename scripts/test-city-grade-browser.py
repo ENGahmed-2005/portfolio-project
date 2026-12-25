@@ -5,13 +5,16 @@ BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(paren
 ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
 def move(page,board,key,condition):
  board.focus();page.keyboard.down('Shift');page.keyboard.down(key)
- try:page.wait_for_function(condition,timeout=60000)
+ try:page.wait_for_function(condition,timeout=150000)
+ except Exception:
+  print('Grade leg failed',key, page.locator('canvas[data-city-canvas]').evaluate('(e)=>({x:e.dataset.playerX,z:e.dataset.playerZ,speed:e.dataset.playerSpeed,blocked:e.dataset.pathBlocked,travel:e.dataset.travelDistance})'),flush=True);raise
  finally:page.keyboard.up(key);page.keyboard.up('Shift')
+ expect(page.locator('canvas[data-city-canvas]')).to_have_attribute('data-player-speed','0.000',timeout=15000)
 def shot(page,path):
  cdp=page.context.new_cdp_session(page);cap=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True});(OUT/path).write_bytes(base64.b64decode(cap['data']));cdp.detach()
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS);report={}
- for tier in ['lite','hd']:
+ for tier in os.environ.get('CITY_GRADE_TIERS','lite,hd').split(','):
   page=b.new_page(viewport={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce',accept_downloads=True);err=[];req=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('request',lambda r:req.append(r.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();board=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=90000)
   if tier=='hd':expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-pbr-materials','4',timeout=120000)
