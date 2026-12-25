@@ -35,7 +35,7 @@ export function QuestWorld({state,preview=false}:{state:QuestState;preview?:bool
     <g>
       {/* Initial landing pad */}
       <rect x={lv.start[0]*TILE+7} y={lv.start[1]*TILE+7} width="34" height="34" rx="4" fill="#273d37" stroke="#8aa397" strokeDasharray="3 3"/>
-      <text x={cx(lv.start[0])} y={cy(lv.start[1])+4} fill="#adc7b4" fontSize="10" fontWeight="800" textAnchor="middle">AK</text>
+      <text x={cx(lv.start[0])} y={cy(lv.start[1])+4} fill="#adc7b4" fontSize="10" fontWeight="800" textAnchor="middle">AMK</text>
       {/* Data modules */}
       {lv.tokens.map((pos,i)=>{const [x,y]=pos,found=state.collected.includes(i);return <g key={i} opacity={found ? .15 : 1}>
         <ellipse cx={cx(x)} cy={cy(y)+12} rx="13" ry="5" fill="#172f27" opacity=".75"/>
@@ -71,7 +71,7 @@ export function QuestWorld({state,preview=false}:{state:QuestState;preview?:bool
       <ellipse cx="24" cy="39" rx="20" ry="8" fill="none" stroke="#f4d69d" strokeWidth="1.6"/>
       <image href="/media/ahmed-player.svg" x="7" y="-6" width="34" height="46" preserveAspectRatio="xMidYMid meet"/>
     </g>
-    {preview&&<g><rect x="9" y="9" rx="2" width="119" height="25" fill="#182c29" stroke="#b9c8ac"/><text x="68" y="26" fill="#e9c38e" fontSize="11" fontWeight="800" textAnchor="middle">AK BUILD QUEST</text></g>}
+    {preview&&<g><rect x="9" y="9" rx="2" width="119" height="25" fill="#182c29" stroke="#b9c8ac"/><text x="68" y="26" fill="#e9c38e" fontSize="11" fontWeight="800" textAnchor="middle">AMK BUILD QUEST</text></g>}
   </svg>;
 }
 export function QuestPreview(){const s=initialState();return <QuestWorld state={{...s,pos:[5,5],collected:[0],powered:[0]}} preview/>}

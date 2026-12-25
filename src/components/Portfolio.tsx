@@ -2,7 +2,7 @@ import Image from "next/image";
 import { copy, cvPath, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
 import { structuredData } from "@/lib/seo";
 import { sections, walkCopy } from "@/lib/sections";
-import { QuestPreview } from "./QuestWorld";
+
 
 type IconName = "forward" | "external" | "down" | "download" | "globe" | "pin" | "up" | "mail" | "map";
 export function Icon({ name }: { name: IconName }) {
@@ -73,7 +73,7 @@ function Hero({ lang }: { lang: Language }) {
     </div>
     <figure className="portrait">
       <div className="portrait-mat">
-        <span className="portrait-index" aria-hidden="true">AK / GAZA</span>
+        <span className="portrait-index" aria-hidden="true">AMK / GAZA</span>
         <span className="guide guide-a" aria-hidden="true" /><span className="guide guide-b" aria-hidden="true" />
         <div className="portrait-print"><Image src="/media/ahmed.webp" width={720} height={720} alt={c.name} priority sizes="(max-width: 620px) 50vw, (max-width: 900px) 38vw, 293px" quality={82} /></div>
       </div>
@@ -163,10 +163,10 @@ function JourneyTeaser({ lang }: { lang: Language }) {
   return <section className="journey-teaser" aria-labelledby="journey-teaser-title">
     <div className="wrap journey-teaser-grid">
       <a className="teaser-drawing quest-teaser" href={pagePath(lang,"explore")} aria-label={ar ? "العب رحلة بناء المنتج" : "Play Build Quest"} dir="ltr">
-        <QuestPreview />
+        <Image src="/media/amk-quest-3d.webp" width={1200} height={800} alt={ar ? "لقطة فعلية للعالم ثلاثي الأبعاد في لعبة AMK" : "Actual 3D AMK Build Quest game scene"} sizes="(max-width: 740px) 95vw, 650px" quality={90} />
         <span className="quest-play-badge" aria-hidden="true"><span>▶</span> {ar ? "العب الآن" : "PLAY NOW"}</span>
       </a>
-      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة تفاعلية · AK" : "PLAYABLE PORTFOLIO · AK"}</p><h2 id="journey-teaser-title">{ar ? "رحلة بناء المنتج." : "Build Quest."}</h2><p>{ar ? "اكتشف رحلتي المهنية من خلال لعبة صغيرة: ثلاث مراحل مستوحاة من مشاريعي، اجمع وحدات التصميم والبيانات، فعّل المفاتيح، وحل تحديات البرمجة لتطلق المنتج." : "Discover my work through a small adventure: three environments inspired by my projects. Collect modules, activate switches, and solve frontend challenges to launch a product."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"ابدأ المغامرة":"Play Build Quest"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"3 مراحل · ألغاز · تقدم محفوظ":"3 levels · Puzzles · Saved progress"}</span></div>
+      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة ثلاثية الأبعاد · AMK" : "3D PLAYABLE PORTFOLIO · AMK"}</p><h2 id="journey-teaser-title">{ar ? "رحلة بناء المنتج." : "Build Quest."}</h2><p>{ar ? "اكتشف رحلتي المهنية من خلال لعبة صغيرة: ثلاث مراحل ثلاثية الأبعاد مستوحاة من مشاريعي، اجمع وحدات التصميم والبيانات، فعّل المفاتيح، وحل تحديات البرمجة لتطلق المنتج." : "Discover my work through a small adventure: three 3D environments inspired by my projects. Collect modules, activate switches, and solve frontend challenges to launch a product."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"ابدأ المغامرة":"Play Build Quest"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"3 مراحل · صوت · تقدم محفوظ":"3D · Sound · Saved progress"}</span></div>
     </div>
   </section>;
 }

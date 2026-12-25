@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <path d="M4 1h34l9 9v33l-4 4H4l-3-3V4z" fill="#252722" stroke="#e7bc83" stroke-width="2"/>
-  <g fill="none" stroke="#f1d4aa" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="m7 32 8-17 7 17m-12-5h10M26 15v17m12-17-10 9 11 8"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<title>AMK — Ahmed Al-Kahlout</title>
+<rect x="2" y="2" width="60" height="60" rx="12" fill="#1B2928" stroke="#D9AD77" stroke-width="2"/>
+<path d="M8 42 15.5 21 23 42M11.5 33h8M26 42V21l8 14 8-14v21M45 21v21m0-11 11-10M45 31l11 11" stroke="#F0C990" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14 51h36" stroke="#638A7D" stroke-width="2" stroke-linecap="round"/>
 </svg>

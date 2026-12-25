@@ -101,3 +101,36 @@
 .quest-quick-help bdi{color:#f1d09a;font:700 .76rem var(--mono)}
 .quest-quick-help span:last-child{margin-inline-start:auto}
 @media(max-width:500px){.quest-quick-help{gap:6px 12px}.quest-quick-help span:last-child{margin-inline-start:0;flex-basis:100%}}
+/* Rendered 3D scene + interactive camera / sound toolbar */
+.quest-3d{position:relative;width:100%;direction:ltr;background:#20362e;line-height:1.4}
+.quest-3d-viewport{position:relative;aspect-ratio:15/10;width:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#456453,#20332b 72%);isolation:isolate}
+.quest-3d-viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+.quest-3d-viewport canvas:active{cursor:grabbing}
+.quest-3d-loading{position:absolute;inset:0;display:grid;place-content:center;color:#e9d3a8;background:#22342d;font:650 .94rem var(--sans);text-align:center;padding:15px}
+.quest-3d-badge{position:absolute;inset-inline-start:10px;top:10px;display:flex;gap:6px;align-items:center;background:#1b2c27ce;border:1px solid #8da08670;color:#eee1bb;padding:6px 8px;font:700 .66rem var(--mono);pointer-events:none}
+.quest-3d-badge i{width:7px;height:7px;background:#b1d99e;border-radius:50%}
+.quest-3d-compass{position:absolute;inset-inline-end:12px;top:12px;width:41px;height:41px;border:1px solid #a9c4aa8c;border-radius:50%;color:#e8c88f;background:#1e332bd4;display:grid;place-items:center;pointer-events:none}
+.quest-3d-compass>span{font-size:21px;line-height:1;transform:rotate(var(--compass-angle));transition:transform .2s}
+.quest-3d-compass>small{font:700 .55rem var(--mono);position:absolute;bottom:0;right:3px}
+.quest-camera-controls{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:7px 9px;border-top:1px solid #58715b;background:#263a30;color:#c6d9c4}
+.quest-camera-controls button{min-width:39px;min-height:38px;border:1px solid #6a846c;background:#344a3c;color:#f4e6c5;cursor:pointer;font:700 .96rem var(--sans);padding:5px 9px}
+.quest-camera-controls button:hover,.quest-camera-controls button[aria-pressed=true]{border-color:#e5bd84;color:#e5bd84;background:#3f5946}
+.quest-camera-controls span{font-size:.72rem;color:#b8c8b6;margin-inline-start:auto}
+.quest-board-header>div{letter-spacing:0}
+.quest-toolbar{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.quest-amk-logo{width:32px;height:32px;flex:none}
+.quest-sound[aria-pressed=true]{color:#f2c88b;border-color:#c39b65}
+.quest-focus:disabled{opacity:.4;cursor:default}
+.quest-fallback-note{padding:10px;color:#f0dba9;background:#453d2b;font-size:.78rem;line-height:1.5}
+@media(max-width:500px){
+ .quest-board-header{padding:8px;gap:6px}
+ .quest-board-header>div:first-child>bdi{font-size:.63rem}
+ .quest-amk-logo{width:27px;height:27px}
+ .quest-toolbar .quest-focus{font-size:.66rem;padding:6px;min-height:36px}
+ .quest-camera-controls button{min-width:39px;min-height:41px;font-size:.86rem}
+ .quest-camera-controls span{margin-inline-start:0;flex-basis:100%}
+ .quest-3d-badge{font-size:.56rem;padding:4px 6px;top:7px;left:7px}
+ .quest-3d-compass{width:31px;height:31px;right:7px;top:7px}
+ .quest-3d-compass>span{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.quest-3d-compass>span{transition:none}}

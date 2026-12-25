@@ -428,3 +428,8 @@ body { background: var(--bg); }
 .quest-play-badge{position:absolute;bottom:15px;left:15px;display:inline-flex;align-items:center;gap:8px;background:#e6bd84;color:#253129;font:700 .8rem var(--sans);padding:10px 14px;box-shadow:0 3px 0 #172c25}
 .quest-play-badge span{font-size:.95rem}
 .quest-teaser:hover .quest-play-badge{background:#f1d6a8}
+
+/* AMK identity mark */
+.brand img{width:43px;height:43px}
+@media(max-width:420px){.brand img{width:35px;height:35px}}
+.quest-teaser>img{width:100%;height:auto;aspect-ratio:15/10;object-fit:cover;display:block}

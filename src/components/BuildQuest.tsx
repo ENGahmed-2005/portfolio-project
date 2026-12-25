@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { copy, pagePath, projects, type Language } from "@/lib/portfolio";
 import { COLS, ROWS, deltas, equal, initialState, levels, move, readyForPuzzle, restore, score, type Direction, type Point, type QuestState } from "@/lib/quest";
 import { QuestWorld } from "./QuestWorld";
+import { Quest3D } from "./Quest3D";
+import { useQuestAudio } from "./questAudio";
 
 const storageKey="ak-build-quest:v1";
 const text={
@@ -24,6 +26,9 @@ export function BuildQuest({lang}:{lang:Language}){
   const [sequence,setSequence]=useState<number[]>([]);
   const [message,setMessage]=useState(t.idle);
   const [confirmReset,setConfirmReset]=useState(false);
+  const [view3d,setView3d]=useState(true);
+  const [webglUnavailable,setWebglUnavailable]=useState(false);
+  const audio=useQuestAudio();
   const board=useRef<HTMLDivElement>(null);
   const puzzleHeading=useRef<HTMLHeadingElement>(null);
   const current=useRef<QuestState>(state);
@@ -45,7 +50,8 @@ export function BuildQuest({lang}:{lang:Language}){
     const s=current.current;
     if(puzzleOpen||s.finished||!ready)return;
     const next=move(s,direction);
-    if(next===s){setMessage(t.gate);return}
+    if(next===s){audio.play("blocked");setMessage(t.gate);return}
+    audio.play(next.collected.length>s.collected.length?"collect":"move");
     commit(next);
     setMessage(next.collected.length>s.collected.length?t.token:equal(next.pos,levels[next.stage].terminal)?(readyForPuzzle(next)?t.terminal:t.need):equal(next.pos,levels[next.stage].exit)?(next.solved?t.exit:t.blockedExit):levels[next.stage].switches.some(p=>equal(p,next.pos))?t.onSwitch:t.idle);
   }
@@ -53,31 +59,31 @@ export function BuildQuest({lang}:{lang:Language}){
     const s=current.current,L=levels[s.stage];
     if(s.finished||!ready||puzzleOpen)return;
     const sw=L.switches.findIndex(p=>equal(p,s.pos));
-    if(sw>=0){if(!s.powered.includes(sw))commit({...s,powered:[...s.powered,sw]});setMessage(t.switchOn);return}
+    if(sw>=0){if(!s.powered.includes(sw)){commit({...s,powered:[...s.powered,sw]});audio.play("switch")}else audio.play("click");setMessage(t.switchOn);return}
     if(equal(s.pos,L.terminal)){
-      if(s.solved){setMessage(t.exit);return}
-      if(!readyForPuzzle(s)){setMessage(t.need);return}
-      setSequence([]);setPuzzleOpen(true);setMessage(t.order);return
+      if(s.solved){audio.play("click");setMessage(t.exit);return}
+      if(!readyForPuzzle(s)){audio.play("blocked");setMessage(t.need);return}
+      audio.play("open");setSequence([]);setPuzzleOpen(true);setMessage(t.order);return
     }
     if(equal(s.pos,L.exit)){
-      if(!s.solved){setMessage(t.blockedExit);return}
-      if(s.stage===levels.length-1){commit({...s,finished:true});setMessage(t.finish);return}
-      const n=s.stage+1;
+      if(!s.solved){audio.play("blocked");setMessage(t.blockedExit);return}
+      if(s.stage===levels.length-1){audio.play("win");commit({...s,finished:true});setMessage(t.finish);return}
+      audio.play("stage");const n=s.stage+1;
       commit({...s,stage:n,pos:levels[n].start,collected:[],powered:[],solved:false});setMessage(t.stageCleared);return
     }
-    setMessage(t.near);
+    audio.play("click");setMessage(t.near);
   }
   function checkPuzzle(){
     const s=current.current;
     if(sequence.length!==lv.order.length||!puzzleOpen||!readyForPuzzle(s)||!equal(s.pos,lv.terminal)||s.solved)return;
     if(sequence.every((v,i)=>v===lv.order[i])){
-      commit({...s,solved:true});setPuzzleOpen(false);setSequence([]);setMessage(t.correct);board.current?.focus();
+      audio.play("correct");commit({...s,solved:true});setPuzzleOpen(false);setSequence([]);setMessage(t.correct);board.current?.focus();
     }else{
-      commit({...s,mistakes:s.mistakes+1});setMessage(t.wrong);setSequence([]);
+      audio.play("wrong");commit({...s,mistakes:s.mistakes+1});setMessage(t.wrong);setSequence([]);
     }
   }
   function restart(){
-    commit(initialState());setPuzzleOpen(false);setSequence([]);setConfirmReset(false);setMessage(t.resetDone);board.current?.focus({preventScroll:true});
+    audio.play("click");commit(initialState());setPuzzleOpen(false);setSequence([]);setConfirmReset(false);setMessage(t.resetDone);board.current?.focus({preventScroll:true});
   }
   function onKey(e:KeyboardEvent<HTMLDivElement>){
     if(puzzleOpen||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -85,17 +91,15 @@ export function BuildQuest({lang}:{lang:Language}){
     if(d){e.preventDefault();step(d)}
     else if(e.key.toLowerCase()==="e"||e.key==="Enter"&&e.target===board.current){e.preventDefault();interact()}
   }
-  function onTap(e:MouseEvent<SVGSVGElement>){
+  function onTile(x:number,y:number){
     if(puzzleOpen||state.finished)return;
-    const b=e.currentTarget.getBoundingClientRect();
-    const x=Math.min(COLS-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*COLS)));
-    const y=Math.min(ROWS-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*ROWS)));
     const s=current.current;const diff:Point=[x-s.pos[0],y-s.pos[1]];
     board.current?.focus({preventScroll:true});
     if(diff[0]===0&&diff[1]===0){interact();return}
     const d=(Object.keys(deltas) as Direction[]).find(k=>equal(deltas[k],diff));
     if(d)step(d);else setMessage(t.tap);
   }
+  function onTap(e:MouseEvent<SVGSVGElement>){const b=e.currentTarget.getBoundingClientRect();onTile(Math.min(COLS-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*COLS))),Math.min(ROWS-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*ROWS))))}
   const task=state.collected.length<lv.tokens.length?t.collect:state.powered.length<lv.switches.length?t.switch:!state.solved?t.terminal:t.exit;
   return <section className="build-quest" aria-label={lang==="ar"?"لعبة بناء المنتج":"Build Quest game"}>
     <div className="quest-statusbar" aria-label={t.stage}>
@@ -107,12 +111,13 @@ export function BuildQuest({lang}:{lang:Language}){
     <p className="quest-quick-help"><span><bdi>WASD / ↑ ↓ ← →</bdi> {lang==="ar"?"للحركة":"to move"}</span><span><bdi>E</bdi> {lang==="ar"?"للتفاعل":"to interact"}</span><span>{lang==="ar"?"اجمع · فعّل · حل · انطلق":"Collect · Power · Solve · Exit"}</span></p>
     <div className="quest-layout">
       <div className="quest-play-panel" onKeyDown={onKey}>
-        <div className="quest-board-header"><div><span className="quest-live-dot"/><bdi>AK BUILD QUEST</bdi></div><button className="quest-focus" onClick={()=>board.current?.focus()}>{t.focus}</button></div>
+        <div className="quest-board-header"><div><img className="quest-amk-logo" src="/icon.svg" alt="AMK" width="32" height="32"/><bdi>BUILD QUEST</bdi></div><div className="quest-toolbar"><button className="quest-focus quest-sound" type="button" data-audio-ready={audio.ready} aria-pressed={audio.enabled} onClick={audio.toggle}>{audio.enabled?"♪":"×"} {lang==="ar"?(audio.enabled?"الصوت":"صامت"):(audio.enabled?"Sound":"Muted")}</button><button type="button" className="quest-focus" data-view-toggle="" aria-pressed={view3d} disabled={webglUnavailable} onClick={()=>{audio.play("click");setView3d(v=>!v)}}>{view3d?"2D":"3D"}</button><button className="quest-focus" onClick={()=>{audio.play("click");board.current?.focus()}}>{t.focus}</button></div></div>
         <div className="quest-board" data-quest-board="" tabIndex={0} ref={board} role="group" aria-label={info.name} aria-describedby="quest-instructions" data-position={state.pos.join(",")} data-stage={state.stage+1} data-finished={state.finished}>
           <div className="quest-world-wrap" onClick={e=>e.stopPropagation()}>
-            <div className="quest-svg-click"><QuestWorld state={state}/><svg viewBox={`0 0 ${COLS} ${ROWS}`} className="quest-touch-layer" aria-hidden="true" onClick={onTap}><rect width={COLS} height={ROWS} fill="transparent" pointerEvents="all"/></svg></div>
+            {view3d?<Quest3D state={state} lang={lang} onTile={onTile} onUnavailable={()=>{setWebglUnavailable(true);setView3d(false)}}/>:<div className="quest-svg-click"><QuestWorld state={state}/><svg viewBox={`0 0 ${COLS} ${ROWS}`} className="quest-touch-layer" aria-hidden="true" onClick={onTap}><rect width={COLS} height={ROWS} fill="transparent" pointerEvents="all"/></svg></div>}
+            {webglUnavailable&&<p className="quest-fallback-note">{lang==="ar"?"جهازك لا يدعم WebGL في هذا المتصفح؛ يمكنك إكمال اللعبة بالإصدار ثنائي الأبعاد.":"WebGL is unavailable in this browser; continue playing in the 2D view."}</p>}
           </div>
-          {state.finished&&<div className="quest-victory" dir={lang==="ar"?"rtl":"ltr"}><p className="overline">AK / QUEST COMPLETE</p><h2>{t.finish}</h2><p>{t.finishNote}</p><strong><bdi>{score(state)}</bdi> {t.points}</strong><button onClick={restart}>{t.restart}</button></div>}
+          {state.finished&&<div className="quest-victory" dir={lang==="ar"?"rtl":"ltr"}><p className="overline">AMK / QUEST COMPLETE</p><h2>{t.finish}</h2><p>{t.finishNote}</p><strong><bdi>{score(state)}</bdi> {t.points}</strong><button onClick={restart}>{t.restart}</button></div>}
         </div>
         <div className="quest-controls"><div className="quest-dpad" dir="ltr" role="group" aria-label={lang==="ar"?"أزرار الحركة":"Movement controls"}>
             {([["up","↑",t.moveUp],["left","←",t.moveLeft],["down","↓",t.moveDown],["right","→",t.moveRight]] as const).map(([dir,d,label])=><button type="button" key={dir} data-direction={dir} className={"dir-"+dir} aria-label={label} onClick={()=>step(dir)} disabled={puzzleOpen||state.finished||!ready}>{d}</button>)}
@@ -131,7 +136,7 @@ export function BuildQuest({lang}:{lang:Language}){
         {puzzleOpen&&<div className="quest-puzzle">
           <h3 ref={puzzleHeading} tabIndex={-1}>{t.puzzleTitle}</h3><p>{info.question}</p>
           <ol className="quest-sequence" aria-label={t.order}>{sequence.map((v,i)=><li key={v}><bdi>{i+1}</bdi>{info.steps[v]}</li>)}</ol>
-          <div className="quest-puzzle-options">{info.steps.map((value,i)=><button key={i} data-puzzle-option={i} disabled={sequence.includes(i)} onClick={()=>setSequence(a=>[...a,i])}>{value}</button>)}</div>
+          <div className="quest-puzzle-options">{info.steps.map((value,i)=><button key={i} data-puzzle-option={i} disabled={sequence.includes(i)} onClick={()=>{audio.play("click");setSequence(a=>[...a,i])}}>{value}</button>)}</div>
           <p className="quest-hint">{t.tip}: {info.hint}</p>
           <div className="quest-puzzle-actions"><button onClick={()=>setSequence(a=>a.slice(0,-1))} disabled={!sequence.length}>{t.undo}</button><button onClick={()=>setSequence([])} disabled={!sequence.length}>{t.clear}</button><button className="quest-check" data-puzzle-check="" onClick={checkPuzzle} disabled={sequence.length!==info.steps.length}>{t.check}</button></div>
         </div>}
