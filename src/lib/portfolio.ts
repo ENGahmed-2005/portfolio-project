@@ -30,8 +30,8 @@ export const copy = {
   en: {
     name: "Ahmed Kahlout", role: "React & Next.js frontend developer", place: "Gaza, Palestine",
     skip: "Skip to content", nav: "Main navigation", work: "Work", about: "About", contact: "Contact",
-    switchLabel: "عرض هذه الصفحة بالعربية", heroOne: "Interfaces with", heroTwo: "intent.",
-    intro: "I’m Ahmed Kahlout, a React and Next.js frontend developer. I build responsive landing pages, dashboards and bilingual product interfaces, combining rapid AI-assisted iteration with deliberate design decisions.",
+    switchLabel: "عرض هذه الصفحة بالعربية", heroOne: "I build interfaces", heroTwo: "with purpose.",
+    intro: "I’m Ahmed Kahlout, a frontend developer and Computer Systems Engineering student in Gaza. I build landing pages, dashboards and bilingual product experiences with React and Next.js, bringing together visual judgment, thoughtful code and AI-assisted iteration.",
     profileKicker: "Design & development", profileTitle: "Clear decisions. Thoughtful execution.",
     profileSummary: "I work from the problem to the interface: clarify the audience and goal, explore distinct visual directions quickly, and refine the result for real screens and real tasks. AI helps me iterate faster; design judgment and verification guide what ships.",
     servicesTitle: "What I do",
@@ -55,8 +55,8 @@ export const copy = {
   ar: {
     name: "أحمد الكحلوت", role: "مطوّر واجهات React وNext.js", place: "غزة، فلسطين",
     skip: "انتقل إلى المحتوى", nav: "التنقل الرئيسي", work: "أعمالي", about: "عنّي", contact: "تواصل",
-    switchLabel: "Read this page in English", heroOne: "واجهات تُصمَّم", heroTwo: "بهدف.",
-    intro: "أنا أحمد الكحلوت، مطوّر واجهات أمامية بـ React وNext.js. أبني صفحات هبوط ولوحات تحكم وتجارب منتجات متجاوبة باللغتين العربية والإنجليزية، وأستخدم الذكاء الاصطناعي لتسريع العمل مع مراجعة بشرية واعية للتصميم.",
+    switchLabel: "Read this page in English", heroOne: "أبني واجهات", heroTwo: "لها هدف.",
+    intro: "أنا أحمد الكحلوت، مطوّر واجهات وطالب هندسة أنظمة الحاسوب في غزة. أبني صفحات هبوط ولوحات تحكم وتجارب ثنائية اللغة باستخدام React وNext.js، وأجمع بين جودة التصميم والكود والعمل بمساعدة الذكاء الاصطناعي.",
     profileKicker: "التصميم والتطوير", profileTitle: "قرارات واضحة. تنفيذ متقن.",
     profileSummary: "أبدأ من المشكلة وصولًا إلى الواجهة: أحدد الجمهور والهدف، وأستكشف اتجاهات بصرية مختلفة بسرعة، ثم أحسّن النتيجة لتناسب الشاشات والمهام الفعلية. يساعدني الذكاء الاصطناعي على التكرار السريع، وتبقى مراجعة التصميم والتحقق من النتيجة أساس العمل.",
     servicesTitle: "ما الذي أعمل عليه؟",

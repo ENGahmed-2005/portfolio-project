@@ -23,8 +23,8 @@ const projectSeoTitles: Record<ProjectSlug, Record<Language, string>> = {
 
 const sectionSeoTitles: Record<SectionSlug, Record<Language, string>> = {
   explore: {
-    en: "Interactive Portfolio Map | Ahmed Kahlout",
-    ar: "خريطة معرض الأعمال التفاعلية | أحمد الكحلوت",
+    en: "Interactive Career Atlas | Ahmed Kahlout",
+    ar: "خريطة المسار المهني التفاعلية | أحمد الكحلوت",
   },
   process: {
     en: "Bilingual UI Design Process | Ahmed Kahlout",
@@ -123,18 +123,17 @@ export function structuredData(lang: Language, slug?: PageSlug) {
     "@type": "Person",
     "@id": absolute("/#person"),
     name: c.name,
-    alternateName: ["Ahmed Kahlout", "Ahmed Al-Kahlout", "Ahmed Alkahlout", "Eng. Ahmed Kahlout", "ENG Ahmed Kahlout", "أحمد الكحلوت"],
+    alternateName: ["Ahmed Kahlout", "Ahmed Al-Kahlout", "Ahmed Alkahlout", "أحمد الكحلوت"],
     url: home,
     jobTitle: c.role,
     description: c.description,
     sameAs: Object.values(profiles),
     image: absolute("/media/ahmed.webp"),
-    knowsAbout: ["React", "Next.js", "TypeScript", "JavaScript", "Frontend Development", "Responsive Web Design", "Dashboards", "Landing Pages", "RTL Interfaces"],
+    knowsAbout: ["React", "Next.js", "TypeScript", "JavaScript", "Frontend Development", "REST APIs", "Zustand", "Zod", "React Hook Form", "Responsive Web Design", "Dashboards", "Landing Pages", "RTL Interfaces"],
     knowsLanguage: ["Arabic", "English"],
     affiliation: {
       "@type": "Organization",
-      name: "TAQAT",
-      url: "https://www.taqat-gaza.com/",
+      name: "Al-Azhar University, Gaza",
     },
     hasOccupation: {
       "@type": "Occupation",

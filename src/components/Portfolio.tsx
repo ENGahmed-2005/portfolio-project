@@ -2,6 +2,7 @@ import Image from "next/image";
 import { copy, cvPath, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
 import { structuredData } from "@/lib/seo";
 import { sections, walkCopy } from "@/lib/sections";
+import { TrailDrawing, waypointStyle, waypoints } from "./JourneyArt";
 
 type IconName = "forward" | "external" | "down" | "download" | "globe" | "pin" | "up" | "mail" | "map";
 export function Icon({ name }: { name: IconName }) {
@@ -65,13 +66,14 @@ function Hero({ lang }: { lang: Language }) {
       <p className="intro">{c.intro}</p>
       <div className="hero-actions">
         <a className="button" href="#work">{c.workCta}<Icon name="down" /></a>
-        <a className="hero-secondary" href="#contact">{c.talkCta}<Icon name="forward" /></a>
+        <a className="hero-secondary" href={pagePath(lang,"explore")}><Icon name="map" />{lang === "ar" ? "استكشف مساري" : "Explore my journey"}<Icon name="forward" /></a>
         <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}</span></a>
       </div>
+      <p className="hero-studio-note"><span aria-hidden="true"/> {lang === "ar" ? "أتعلّم بالتطبيق، وأبني من احتياجات الناس." : "Learning by building. Designing around real needs."}</p>
     </div>
     <figure className="portrait">
       <div className="portrait-mat">
-        <span className="portrait-index" aria-hidden="true">AK / 01</span>
+        <span className="portrait-index" aria-hidden="true">AK / GAZA</span>
         <span className="guide guide-a" aria-hidden="true" /><span className="guide guide-b" aria-hidden="true" />
         <div className="portrait-print"><Image src="/media/ahmed.webp" width={720} height={720} alt={c.name} priority sizes="(max-width: 620px) 50vw, (max-width: 900px) 38vw, 293px" quality={82} /></div>
       </div>
@@ -156,6 +158,22 @@ function Work({ lang }: { lang: Language }) {
   </section>;
 }
 
+function JourneyTeaser({ lang }: { lang: Language }) {
+  const ar = lang === "ar";
+  const labels = ar ? ["الدراسة","طريقة العمل","MenuPilot","خطوة","رُكزة"] : ["Education","Craft","MenuPilot","Khotwa","Rukza"];
+  return <section className="journey-teaser" aria-labelledby="journey-teaser-title">
+    <div className="wrap journey-teaser-grid">
+      <a className="teaser-drawing" href={pagePath(lang,"explore")} aria-label={ar ? "افتح الخريطة المهنية التفاعلية" : "Open the interactive career atlas"} dir="ltr">
+        <TrailDrawing idPrefix="home-atlas" active={3}/>
+        {waypoints.map((node,index)=><span key={node.id} aria-hidden="true" className="teaser-point" style={waypointStyle(node.x,node.y)}><b>{String(index+1).padStart(2,"0")}</b><small dir={ar?"rtl":"ltr"}>{labels[index]}</small></span>)}
+        <span className="teaser-point teaser-start" aria-hidden="true" style={waypointStyle(78,416)}><b>AK</b></span>
+        <span className="teaser-map-tag" aria-hidden="true"><bdi>GAZA / 2026</bdi><Icon name="external"/></span>
+      </a>
+      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "مساري المهني" : "My journey"}</p><h2 id="journey-teaser-title">{ar ? "من غزة، أبني طريقي." : "From Gaza, building my way."}</h2><p>{ar ? "خمس محطات تكشف كيف أتعلم، وكيف أفكر في التصميم، وكيف أحوّل احتياجات حقيقية إلى واجهات ومنتجات. الخريطة ليست لعبة فقط، بل نافذة على القرارات وراء كل عمل." : "Five chapters connecting my engineering studies, design decisions and the products I build. Explore the ideas and contributions behind each project in an interactive illustrated atlas."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"افتح الخريطة التفاعلية":"Open the interactive map"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"خمس محطات · اختر أي محطة":"5 chapters · Explore any stop"}</span></div>
+    </div>
+  </section>;
+}
+
 const linkedWork = [
   { name: "EVAN Restaurant", en: "Restaurant table interface · earlier web project", ar: "واجهة طاولات المطعم · مشروع ويب سابق", url: "https://engahmed-2005.github.io/EVAN-res/", code: "https://github.com/ENGahmed-2005/EVAN-res", live: true },
   { name: "Super Haa Adventure / مغامرة الهاء الخارقة", en: "Interactive Arabic learning game · web demo", ar: "لعبة تعليمية عربية تفاعلية · تجربة ويب", url: "https://engahmed-2005.github.io/gamePlay/", code: "https://github.com/ENGahmed-2005/gamePlay", live: true },
@@ -198,7 +216,7 @@ function Contact({ lang }: { lang: Language }) {
 }
 
 export function Home({ lang }: { lang: Language }) {
-  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
+  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><Work lang={lang} /><JourneyTeaser lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
 }
 
 export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug }) {

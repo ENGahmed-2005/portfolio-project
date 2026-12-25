@@ -398,3 +398,27 @@ body { background: var(--bg); }
 @media(max-width:800px){.linked-projects{grid-template-columns:1fr;padding-block:3rem;gap:1.5rem}.linked-list li{align-items:flex-start}}
 @media(max-width:420px){.linked-list li{flex-direction:column;gap:.6rem}.linked-actions{justify-content:flex-start}}
 [dir="rtl"] .linked-heading h2{letter-spacing:0}
+
+/* Personal identity & illustrated route: one visual language with the atlas. */
+.hero-studio-note{display:flex;align-items:center;gap:9px;font-size:.82rem;margin-top:22px;color:#5f6659;font-weight:600}
+.hero-studio-note>span{width:20px;height:1px;background:#a06b45;flex:none}
+.hero-secondary>.map{width:18px;height:18px;color:#935735}
+.journey-teaser{background:#2d352c;border-block:1px solid #50584b;padding-block:clamp(36px,5.3vw,78px)}
+.journey-teaser-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr);gap:clamp(25px,5vw,80px);align-items:center}
+.teaser-drawing{position:relative;display:block;overflow:hidden;aspect-ratio:840/500;background:#e9e8dd;border:1px solid #878b77;isolation:isolate}
+.teaser-drawing>.journey-art{display:block;width:100%;height:100%}
+.teaser-point{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
+.teaser-point>b{display:grid;place-items:center;width:clamp(30px,3vw,43px);height:clamp(30px,3vw,43px);border-radius:50%;background:#2d493e;border:2px solid #f7efe0;color:#f9f0dc;font:700 clamp(.65rem,.95vw,.87rem) var(--mono);box-shadow:0 0 0 1px #58665a}
+.teaser-point>small{position:absolute;top:calc(100% + 4px);padding:2px 5px;border:1px solid #babbaa;background:#fbf8eb;color:#344236;font:700 clamp(.57rem,.86vw,.75rem)/1.4 var(--sans);white-space:nowrap}
+[dir=rtl] .teaser-point>small{font-family:"Plex Arabic",sans-serif}
+.teaser-start>b{background:#2d493e;color:#e7bd84;border-radius:3px;width:28px;height:28px}
+.teaser-map-tag{position:absolute;inset-inline-end:12px;top:12px;display:inline-flex;align-items:center;gap:8px;background:#26392f;color:#f3e8d7;padding:7px 9px;font:700 .66rem var(--mono)}
+.teaser-drawing:hover .teaser-map-tag{background:#945d3b}
+.journey-teaser-copy h2{font:500 clamp(2.4rem,4.8vw,4.75rem)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.055em;color:#f3eee3;margin:12px 0 17px;max-width:13ch}
+[dir=rtl] .journey-teaser-copy h2{font-family:"Plex Arabic",Tahoma,sans-serif;font-weight:650;letter-spacing:0;line-height:1.25;max-width:15ch}
+.journey-teaser-copy p:not(.overline){color:#d3d4c9;line-height:1.75;font-size:1rem;max-width:51ch}
+.journey-teaser-cta{background:#e7bd84;color:#25261e;display:inline-flex;align-items:center;gap:16px;justify-content:space-between;font-weight:700;padding:12px 17px;min-height:46px;margin-top:22px;font-size:.93rem}
+.journey-teaser-cta:hover{background:#f1d5ab}
+.journey-teaser-fine{display:block;color:#b9bfac;font-size:.77rem;margin-top:10px}
+@media(max-width:740px){.journey-teaser-grid{grid-template-columns:1fr;gap:27px}.journey-teaser-copy h2{max-width:none}.journey-teaser-copy{order:-1}.hero-studio-note{margin-top:15px}}
+@media(max-width:430px){.teaser-point>small{display:none}.teaser-map-tag{font-size:.55rem;top:8px;inset-inline-end:8px;padding:5px 7px}.teaser-point>b{width:26px;height:26px}.teaser-start>b{width:21px;height:21px}}

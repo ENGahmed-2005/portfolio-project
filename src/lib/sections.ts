@@ -2,8 +2,8 @@ import { isProjectSlug, projects, type Language, type ProjectSlug } from "./port
 
 export const sections = {
   explore: {
-    en: { name: "Portfolio walk", label: "Interactive map", description: "Walk through Ahmed Kahlout’s illustrated portfolio. Collect five stamps and open his projects, interface lab and experience page along the way." },
-    ar: { name: "جولة في أعمالي", label: "خريطة تفاعلية", description: "تجوّل في خريطة أعمال أحمد الكحلوت. اجمع خمسة أختام وافتح من محطاتها صفحات المشاريع ومختبر الواجهات والخبرة." },
+    en: { name: "My journey", label: "Interactive career atlas", description: "Explore five chapters in Ahmed Kahlout’s journey from Gaza: engineering studies, interface craft, and his work on MenuPilot, Khotwa and Rukza." },
+    ar: { name: "مساري المهني", label: "أطلس مهني تفاعلي", description: "استكشف خمس محطات في رحلة أحمد الكحلوت من غزة: الدراسة وهندسة الواجهات ومشاريع MenuPilot وخطوة ورُكزة." },
   },
   process: {
     en: { name: "Interface lab", label: "Design & implementation", description: "Switch an order card between Arabic and English and explore the layout, reading order and number-formatting decisions behind a bilingual interface." },
@@ -30,7 +30,7 @@ export function stopName(lang: Language, id: StopId) {
 export const walkCopy = {
   en: {
     nav: "Map", play: "Play the studio tour", back: "Return to the map",
-    intro: "Tap a building or use the arrow keys to collect its stamp. Once you arrive, select it again to open its page.",
+    intro: "A visual journey through the decisions, people and projects shaping my work as a frontend developer. Explore five chapters, from engineering studies to real product challenges.",
     board: "Walking map", help: "Tap a building to walk there, or focus the map and use the arrow keys. Press Enter at a stop to open its page.",
     basic: "Select a building or a destination to open its page.", pad: "Movement controls",
     up: "Move up", left: "Move left", down: "Move down", right: "Move right",
@@ -42,7 +42,7 @@ export const walkCopy = {
   },
   ar: {
     nav: "الخريطة", play: "ابدأ الجولة التفاعلية", back: "العودة إلى الخريطة",
-    intro: "اضغط على مبنى أو تحرّك بالأسهم لتجمع ختمه. عند الوصول، اضغط المبنى مرة أخرى لفتح صفحته.",
+    intro: "هذه خريطة رحلتي من دراسة الهندسة إلى بناء واجهات ومنتجات تخدم احتياجات حقيقية. اختر إحدى المحطات لتتعرف إلى قصتها ودوري فيها.",
     board: "خريطة الجولة", help: "اضغط على مبنى لتمشي إليه، أو ضع التركيز على الخريطة واستخدم مفاتيح الأسهم. اضغط Enter عند المحطة لفتح صفحتها.",
     basic: "اختر مبنى أو رابطًا من قائمة المحطات لفتح صفحته.", pad: "أزرار الحركة",
     up: "تحرّك للأعلى", left: "تحرّك لليسار", down: "تحرّك للأسفل", right: "تحرّك لليمين",
