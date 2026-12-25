@@ -42,6 +42,7 @@ import {createCityCoastalBirds} from "./cityCoastalBirds";
 import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
 import {ARENA_BEST_KEY,LEGACY_ARENA_BEST_KEY,normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "@/lib/cityArenaBest";
+import {addCityFacadeLamps} from "./cityFacadeLampVisual";
 import {addCityNeighbourhoodGround} from "./cityNeighbourhoodGround";
 import {addCityJunctionMarks} from "./cityRoadJunctions";
 import {isOrdinaryJunction,skipsOldAvenueDash,avenueEdgeSpans} from "@/lib/cityRoadJunctions";
@@ -211,6 +212,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const landmarks=createLandmarkBuildings(scene,secondaryBuildings,Boolean(callbacks.quality),()=>{if(!disposed){shadowDirty=true;requestRender()}});
  surfaceTextures.push(...architecture.textures);
  const urban=addCityUrbanDetails(scene,secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p)),{quality:callbacks.quality,bounds,bridges,crossStreets,canals,heightAt,protectedPoints:[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}]});surfaceTextures.push(...urban.textures);canvas.dataset.buildings=String(secondaryBuildings.length);canvas.dataset.damagedBuildings=String(architecture.stats.damagedCount);
+ const facadeLights=addCityFacadeLamps(scene);surfaceTextures.push(...facadeLights.textures);canvas.dataset.facadeLampCount=String(facadeLights.count);canvas.dataset.facadeLampFixtureTriangles=String(facadeLights.fixtureTriangles);canvas.dataset.facadeLampGlowTriangles=String(facadeLights.glowTriangles);canvas.dataset.facadeLampGlow="off";
  const streetFinish=addCityStreetFinish(scene);surfaceTextures.push(...streetFinish.textures);canvas.dataset.streetFinishTriangles=String(streetFinish.stats.triangles);
  // An abstract debugging arena: separate from the real-world-inspired memorial scenery.
  let arenaBests=normalizeArenaBests(null),arenaLegacyBest=0;try{arenaLegacyBest=arenaScore(Number(localStorage.getItem(LEGACY_ARENA_BEST_KEY)||0));arenaBests=normalizeArenaBests(JSON.parse(localStorage.getItem(ARENA_BEST_KEY)||"null"))}catch{}let arena=createArena({bestScore:arenaBests.standard});let savedArenaResult=false;const debugArt=createCityArenaScenery(scene);surfaceTextures.push(...debugArt.textures);canvas.dataset.arenaSceneryTriangles=String(debugArt.triangles);canvas.dataset.arenaFloor="original-local";
@@ -717,7 +719,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  const lost=(e:Event)=>{e.preventDefault();callbacks.onError();dispose()};canvas.addEventListener("webglcontextlost",lost);
  function applyLightEnvironment(){
-  const profile=cityLightProfiles[lightMode];let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
+  const profile=cityLightProfiles[lightMode];facadeLights.setLightMode(lightMode);canvas.dataset.facadeLampGlow=lightMode==="morning"?"off":lightMode==="sunset"?"soft":"warm";let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
   if(!lightSky&&lightMode!=="morning"){try{lightSky=createCityDynamicSky(lightMode);dynamicSkies.set(lightMode,lightSky);surfaceTextures.push(lightSky)}catch{/* gradient fallback */}}
   scene.background=lightSky??new T.Color(profile.fog);canvas.dataset.skySource=lightSky===hdrSky&&hdrSky?"licensed-hdr":lightSky?lightMode==="night"?"local-night":"local-clouds":"fallback";
   scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
