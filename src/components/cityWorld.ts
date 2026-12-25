@@ -1,4 +1,5 @@
 import * as T from "three";
+import {chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCameraFraming";
 import {createCityCameraQuery,type CameraTree} from "@/lib/cityCameraQuery";
 import {olivePositions} from "@/lib/cityOliveGardenData";
 import {arenaSite,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
@@ -22,10 +23,11 @@ import {createCityWater} from "./cityWater";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,hills,heightAt,coastalAvenueX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
+export type CityQualityTier="lite"|"balanced"|"hd";
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
 export type CitySnapshot={x:number;z:number;speed:number;heading?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot};
-export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;dispose:()=>void};
-type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;onBreak:(id:string)=>void;onVisit:(id:CityId)=>void;collected?:string[];destroyed?:string[];boost?:boolean;quality?:boolean;onArenaCue?:(kind:"burst"|"collect"|"stage"|"wrong")=>void};
+export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;scenery:(id:SceneryId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setDestroyed:(ids:string[])=>void;breakCrate:()=>boolean;orbit:(delta:number)=>void;jump:()=>void;moveStick:(x:number,y:number)=>void;startArena:(difficulty?:ArenaDifficulty)=>void;leaveArena:()=>void;pulse:()=>boolean;dodge:()=>boolean;setBoost:(enabled:boolean)=>void;setGuideRoute:(points:readonly {x:number;z:number}[])=>void;setQuality:(high:boolean)=>void;setQualityTier:(tier:CityQualityTier)=>void;dispose:()=>void};
+type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;onBreak:(id:string)=>void;onVisit:(id:CityId)=>void;collected?:string[];destroyed?:string[];boost?:boolean;quality?:boolean;tier?:CityQualityTier;onArenaCue?:(kind:"burst"|"collect"|"stage"|"wrong")=>void};
 
 let nextTravelEpoch=0;
 export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
@@ -372,7 +374,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
  function invalidateTravel(){travelEpoch=++nextTravelEpoch}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
- const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;x:number;z:number;min:number;max:number;dir:number}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;
+ const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;x:number;z:number;min:number;max:number;dir:number}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let prepareNeighbours:(()=>void)|null=null;
  function avatarMotion(name:string,dt:number){
   if(!avatarMixer||!avatarRoot?.visible)return;const action=avatarActions.get(name);
   if(action&&action!==currentAction){if(currentAction){if(reduced)currentAction.stop();else currentAction.fadeOut(.18)}if(reduced){action.reset().setEffectiveWeight(1).play();avatarMixer.update(.22)}else action.reset().fadeIn(.18).play();currentAction=action}
@@ -388,17 +390,17 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex)textures.push(tex)}});
    avatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)avatarActions.set(clip.name,avatarMixer.clipAction(clip));
    avatarRoot=root;shadowDirty=true;person.add(root);
-   for(const [i,coord] of [[-8.9,72,68,82],[8.9,76,65,82]] .entries()){
+   prepareNeighbours=()=>{if(disposed||neighbours.length)return;for(const [i,coord] of [[-8.9,72,68,82],[8.9,76,65,82]] .entries()){
     const [nx,nz,min,max]=coord;const neighbour=new T.Group(),copy=cloneSkeleton(gltf.scene);neighbour.add(copy);neighbour.scale.setScalar(.94);neighbour.position.set(nx,.13,nz);neighbour.rotation.y=i?0:Math.PI;scene.add(neighbour);
     copy.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false});const mixer=new T.AnimationMixer(copy),walk=gltf.animations.find(a=>a.name==="Walk");if(walk){const action=mixer.clipAction(walk);action.timeScale=.85;action.play();mixer.update(.3+i*.13)}
-    neighbours.push({root:neighbour,mixer,x:nx,z:nz,min,max,dir:i?-1:1})
-   }
-root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canvas.dataset.avatarModel=highQuality?"animated-human":"lite";avatarMotion("Idle",.01);draw();
+    neighbour.visible=false;neighbours.push({root:neighbour,mixer,x:nx,z:nz,min,max,dir:i?-1:1})
+   }};if(highQuality)prepareNeighbours();
+   const detailed=qualityTier!=="lite";root.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite";avatarMotion("Idle",.01);draw();
   }catch{if(!disposed)canvas.dataset.avatarModel="fallback"}finally{avatarLoading=false}
  }
  let parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
- let highQuality=Boolean(callbacks.quality),lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();const look=new T.Vector3(),lookSmooth=new T.Vector3();let lastRatioChange=0,renderMsAverage=0,drawSamples=0;const mobileTouch=matchMedia("(pointer: coarse)").matches;
+ let qualityTier:CityQualityTier=callbacks.tier??(callbacks.quality?"hd":"lite"),highQuality=qualityTier==="hd",lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();let framingCache:{x:number;y:number;z:number;view:number;pitch:number;jump:number;walking:boolean;parkedX:number;parkedZ:number;carVisible:boolean;result:CityCameraFramingResult}|null=null;const look=new T.Vector3(),lookSmooth=new T.Vector3();let lastRatioChange=0,renderMsAverage=0,drawSamples=0;const mobileTouch=matchMedia("(pointer: coarse)").matches;
  const cameraQuery=createCityCameraQuery({buildings:[...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
  function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,heading:walking?walkAngle:yaw,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state}});}
@@ -406,16 +408,25 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
   const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);
   if(inspect){const ox=walking?parked.x:x,oz=walking?parked.z:z,oy=heightAt(ox,oz),inward=ox>2?-1:ox<-2?1:1;camGoal.set(ox+inward*7.3,oy+4.6,oz+5.7);look.set(ox,oy+.85,oz)}
   else if(top){camGoal.set(centerX,430,188);look.set(centerX,0,centerZ)}
-  else{const dist=walking?7.8:15.0;camGoal.set(x+dirX*dist,y+(walking?3.6:6.8)+cameraPitch+jumpY*.7,z+dirZ*dist);look.set(x-dirX*(walking?2.4:5.0),y+(walking?1.5:1.2)+jumpY*.6,z-dirZ*(walking?2.4:5.0));
-   // Spatially indexed camera arm with precise segment obstruction; no repeated
-   // whole-city scans, no visual clipping into parked cars or hill surfaces.
-   const height=(walking?3.6:6.8)+cameraPitch+jumpY*.7;
-   const from={x,y:y+1.65+jumpY,z},opts={parked:walking&&car.visible?{...parked,bottom:heightAt(parked.x,parked.z)+.14}:undefined};
-   const clearLine=(cx:number,cy:number,cz:number)=>cameraQuery.clearLine(from,{x:cx,y:cy,z:cz},opts);
-   if(!clearLine(camGoal.x,camGoal.y,camGoal.z)){
-    let found=false;for(let arm=dist-.65;arm>=2.7;arm-=.65){const cx=x+dirX*arm,cz=z+dirZ*arm,cy=y+Math.max(2.55,height*.78);if(clearLine(cx,cy,cz)){camGoal.set(cx,cy,cz);found=true;break}}
-    if(!found){for(let lift=4.3;lift<9.6;lift+=.65){const cx=x+dirX*Math.min(dist,4.2),cz=z+dirZ*Math.min(dist,4.2),cy=y+lift;if(clearLine(cx,cy,cz)){camGoal.set(cx,cy,cz);found=true;break}}if(!found)camGoal.set(x+dirX*2.7,y+5.5,z+dirZ*2.7)}
-   }}
+  else{
+   const dist=walking?9.2:16.2,height=Math.max(1.8,(walking?3.9:7.0)+cameraPitch+jumpY*.7);
+   look.set(x-dirX*(walking?2.05:4.6),y+(walking?1.40:1.15)+jumpY*.6,z-dirZ*(walking?2.05:4.6));
+   const opts={parked:walking&&car.visible?{...parked,bottom:heightAt(parked.x,parked.z)+.14}:undefined};
+   const from={x,y:y+1.65+jumpY,z},torso={x,y:y+.82+jumpY,z};
+   const clear=(cx:number,cy:number,cz:number,wide:boolean)=>{
+    const target={x:cx,y:cy,z:cz};
+    return cameraQuery.clearLine(from,target,opts)&&(!wide||cameraQuery.clearLine(torso,target,opts));
+   };
+   const old=framingCache,canReuse=old&&Math.hypot(old.x-x,old.z-z)<.10&&Math.abs(old.y-y)<.07&&Math.abs(old.view-view)<.025&&Math.abs(old.pitch-cameraPitch)<.04&&Math.abs(old.jump-jumpY)<.08&&old.walking===walking&&old.parkedX===parked.x&&old.parkedZ===parked.z&&old.carVisible===car.visible;
+   const choice=canReuse?old.result:chooseCityCameraFraming({x,y,z,view,distance:dist,height,walking,clear});
+   if(!canReuse)framingCache={x,y,z,view,pitch:cameraPitch,jump:jumpY,walking,parkedX:parked.x,parkedZ:parked.z,carVisible:car.visible,result:choice};
+   // When all candidates fail, use the last nearby verified safe pose only
+   // if its ray remains clear. Otherwise accept finite unresolved fallback.
+   if(!choice.confirmed&&old?.result.confirmed&&Math.hypot(old.result.x-x,old.result.z-z)<dist*1.4&&clear(old.result.x,old.result.y,old.result.z,false))camGoal.set(old.result.x,old.result.y,old.result.z);
+   else camGoal.set(choice.x,choice.y,choice.z);
+   canvas.dataset.cameraFraming=choice.kind;canvas.dataset.cameraChecks=String(canReuse?0:choice.checks);canvas.dataset.cameraArm=Math.hypot(camGoal.x-x,camGoal.z-z).toFixed(2);
+   canvas.dataset.cameraWide=String(choice.wide);canvas.dataset.cameraConfirmed=String(choice.confirmed);
+  }
   if(scene.fog instanceof T.Fog){scene.fog.near=top?450:highQuality?125:85;scene.fog.far=top?1100:highQuality?395:240}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}camera.lookAt(lookSmooth);
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
@@ -528,7 +539,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
   if(!walking){parked={x,z,yaw};const nx=x+1.7;if(!collides(nx,z,.36))x=nx;else if(!collides(x-1.7,z,.36))x-=1.7;else return;walking=true;walkAngle=yaw;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);}
   else if(!canEnter()){car.visible=true;for(const [dx,dz] of [[2.8,0],[-2.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=yaw;break}}}
   else{x=parked.x;z=parked.z;yaw=parked.yaw;carOrbit=0;walking=false;person.visible=false}
-  forceDraw=true;forceCameraSnap=true;publish();
+  if(!walking&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true;publish();
  }
  const fallbackParts=[...car.children];const beams:T.SpotLight[]=[];
  for(const side of [-1,1]){const beam=new T.SpotLight("#eee5c5",0,14,.31,.65,1.4);beam.position.set(side*.57,.62,-1.9);beam.target.position.set(side*.45,.05,-12);car.add(beam,beam.target);beams.push(beam)}
@@ -548,7 +559,7 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
    const wheelNames=new Set(["TR.DEF-Wheel.Ft.R","TR.DEF-Wheel.Ft.L","TR.DEF-Wheel.Bk.R","TR.DEF-Wheel.Bk.L"]);
    modelWheels=[];gltf.scene.traverse(o=>{if(wheelNames.has(o.userData.name??o.name))modelWheels.push(o);if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&m.name.includes("car_main_paint")){m.color.set("#9b2535");m.metalness=.42;m.roughness=.25;}}});
    const batch=batchCityVehicle(root);modelWheels=batch.wheels;canvas.dataset.modelWheels=String(modelWheels.length);canvas.dataset.vehicleMeshesBefore=String(batch.beforeMeshes);canvas.dataset.vehicleMeshesAfter=String(batch.afterMeshes);canvas.dataset.vehicleTriangles=String(batch.afterTriangles);
-   modelRoot=root;shadowDirty=true;car.add(root);root.visible=highQuality;fallbackParts.forEach(p=>p.visible=!highQuality);canvas.setAttribute("data-car-model",highQuality?"tesla-roadster":"lite");draw();
+   modelRoot=root;shadowDirty=true;car.add(root);const detailed=qualityTier!=="lite";root.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite");draw();
   }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}finally{modelLoading=false}
  }
  function startArena(difficulty:ArenaDifficulty="standard"){clearGuide();if(disposed)return;invalidateTravel();arena=createArena({bestScore:arenaBest,difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");setCamera(true);draw();publish()}
@@ -557,7 +568,20 @@ root.visible=highQuality;personFallback.forEach(o=>o.visible=!highQuality);canva
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}
  function jump(){if(walking&&jumpY===0&&!paused){jumpV=4.85;jumpY=.015}}
  function clear(){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0}
+ function setQualityTier(tier:CityQualityTier){
+  if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
+  qualityTier=tier;highQuality=tier==="hd";const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
+  applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials();prepareNeighbours?.()}
+  else neighbours.forEach(n=>{n.root.visible=false});
+  waterSurfaces.forEach(w=>w.setQuality(highQuality));
+  if(detailed&&!avatarRoot)void loadAvatar();
+  if(avatarRoot){avatarRoot.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite"}
+  scene.environment=highQuality?(hdrSky??environment):null;scene.background=night?new T.Color("#182d4a"):highQuality&&hdrSky?hdrSky:sky;
+  if((highQuality||tier==="balanced"&&(!walking||inspect))&&!modelRoot&&!modelLoading)void loadRealRoadster();
+  if(modelRoot){modelRoot.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite")}
+  renderer.setPixelRatio(qualityPixelRatio(highQuality));renderer.shadowMap.enabled=highQuality;resize();
+ }
  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);avatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();renderer.dispose();canvas.remove()}
- resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadAvatar();void loadHDMaterials()}else canvas.dataset.avatarModel="lite";
- return {keys,waypoint,scenery,reset,jump,setGuideRoute,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;setCamera(true);draw()},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);draw();publish()},breakCrate(){return destroyCrate()},orbit(delta){if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){highQuality=v;shadowDirty=true;applyQualityMaterials(v);if(v)void loadHDMaterials();waterSurfaces.forEach(w=>w.setQuality(v));if(v&&!avatarRoot)void loadAvatar();if(avatarRoot){avatarRoot.visible=v;personFallback.forEach(o=>o.visible=!v);canvas.dataset.avatarModel=v?"animated-human":"lite"}scene.environment=v?(hdrSky??environment):null;scene.background=night?new T.Color("#182d4a"):v&&hdrSky?hdrSky:sky;if(v&&!modelRoot&&!modelLoading)void loadRealRoadster();if(modelRoot){modelRoot.visible=v;fallbackParts.forEach(p=>p.visible=!v);canvas.setAttribute("data-car-model",v?"tesla-roadster":"lite")}renderer.setPixelRatio(qualityPixelRatio(v));renderer.shadowMap.enabled=v;resize()},dispose};
+ canvas.dataset.qualityTier=qualityTier;resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadAvatar();void loadHDMaterials()}else if(qualityTier==="balanced")void loadAvatar();else canvas.dataset.avatarModel="lite";
+ return {keys,waypoint,scenery,reset,jump,setGuideRoute,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();setCamera(true);draw()},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);draw();publish()},breakCrate(){return destroyCrate()},orbit(delta){if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
 }

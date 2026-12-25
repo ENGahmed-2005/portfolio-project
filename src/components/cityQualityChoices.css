@@ -1,0 +1,34 @@
+/* Compact quality picker controls; no additional resources or JS animations. */
+.city-quality-choices{width:100%;min-width:0;max-width:455px;color:#263e34;text-align:start}
+.cqc-heading{font-size:11px;font-weight:750;color:#35584a;margin-bottom:5px;line-height:1.3}
+.cqc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+.city-quality-choices[data-quality-mode="map"] .cqc-grid{grid-template-columns:minmax(0,1fr)}
+.city-fallback .city-quality-choices .cqc-card,.city-quality-choices .cqc-card{
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:94px;padding:8px 9px;margin:0;
+  border:1px solid #859785;border-radius:9px;background:#faf2df;color:#203b30;font:inherit;text-align:start;
+  line-height:1.25;cursor:pointer;box-shadow:0 2px 6px #394e3820
+}
+.city-quality-choices .cqc-card[data-recommended=yes]{border:2px solid #477763;background:#e1ead8;padding:7px 8px}
+.city-quality-choices .cqc-card:disabled{opacity:.62;cursor:not-allowed}
+.city-quality-choices .cqc-card:hover:not(:disabled){border-color:#365e4e;background:#fef9e9}
+.city-quality-choices .cqc-card[data-recommended=yes]:hover:not(:disabled){background:#eef6e6}
+.city-quality-choices .cqc-card:focus-visible{outline:3px solid #9d6a21;outline-offset:2px}
+.cqc-meta{display:flex;align-items:center;gap:4px;color:#526d56;font-size:9px;font-weight:750;line-height:1}
+.cqc-meta>span:first-child{font-size:14px;color:#466c59}
+.cqc-meta small{display:inline-block;color:#355b44;background:#c6dfbf;padding:3px 5px;border-radius:5px;font-size:8px;margin-inline-start:auto;font-weight:750}
+.cqc-card strong{font-size:13px;color:#233d31;line-height:1.25}
+.cqc-detail{font-size:10px;line-height:1.42;color:#42584b;font-weight:500}
+.city-quality-choices .cqc-map{background:#ede5cf}
+.cqc-loading{font-size:11px;display:block;margin-top:4px}
+@media(max-width:520px){
+ .city-quality-choices{margin-inline:auto}
+ .cqc-heading{margin-bottom:4px}
+ .city-fallback .city-quality-choices .cqc-card,.city-quality-choices .cqc-card{min-height:84px;padding:6px 7px;gap:2px}
+ .city-quality-choices .cqc-card[data-recommended=yes]{padding:5px 6px}
+ .cqc-card strong{font-size:12px}
+ .cqc-detail{font-size:10px;line-height:1.34}
+ .cqc-meta{font-size:8px}
+ .cqc-meta small{font-size:8px;padding:2px 3px}
+}
+@media(max-width:340px){.cqc-detail{font-size:10px}.cqc-card strong{font-size:11px}.cqc-meta{gap:3px}}
+@media(prefers-reduced-motion:reduce){.city-quality-choices button{animation:none!important;transition:none!important}}

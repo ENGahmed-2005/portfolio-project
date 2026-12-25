@@ -543,3 +543,7 @@
 @media(max-width:520px){.city-stage[data-city-mode="world"] .city-map-panel .city-map-big .city-map-svg{height:min(205px,30vh)}}
 
 @media(max-width:850px){.city-stage[data-city-mode="world"]:has(.city-route-hud) .city-toast{top:45%}}
+.city-tools .city-quality-tag{font-size:.64rem;font-weight:800;line-height:1;padding:3px 4px;border-radius:4px;background:#d5c6a8;color:#284439;display:inline-block;margin-inline-start:2px}
+.city-tools button[data-city-quality-toggle=balanced] .city-quality-tag{background:#9db89d;color:#213c2c}
+.city-tools button[data-city-quality-toggle=hd] .city-quality-tag{background:#d8ae64;color:#2d372b}
+@media(max-width:520px){.city-tools .city-quality-tag{font-size:.58rem;padding:2px 3px}}
