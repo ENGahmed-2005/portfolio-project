@@ -80,9 +80,11 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         vec2 d2 = vec2(-0.42, 0.91);
         vec2 d3 = vec2(0.62, -0.78);
         float t = uTime;
-        float a = dot(p,d1)*0.69 - t*1.25;
-        float b = dot(p,d2)*1.37 - t*1.91 + 1.2;
-        float c = dot(p,d3)*2.71 - t*2.52;
+        vec2 warp=vec2(sin(p.y*.088+t*.12),sin(p.x*.072-t*.09))*.68;
+        vec2 waveP=p+warp;
+        float a = dot(waveP,d1)*0.69 - t*1.25;
+        float b = dot(waveP,d2)*1.37 - t*1.91 + 1.2;
+        float c = dot(waveP,d3)*2.71 - t*2.52;
         float farFade = 1.0 - smoothstep(28.0,125.0,horizontalDistance);
         float swell = sin(a)*0.55 + sin(b)*0.29 + sin(c)*0.16;
         vec2 slope = cos(a)*d1*0.074 + cos(b)*d2*0.050;
@@ -96,7 +98,8 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
 
         // More local wave detail on canals; the coast has pale shallow
         // water fringes. Distances are in world units, not UV stretches.
-        float shoreDistance = max(0.0, uShoreX - p.x);
+        float shoreLine=uShoreX+1.7*sin(p.y*.041)+.65*sin(p.y*.109+1.2);
+        float shoreDistance = max(0.0, shoreLine - p.x);
         if (uCanal > 0.5) shoreDistance = max(0.0, uChannelHalf - abs(p.y-uChannelZ));
         float shallowness = uCanal > 0.5
           ? 1.0 - smoothstep(0.12,max(0.75,uChannelHalf),shoreDistance)
@@ -104,7 +107,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
 
         vec3 N = normalize(vec3(-slope.x,1.0,-slope.y));
         float rim = pow(1.0-max(0.0,dot(N,V)),3.15);
-        float diffuse = 0.88 + 0.14*swell;
+        float diffuse = 0.94 + 0.07*swell + .035*sin(p.x*.14+p.y*.11+t*.21);
         vec3 water = mix(uDeep,uShallow,shallowness*0.84+0.08) * diffuse;
         // Fresnel sky reflection increases naturally near the horizon.
         float reflection = 0.12 + rim*0.64;

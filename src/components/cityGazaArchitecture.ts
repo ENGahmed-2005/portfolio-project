@@ -84,26 +84,39 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   solid("#bba995",x,ground+.10,z,w-.04,.20,d-.04);
   if(damaged){
    damagedCount++;
-   const lower=h-floorH;
+   // Several open upper storeys and uneven surviving masonry, as seen in
+   // the visual references. All parts remain static and inside the footprint.
+   const intact=Math.max(1,Math.floor(floors*.40)),lower=intact*floorH;
    box(batch,tone,x,ground+lower/2,z,w,lower,d);
-   box("concrete",slab,x,ground+lower,z,w,.22,d);
-   // Standing portions of a damaged upper shell, no animated collapse.
+   for(let level=intact;level<floors;level++){
+    const y=ground+level*floorH;
+    const width=w*(level===floors-1?.57:.90),depth=d*(level===floors-1?.65:.91);
+    box("concrete",slab,x-w*.08,y,z-d*.10,width,.24,depth,0,0,level===floors-1?.045:0);
+    for(const side of [-1,1])for(const back of [-1,1]){
+     if(level===floors-1&&side===1&&back===1)continue;
+     const ch=floorH*(.56+rand()*.39);
+     box("concrete","#9c968e",x+side*(w/2-.37),y+ch/2,z+back*(d/2-.37),.48,ch,.46);
+    }
+    // A damaged facade is visibly open from several viewpoints.
+    for(const side of [-1,1]){
+     const rem=floorH*(.35+rand()*.42);
+     box(batch,tone,x+side*(w/2-.16),y+rem/2,z-d*.28,.32,rem,d*.31,0,0,side*.04);
+    }
+    box(batch,tone,x-w*.21,y+floorH*.27,z+d/2-.16,w*.36,floorH*.54,.32,0,0,.07);
+    for(let j=0;j<16;j++){
+     const rw=.27+rand()*1.12,rh=.12+rand()*.38,rd=.26+rand()*.9;
+     const px=x+(rand()-.5)*(w-1.8),pz=z+(rand()-.5)*(d-1.8);
+     box("concrete",limestone[int(limestone.length)],px,y+.16+rh/2,pz,rw,rh,rd,rand()*.52,rand()*3.14,rand()*.4);
+    }
+   }
+   // Large broken slabs lean against the surviving ground-level shell.
    for(const side of [-1,1]){
-    const rem=floorH*(.55+rand()*.32);
-    box(batch,tone,x+side*(w/2-.18),ground+lower+rem/2,z-.25*d,.36,rem,d*.50);
-    box("concrete","#b2aaa0",x+side*(w*.40),ground+lower+floorH*.40,z+d*.34,.35,floorH*.8,.34);
-   }
-   box(batch,tone,x,ground+lower+floorH*.30,z-d/2+.17,w*.78,floorH*.6,.34);
-   box("concrete",slab,x-w*.24,ground+lower+floorH*.86,z-d*.20,w*.5,.20,d*.45,0,0,.06);
-   for(let j=0;j<11;j++){
-    const rw=.22+rand()*.69,rh=.10+rand()*.24,rd=.18+rand()*.52;
-    const px=x+(rand()-.5)*(w-2),pz=z+(rand()-.5)*(d-2);
-    box("concrete",limestone[int(limestone.length)],px,ground+lower+.18+rh/2,pz,rw,rh,rd,rand()*.28,rand()*3.14,rand()*.26);
-   }
-   // Near the wall, inside the obstacle footprint.
-   for(let j=0;j<6;j++){
-    const px=x+(rand()-.5)*(w-1.4),pz=z+d*.43;
-    box("concrete","#afa291",px,ground+.14,pz,.22+rand()*.38,.18,.18+rand()*.21,0,rand()*1.4,.08);
+    box("concrete","#969189",x+side*w*.32,ground+.65,z+d*.34,w*.30,.31,d*.30,.20,side*.22,.43*side);
+    for(let j=0;j<18;j++){
+     const px=x+side*(w*.29+rand()*w*.13),pz=z+(rand()-.5)*(d-.8);
+     const rw=.18+rand()*.63,rh=.13+rand()*.4,rd=.20+rand()*.63;
+     box("concrete",limestone[int(limestone.length)],px,ground+rh*.45,pz,rw,rh,rd,rand()*.5,rand()*3.14,rand()*.5);
+    }
    }
   }else{
    box(batch,tone,x,ground+h/2,z,w,h,d);
@@ -128,7 +141,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     tank("#b8b6aa",tx,ground+h+.32+th+.03,tz,r*.92,.08);
    }
   }
-  const levels=damaged?floors-1:floors;
+  const levels=damaged?Math.max(1,Math.floor(floors*.40)):floors;
   // Structural slab bands and exposed patchy stone/render on exterior walls.
   for(let level=1;level<levels;level++){
    const y=ground+floorH*level;
