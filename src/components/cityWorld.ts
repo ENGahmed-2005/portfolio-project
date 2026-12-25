@@ -34,7 +34,7 @@ import {welcomePavilionObstacles} from "@/lib/cityWelcomePavilionData";
 import {addCityGarageForecourt} from "./cityGarageForecourt";
 import {garageForecourtObstacles,garageForecourtView} from "@/lib/cityGarageForecourtData";
 import {addCityHillRoads} from "./cityHillRoads";
-import {isGradedRoad} from "@/lib/cityRoadGrade";
+import {addCityHillLandscape} from "./cityHillLandscape";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
@@ -51,7 +51,7 @@ import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
 import {createCityWater} from "./cityWater";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,hills,heightAt,coastalAvenueX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
+import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt,coastalAvenueX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
 export type CityQualityTier="lite"|"balanced"|"hd";
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
@@ -173,15 +173,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  box("#c4ab7b",-141,.2,-75,9,.4,10);
  cyl("#d7d3c0",-141,4,-75,1.45,7.7);cyl("#b76d53",-141,3.4,-75,1.48,.65);cyl("#b76d53",-141,5.8,-75,1.48,.6);cyl("#ded4b9",-141,8.1,-75,1.75,.32);cyl("#daca8d",-141,8.7,-75,1.0,1.1);mesh(coneG,"#4e665c",-141,9.55,-75,1.55,1.0,1.55);
  for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=14){for(const x of [-6,6]){cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});cyl("#555f58",x,1.65,z,.075,3.1);box("#948569",x,3.15,z,.65,.09,.15);box("#f4deb0",x,3.06,z,.46,.1,.18)}}
- // Actual traversable rolling terrain, not decorative cubes: use the same height sampler for avatar/vehicle.
- const hillMat=new T.MeshStandardMaterial({color:"#789b65",roughness:.91,vertexColors:true});
- for(const p of hills){
-  const geo=new T.PlaneGeometry(p.rx*2,p.rz*2,26,26);geo.rotateX(-Math.PI/2);const attr=geo.attributes.position;const colors=[];const c1=new T.Color("#6c8e5c"),c2=new T.Color("#b6ad76");
-  for(let i=0;i<attr.count;i++){const wx=p.x+attr.getX(i),wz=p.z+attr.getZ(i),h=heightAt(wx,wz);attr.setY(i,h+.055);const c=c1.clone().lerp(c2,Math.min(.65,h/p.h*.62));colors.push(c.r,c.g,c.b)}
-  geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const hill=new T.Mesh(geo,hillMat);hill.position.set(p.x,0,p.z);hill.castShadow=true;hill.receiveShadow=true;scene.add(hill);
-  if(p.x===134&&p.z===155)continue;
-  for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=p.x+Math.cos(a)*p.rx*.65,tz=p.z+Math.sin(a)*p.rz*.65,h=heightAt(tx,tz);if([[0,0],[.75,0],[-.75,0],[0,.75],[0,-.75]].some(([dx,dz])=>isGradedRoad(tx+dx,tz+dz)))continue;cyl("#705f4c",tx,h+.9,tz,.13,1.8);mesh(sphereG,"#698e65",tx,h+2,tz,.9,1.3,.9)}
- }
+ const hillside=addCityHillLandscape(scene);surfaceTextures.push(...hillside.textures);canvas.dataset.hillLandscapeTriangles=String(hillside.triangles);canvas.dataset.hillTrees=String(hillside.trees);canvas.dataset.hillShrubs=String(hillside.shrubs);
  const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);
  // Low-cost distant town continues outside the playable area. These
  // architectural silhouettes give the camera a proper horizon instead of a bare beige rectangle.
