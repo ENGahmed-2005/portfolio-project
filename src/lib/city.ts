@@ -136,6 +136,13 @@ export const sceneryStops=[
  {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
 ] as const;
 export type SceneryId=typeof sceneryStops[number]["id"];
+export type CityNavId=CityId|SceneryId;
+export function cityNavDestination(id:CityNavId|null){
+ const station=places.find(p=>p.id===id);
+ if(station)return {kind:"story" as const,id:station.id,x:station.bay[0],z:station.bay[1],en:station.en,ar:station.ar};
+ const scene=sceneryStops.find(p=>p.id===id);
+ return scene?{kind:"scenic" as const,id:scene.id,x:scene.x,z:scene.z,en:scene.en,ar:scene.ar}:null
+}
 export const kioskPosition=(p:Place):[number,number]=>p.id==="services"?[servicesWorkshopSite.desk.x,servicesWorkshopSite.desk.z]:p.id==="skills"?[academySite.desk.x,academySite.desk.z]:[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];

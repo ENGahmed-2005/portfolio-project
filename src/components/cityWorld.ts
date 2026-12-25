@@ -17,7 +17,7 @@ import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCityCommons} from "./cityCommons";
 import {commonsCameraObstacles,commonsParking} from "@/lib/cityCommonsData";
 import {addCityServicesWorkshop} from "./cityServicesWorkshop";
-import {servicesWorkshopCameraObstacles,servicesWorkshopSite} from "@/lib/cityServicesWorkshopData";
+import {servicesWorkshopCameraObstacles,servicesWorkshopSite,servicesWorkshopParking} from "@/lib/cityServicesWorkshopData";
 import {addCityProjectArchive} from "./cityProjectArchive";
 import {projectArchiveCameraObstacles,projectArchiveSite} from "@/lib/cityProjectArchiveData";
 import {addCitySkillsAcademy} from "./citySkillsAcademy";
@@ -719,7 +719,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   applyLightEnvironment();canvas.dataset.lightMode=next;canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);forceDraw=true;forceCameraSnap=true
  }
  function setNight(v:boolean){setLightMode(v?"night":"morning")}
- function waypoint(id:CityId){setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
+ function waypoint(id:CityId){setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;const p=places.find(p=>p.id===id);if(!p)return;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [...(id==="services"?[[servicesWorkshopParking.x-x,servicesWorkshopParking.z-z]]:[]),[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,id==="services"?1.15:1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
  function scenery(id:SceneryId){setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;const p=sceneryStops.find(s=>s.id===id);if(!p||collides(p.x,p.z,.36))return;invalidateTravel();
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
  const candidates=id==="market"?[[marketView.parking.x-x,marketView.parking.z-z]]:id==="garage"?[[garageForecourtView.parking.x-x,garageForecourtView.parking.z-z]]:id==="bridge"?[[-6,4],[0,7],[-3,8]]:id==="plaza"?[[0,-5.2],[-8,-6],[8,-6]]:id==="commons"?[[commonsParking.x-x,commonsParking.z-z],[-3.5,3]]:id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:id==="overlook"?[[-109.5-x,88.6-z],[-105.8-x,88.6-z],[-109.5-x,80.5-z]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:id==="garage"?garageForecourtView.parking.yaw:id==="market"?marketView.parking.yaw:id==="commons"?commonsParking.yaw:yaw};break}

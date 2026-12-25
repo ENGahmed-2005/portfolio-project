@@ -1,5 +1,6 @@
 /** Fictional client-brief studio, no claim of a real company or institution. */
 export const servicesWorkshopSite={x:59,z:-68,w:13,d:13,h:9,front:52.5,bay:{x:50,z:-68},desk:{x:51.43,z:-68}} as const;
+export const servicesWorkshopParking={x:49.2,z:-72.8,yaw:0} as const;
 export const servicesWorkshopForecourt={minX:48.7,maxX:52.49,minZ:-74.48,maxZ:-61.52};
 export const servicesWorkshopNiches=[
  {x:51.72,z:-72.75,w:1.30,d:2.38},

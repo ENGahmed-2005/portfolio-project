@@ -17,13 +17,14 @@ export type CityRouteHUDProps = {
   missionLabel?: string;
   arrivalAction?: string;
   arrivalHelper?: string;
+  parkingHelper?: string;
   onCancel: () => void;
   onRetry: () => void;
   onInteract: () => void;
 };
 
 export default function CityRouteHUD({
-  lang, name, status, mode, remaining, angle, fraction, parking, missionLabel, arrivalAction, arrivalHelper,
+  lang, name, status, mode, remaining, angle, fraction, parking, missionLabel, arrivalAction, arrivalHelper, parkingHelper,
   onCancel, onRetry, onInteract,
 }: CityRouteHUDProps) {
   const ar = lang === "ar";
@@ -46,7 +47,7 @@ export default function CityRouteHUD({
         : t("Route active", "المسار نشط");
   const helper = status === "planning" ? t("Planning your next turn…", "نحدد الطريق التالي…")
     : status === "no-route" ? t("Try again from a different position or travel mode.", "حاول مجددًا من موقع أو طريقة تنقّل مختلفة.")
-      : arrived ? (parking ? t("Exit the car before visiting the station.", "انزل من السيارة أولًا لزيارة المحطة.") : (arrivalHelper??t("You can now visit the station.", "يمكنك الآن زيارة المحطة.")))
+      : arrived ? (parking ? (parkingHelper??t("Exit the car before visiting the station.", "انزل من السيارة أولًا لزيارة المحطة.")) : (arrivalHelper??t("You can now visit the station.", "يمكنك الآن زيارة المحطة.")))
         : direction;
   return (
     <section className="city-route-hud" dir={ar ? "rtl" : "ltr"} data-route-status={status} aria-labelledby={id}>

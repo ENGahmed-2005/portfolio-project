@@ -1,10 +1,10 @@
 "use client";
 import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} from "react";
-import type {CityId} from "@/lib/city";
+import {cityNavDestination,type CityNavId} from "@/lib/city";
 import type {CityRoute,CityRouteMode,CityRoutePoint} from "@/lib/cityRoute";
 import type {CitySnapshot} from "./cityWorld";
 type RouteModule=typeof import("@/lib/cityRoute");
-type Request={id:CityId;start:CityRoutePoint;mode:CityRouteMode;seq:number;avoid:readonly CityRoutePoint[]};
+type Request={id:CityNavId;start:CityRoutePoint;mode:CityRouteMode;seq:number;avoid:readonly CityRoutePoint[]};
 type NavStatus="planning"|"active"|"arrived"|"no-route";
 const EMPTY:readonly CityRoutePoint[]=[];
 const routeMode=(s:CitySnapshot):CityRouteMode=>s.walking?"walk":"drive";
@@ -15,7 +15,7 @@ const routeMode=(s:CitySnapshot):CityRouteMode=>s.walking?"walk":"drive";
 export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:MutableRefObject<CitySnapshot>){
  const seq=useRef(0),moduleRef=useRef<RouteModule|null>(null),abort=useRef<AbortController|null>(null),lastRequest=useRef(0);
  const [request,setRequest]=useState<Request|null>(null),[route,setRoute]=useState<CityRoute|null>(null),[failed,setFailed]=useState(false);
- const begin=useCallback((id:CityId,position?:CitySnapshot)=>{
+ const begin=useCallback((id:CityNavId,position?:CitySnapshot)=>{
   const p=position??liveSnap.current;
   abort.current?.abort();lastRequest.current=performance.now();
   setRoute(null);setFailed(false);setRequest({id,start:{x:p.x,z:p.z},mode:routeMode(p),seq:++seq.current,avoid:p.traffic??[]});
@@ -43,7 +43,10 @@ export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:Mut
  },[request,enabled]);
  const projection=useMemo(()=>route&&moduleRef.current?moduleRef.current.routeProgress(route,{x:snap.x,z:snap.z}):null,[route,snap.x,snap.z]);
  const distanceToGoal=route?Math.hypot(snap.x-route.goal.x,snap.z-route.goal.z):Infinity;
- const arrived=Boolean(route&&projection&&distanceToGoal<=(route.mode==="walk"?2.2:2.8));
+ const scenery=request&&cityNavDestination(request.id)?.kind==="scenic";
+ const nearGoal=Boolean(route&&projection&&distanceToGoal<=(route.mode==="walk"?2.2:2.8));
+ // Scenic check-in is physical: proximity across a wall or basin is not arrival.
+ const arrived=Boolean(nearGoal&&(!scenery||route&&moduleRef.current?.cityRouteSegmentClear({x:snap.x,z:snap.z},route.goal,route.mode)));
  const status:NavStatus=request?failed?"no-route":!route?"planning":arrived?"arrived":"active":"planning";
  // Changing mobility invalidates the radius; a true displacement off the
  // approved static path triggers a new plan (not a teleport or autopilot).

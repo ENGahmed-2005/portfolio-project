@@ -1,4 +1,5 @@
-import { bounds, bridges, coastalAvenueX, collides, crossRoadSpans, places, type CityId } from "./city";
+import {commonsParking} from "./cityCommonsData";
+import { bounds, bridges, coastalAvenueX, collides, crossRoadSpans, cityNavDestination, type CityNavId } from "./city";
 
 export type CityRoutePoint = { x: number; z: number };
 export type CityRouteMode = "walk" | "drive";
@@ -9,7 +10,7 @@ export type CityRoute = {
   goal: CityRoutePoint;
   distance: number;
   cumulative: number[];
-  destination?: CityId;
+  destination?: CityNavId;
   parking: boolean;
 };
 export type CityRouteFailure = {
@@ -19,7 +20,7 @@ export type CityRouteFailure = {
 export type CityRouteResult = CityRoute | CityRouteFailure;
 export type CityRouteOptions = {
   start: CityRoutePoint;
-  target: CityId | CityRoutePoint;
+  target: CityNavId | CityRoutePoint;
   mode: CityRouteMode;
   signal?: AbortSignal;
   /** Optional snapshot of ambient vehicle centres; current live physics still governs. */
@@ -101,8 +102,8 @@ class Queue {
 }
 const NEIGHBORS=[[-1,0],[0,-1],[1,0],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]] as const;
 
-function parkingCandidates(goal:CityRoutePoint,avoid:readonly FrozenTraffic[]){
-  const points:CityRoutePoint[]=[goal];
+function parkingCandidates(goal:CityRoutePoint,avoid:readonly FrozenTraffic[],scenic=false,preferred?:CityRoutePoint){
+  const points:CityRoutePoint[]=scenic?(preferred?[preferred]:[]):[goal];
   // Stay close enough to the destination to continue on foot. Prefer a
   // nearby safe road-side parking spot over steering directly toward a desk.
   for(const r of [2.6,4.2,6.0]){
@@ -126,8 +127,8 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   if(signal?.aborted)return cancelled();
   if(!valid(start)||collides(start.x,start.z,routeRadius(mode)))return fail("invalid-start","The current location is outside the accessible route area.");
   const avoid=(options.avoid??[]).filter(valid).slice(0,12).map(p=>({...p,margin:Math.max(0,Math.min(.06,distance(start,p)-1.4-routeRadius(mode)-.01))}));
-  const destination=typeof target==="string"?places.find(p=>p.id===target):undefined;
-  const requested=destination?{x:destination.bay[0],z:destination.bay[1]}:typeof target==="string"?undefined:target;
+  const destination=typeof target==="string"?cityNavDestination(target):undefined;
+  const requested=destination?{x:destination.x,z:destination.z}:typeof target==="string"?undefined:target;
   if(!valid(requested))return fail("invalid-goal","The destination does not exist.");
   if((mode==="walk"||!destination)&&collides(requested.x,requested.z,routeRadius(mode)))return fail("invalid-goal","The destination is not accessible in this travel mode.");
 
@@ -149,7 +150,9 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   await yieldNow();
   if(signal?.aborted)return cancelled();
 
-  const goals=mode==="drive"&&destination?parkingCandidates(requested,avoid):[requested];
+  const scenic=destination?.kind==="scenic";
+  const preferred=scenic&&destination?.id==="commons"?commonsParking:undefined;
+  const goals=mode==="drive"&&destination?parkingCandidates(requested,avoid,scenic,preferred):[requested];
   if(!goals.length)return fail("no-route","There is no safe parking point near this destination.");
 
   // Integer grid indices, including the pedestrian-only harbour spur.
@@ -169,7 +172,7 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   const terminal=new Map<number,{point:CityRoutePoint;cost:number}>();
   // Keep parking close to the actual desk while modestly preferring a road.
   const parkingPenalty=(p:CityRoutePoint)=>mode==="drive"&&destination?
-    distance(p,requested)*1.1+Math.min(4,roadOffset(p.x,p.z))*.7:0;
+    distance(p,requested)*1.1+Math.min(4,roadOffset(p.x,p.z))*.7+(preferred&&distance(p,preferred)>.1?4:0):0;
   const heuristic=(p:CityRoutePoint)=>Math.max(0,distance(p,requested)-(mode==="drive"&&destination?6:0));
 
   function nearby(p:CityRoutePoint){
@@ -265,7 +268,7 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   return makeRoute(simple,mode,destination?.id,requested);
 }
 
-function makeRoute(points:CityRoutePoint[],mode:CityRouteMode,destination:CityId|undefined,requested:CityRoutePoint):CityRoute{
+function makeRoute(points:CityRoutePoint[],mode:CityRouteMode,destination:CityNavId|undefined,requested:CityRoutePoint):CityRoute{
   const clean=points.filter((p,i)=>i===0||distance(points[i-1],p)>EPS).map(p=>({...p}));
   const cumulative=[0];
   for(let i=1;i<clean.length;i++)cumulative.push(cumulative[i-1]+distance(clean[i-1],clean[i]));

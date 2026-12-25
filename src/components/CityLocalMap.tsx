@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, type CityId } from "@/lib/city";
+import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, cityNavDestination, type CityNavId } from "@/lib/city";
 import {commonsBounds,commonsPlanters,commonsBasin} from "@/lib/cityCommonsData";
 import {servicesWorkshopForecourt,servicesWorkshopNiches} from "@/lib/cityServicesWorkshopData";
 import {projectArchiveForecourt,projectArchiveNiches} from "@/lib/cityProjectArchiveData";
@@ -23,7 +23,7 @@ export type CityLocalMapProps = {
   heading?: number;
   progress: CityProgress;
   points: readonly LocalMapPoint[];
-  target: CityId | null;
+  target: CityNavId | null;
   walking?: boolean;
   nextPoint?:LocalMapPoint|null;
 };
@@ -68,13 +68,13 @@ const LocalPlaces=memo(function LocalPlaces({completed}:{completed:CityProgress[
 const LocalCollectibles=memo(function LocalCollectibles({collected,destroyed}:{collected:CityProgress["collected"];destroyed:CityProgress["destroyed"]}){
  return <g data-local-map-layer="collectibles">{fragments.filter(p=>!collected.includes(p.id)).map(p=><path key={p.id} d={`M${p.x} ${p.z-.85}l.85 .85-.85 .85-.85-.85Z`} data-local-chip={p.id} fill="#ffd27b" stroke="#6a502f" strokeWidth=".28"/>)}{crates.filter(p=>!destroyed.includes(p.id)).map(p=><rect key={p.id} x={p.x-.8} y={p.z-.8} width="1.6" height="1.6" rx=".25" data-local-cache={p.id} fill="#58ac9a" stroke="#284e42" strokeWidth=".35"/>)}</g>
 });
-const LocalRoute=memo(function LocalRoute({points,target}:{points:readonly LocalMapPoint[];target:CityId|null}){
+const LocalRoute=memo(function LocalRoute({points,target}:{points:readonly LocalMapPoint[];target:CityNavId|null}){
  const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
  const path=valid.length>1?valid.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+" "+p.z.toFixed(2)).join(" "):"";
- const p=target ? places.find(place=>place.id===target) : undefined;
+ const p=cityNavDestination(target);
  return <g data-local-map-layer="route">
    {path&&<><path d={path} stroke="#233c31" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/><path d={path} data-local-route-line stroke="#ffcf78" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></>}
-   {p&&<circle cx={p.bay[0]} cy={p.bay[1]} r="1.5" stroke="#f9df9b" strokeWidth=".8" fill="none"/>}
+   {p&&<circle cx={p.x} cy={p.z} r="1.5" stroke="#f9df9b" strokeWidth=".8" fill="none"/>}
  </g>
 });
 export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,points,target,walking=true,nextPoint=null}:CityLocalMapProps){
