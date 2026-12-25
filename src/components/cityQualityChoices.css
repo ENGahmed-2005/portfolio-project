@@ -32,3 +32,5 @@
 }
 @media(max-width:340px){.cqc-detail{font-size:10px}.cqc-card strong{font-size:11px}.cqc-meta{gap:3px}}
 @media(prefers-reduced-motion:reduce){.city-quality-choices button{animation:none!important;transition:none!important}}
+
+.city-fallback .city-return-graphics{min-height:44px;margin-block:7px 0;background:#f7edd8;color:#254436;border:1px solid #72927c;font-weight:700}
