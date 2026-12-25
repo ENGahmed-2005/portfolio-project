@@ -1,7 +1,9 @@
 "use client";
 
 import { memo } from "react";
-import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, type CityId } from "@/lib/city";
+import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, type CityId } from "@/lib/city";
+import {garageForecourtBounds} from "@/lib/cityGarageForecourtData";
+import {coastalOverlookBounds} from "@/lib/cityCoastalOverlookData";
 import type { CityProgress } from "@/lib/cityProgress";
 import type { Language } from "@/lib/portfolio";
 import { localMapSpan, localMapHeading, localMapEdge, projectLocalMap, type LocalMapPoint } from "@/lib/cityLocalMap";
@@ -42,11 +44,15 @@ const StaticLocalTerrain=memo(function StaticLocalTerrain(){
     {canals.map(c=><g key={c.z}><rect x={bounds.minX} y={c.z-c.width/2} width={bounds.maxX-bounds.minX} height={c.width} fill={water}/>{bridges.map(x=><rect key={x} x={x-(x===0?6:2.75)} y={c.z-(c.width+1.35)/2} width={x===0?12:5.5} height={c.width+1.35} fill="#b9ab8d"/>)}</g>)}
     <path d={buildingPath.ordinary} fill="#a8aa94" stroke="#939784" strokeWidth=".35"/>
     <path d={buildingPath.memory} fill="#998b7c" stroke="#897868" strokeWidth=".35"/>
+    {[garageForecourtBounds,coastalOverlookBounds].map((p,i)=><rect key={i} x={p.minX} y={p.minZ} width={p.maxX-p.minX} height={p.maxZ-p.minZ} rx=".6" fill={i?"#acc3a5":"#c8b18e"} stroke="#68806a" strokeWidth=".5"/>)}
     {sceneryStops.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="1.3" fill="#56765c" stroke="#f3eed8" strokeWidth=".5"/>)}
  </g>
 });
 const LocalPlaces=memo(function LocalPlaces({completed}:{completed:CityProgress["completed"]}){
  return <g data-local-map-layer="stations">{places.map(p=><g key={p.id}><rect x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} fill={p.color} rx="1" stroke={completed.includes(p.id)?"#ffe094":border} strokeWidth=".7"/><text x={p.x} y={p.z+1} fontSize="3.1" fontWeight="750" textAnchor="middle" fill="#20382f">{p.district}</text></g>)}</g>
+});
+const LocalCollectibles=memo(function LocalCollectibles({collected,destroyed}:{collected:CityProgress["collected"];destroyed:CityProgress["destroyed"]}){
+ return <g data-local-map-layer="collectibles">{fragments.filter(p=>!collected.includes(p.id)).map(p=><path key={p.id} d={`M${p.x} ${p.z-.85}l.85 .85-.85 .85-.85-.85Z`} data-local-chip={p.id} fill="#ffd27b" stroke="#6a502f" strokeWidth=".28"/>)}{crates.filter(p=>!destroyed.includes(p.id)).map(p=><rect key={p.id} x={p.x-.8} y={p.z-.8} width="1.6" height="1.6" rx=".25" data-local-cache={p.id} fill="#58ac9a" stroke="#284e42" strokeWidth=".35"/>)}</g>
 });
 const LocalRoute=memo(function LocalRoute({points,target}:{points:readonly LocalMapPoint[];target:CityId|null}){
  const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
@@ -70,7 +76,7 @@ export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,
  const scaleWidth=1000/span;
  return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} role="img" aria-label={localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
    <svg x="0" y="0" width="100" height="100" viewBox={[center.x-span/2,center.z-span/2,span,span].join(" ")} overflow="hidden">
-     <StaticLocalTerrain/><LocalPlaces completed={progress.completed}/><LocalRoute points={points} target={target}/>
+     <StaticLocalTerrain/><LocalPlaces completed={progress.completed}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><LocalRoute points={points} target={target}/>
    </svg>
    {edge&&<g transform={`translate(${edge.x} ${edge.y}) rotate(${edge.angle})`} data-local-map-edge="" aria-hidden="true"><path d="M0 -6 L5.1 4.2 L0 2.6 L-5.1 4.2Z" fill="#ffd07c" stroke="#243e32" strokeWidth="1.5" strokeLinejoin="round"/></g>}
    <g transform={`translate(50 50) rotate(${angle})`} data-local-map-player="">
