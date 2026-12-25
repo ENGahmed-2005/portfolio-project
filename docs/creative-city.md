@@ -19,7 +19,7 @@ An original stylized coastal town inspired by Gaza and Ahmed's journey. A freely
 
 ## Low-bandwidth entry
 The initial city is now a fully usable HTML/SVG map and mission directory. Three.js is imported only after the visitor chooses lightweight 3D or HD; the 1.20 MB Roadster GLB is fetched only if HD is requested. The lite renderer does not load the GLB. Slow connection/Save-Data detection recommends lite, and cancellation returns to the instant map. The main page and case studies still open independently of the 3D engine.
-Pre-optimized WebP assets are served directly, fonts use optional rendering instead of blocking content, and static media/model/font caching is configured with bounded TTL plus stale-while-revalidate.
+Responsive Next.js image optimization is retained for mobile: a separate 400 Kbps homepage test showed direct full-size images raised completed bytes from 229656 to 346612 in ten seconds, so that attempted change was reverted. Fonts use optional rendering; static media, model and font caching uses bounded TTL plus stale-while-revalidate.
 
 Production build local Chromium, cold cache, simulated 400 Kbps download / 200 Kbps upload / 250 ms latency, mobile 390×844:
 | Metric | Before auto-start | After explicit entry |
@@ -30,3 +30,9 @@ Production build local Chromium, cold cache, simulated 400 Kbps download / 200 K
 | Requests in first 12 s | 19 | 12 |
 | Detailed model requested automatically | Yes | No |
 The before/after mode is intentionally different: immediate map is not equivalent to fully loaded HD 3D. This measures entry usability rather than the full model download; model request was still incomplete at the end of the baseline window. Verified map mission, actual chip pickup in lite, manual HD upgrade, optimized GLB load and all four wheel names. This is a simulated local network measurement, not a field measurement on a physical Gaza device.
+
+## Release: coastal rivers & project exhibits
+- Two canal channels with three accessible bridge crossings each, collision-aware banks, flowing surface highlights, distant chase camera and full city/vehicle inspection camera modes.
+- Six clickable tables: themed physical props, signs, screens and actual local product screenshots; each opens the matching portfolio case study/mission. Desk image assets load only near their station or on visit. Khotwa uses the authentic user-owned logo from https://github.com/ENGahmed-2005/Khotwa/blob/feat/khotwa-web-live/khotwa-site/public/brand/khotwa-logo.png; MenuPilot uses its frontend favicon from https://github.com/ENGahmed-2005/menuPilot-frontend/blob/main/public/favicon.svg. Rukza shows its actual study UI because no standalone verified logo was available. AMK uses the existing personal mark.
+- Proximity-based water volume near the coastline or canals, morning birds, original ambient music, coding/typing near project tables and electric motor audio. One unified audio graph with explicit user enablement and independent music/nature/effects controls.
+- Grid checks confirmed all six bridge crossings, destination bays and twelve collectibles are reachable; desk objects and banks have collision.

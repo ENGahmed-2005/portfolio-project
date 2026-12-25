@@ -11,6 +11,8 @@ export type CitySoundOptions = {
   music?: boolean;
   nature?: boolean;
   effects?: boolean;
+  water?: boolean;
+  morning?: boolean;
 };
 
 const contextType = () =>
@@ -42,6 +44,7 @@ function setup(ctx: AudioContext) {
   const nature = makeGain(master);
   const keyboard = makeGain(master);
   const engine = makeGain(master);
+  const cues = makeGain(master,0.5);
   const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 2), ctx.sampleRate);
   const data = noise.getChannelData(0);
   // Seeded white noise, filtered into three distinct textures below.
@@ -72,7 +75,7 @@ function setup(ctx: AudioContext) {
     amount.connect(target);
     oscillator("sine", pitch, amount).start();
   }
-  modulate(0.145, 0.08, surfLevel.gain);
+  modulate(0.145, 0.035, surfLevel.gain);
   modulate(0.237, 0.035, breezeLevel.gain);
 
   const engineLevel = makeGain(engine);
@@ -127,8 +130,11 @@ function setup(ctx: AudioContext) {
     blend(master.gain, audible ? 0.52 : 0, now);
     blend(music.gain, o.music !== false ? 0.61 : 0, now);
     blend(nature.gain, o.nature !== false ? 0.51 : 0, now);
+    blend(surfLevel.gain,o.water ? 0.28 : 0.082,now,0.22);
+    blend(breezeLevel.gain,o.morning===false?0.035:0.065,now,0.22);
     blend(keyboard.gain, o.effects !== false && Boolean(o.near) ? 0.66 : 0, now);
     blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
+    blend(cues.gain,o.effects!==false?0.5:0,now);
     const speed = o.walking || !Number.isFinite(o.speed) ? 0 : Math.min(1, Math.abs(o.speed) / 14);
     blend(engineLevel.gain, speed > 0.028 ? 0.012 + speed * 0.102 : 0, now);
     blend(motorLow.frequency, 49 + 61 * speed, now);
@@ -148,11 +154,11 @@ function setup(ctx: AudioContext) {
       });
       nextPad = now + 7.8;
     }
-    if (o.nature !== false && now >= nextBird) {
+    if (o.nature !== false && o.morning!==false && now >= nextBird) {
       const shift = Math.random() * 350;
       tone(nature, "sine", 1920 + shift, at, 0.18, 0.023, 2740 + shift);
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
-      nextBird = now + 7.5 + Math.random() * 9;
+      nextBird = now + 5.0 + Math.random() * 7.5;
     }
     if (o.near !== lastNear) {
       lastNear = o.near;
@@ -165,7 +171,14 @@ function setup(ctx: AudioContext) {
       nextKey = now + 0.65 + Math.random() * 0.74;
     }
   }
-  return { setLevels, schedule };
+  function cue(kind:"collect"|"open"|"wrong"|"correct"|"stage"){
+    const at=ctx.currentTime+.016;
+    if(kind==="wrong"){tone(cues,"triangle",290,at,.14,.04,180);return}
+    const pitch=kind==="collect"?670:kind==="open"?420:kind==="stage"?390:540;
+    tone(cues,"sine",pitch,at,.15,.065,pitch*1.3);
+    if(kind==="stage"||kind==="collect"||kind==="correct")tone(cues,"sine",pitch*1.5,at+.09,.15,.045);
+  }
+  return { setLevels, schedule, cue };
 }
 
 export function useCitySound(options: CitySoundOptions) {
@@ -262,7 +275,11 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, near, speed, walking, music, nature, effects } = options;
-  useEffect(sync, [sync, enabled, active, near, speed, walking, music, nature, effects]);
-  return { start, stop, supported };
+  const { enabled, active, near, speed, walking, music, nature, effects, water, morning } = options;
+  useEffect(sync, [sync, enabled, active, near, speed, walking, music, nature, effects, water, morning]);
+  const cue=useCallback((kind:"collect"|"open"|"wrong"|"correct"|"stage")=>{
+    if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
+    setTimeout(()=>{if(mount.current&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
+  },[]);
+  return { start, stop, supported, cue };
 }
