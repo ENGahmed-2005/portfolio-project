@@ -557,3 +557,4 @@
 .city-lab-unavailable p,.city-lab-unavailable small{margin:0;color:#50392a}
 .city-lab-unavailable button{justify-self:start;min-height:44px;border:1px solid #8f6940;background:#fff;color:#3b2920;border-radius:.5rem;padding:.55rem .85rem;white-space:normal}
 .city-lab-unavailable button:disabled{opacity:.65;cursor:not-allowed}
+.city-network-status{border-block-end:1px solid #a77e41;background:#fbe9c1;color:#392b1c;padding:.55rem .8rem;font-size:.82rem;line-height:1.5;text-align:center}
