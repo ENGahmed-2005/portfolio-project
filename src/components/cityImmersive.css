@@ -573,3 +573,11 @@
  .city-stage[data-city-mode="world"]:has(.city-blocked-hint) .city-route-hud,
  .city-stage[data-city-mode="world"]:has(.city-blocked-hint) .city-training-hud{top:142px}
 }
+
+/* Optional local travel diary: a compact count, not a new mission or score. */
+.city-scenic-journal{display:grid;gap:.32rem;padding:.65rem .75rem;margin:.5rem 0;background:#142e28;border:1px solid #527367;border-radius:.6rem;color:#e3ecd7}
+.city-scenic-journal strong{font-size:.88rem;color:#f1e2bc}
+.city-scenic-journal small,.city-journal-state{display:block;font-size:.70rem;line-height:1.45}
+.city-scenic-journal small{color:#c0d2c4}
+.city-journal-state{color:#465b4c}
+.city-journal-state[data-recorded="yes"]{color:#235b3b;font-weight:700}
