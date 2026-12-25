@@ -37,6 +37,8 @@ import {addCityHillRoads} from "./cityHillRoads";
 import {addCityHillLandscape} from "./cityHillLandscape";
 import {idleCityMotion,measureCityMotion,cityWalkAnimation} from "@/lib/cityMotion";
 import {addCityStreetFinish} from "./cityStreetFinish";
+import {createCityCoastalBirds} from "./cityCoastalBirds";
+import {coastalBirdsVisible} from "@/lib/cityCoastalBirdsData";
 import {addCityCanalCrossing,isCanalCrossing} from "./cityCanalCrossing";
 import {addCityCoastalMarket} from "./cityCoastalMarket";
 import {marketView,marketCameraObstacles} from "@/lib/cityCoastalMarketData";
@@ -152,6 +154,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  // Fishing boats in the water and a stone harbour, inspired by the coastal city.
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
  for(let i=0;i<18;i++){const bx=-150-(i%5)*5.2,bz=40+Math.floor(i/5)*6.7;const boat=new T.Group();boat.position.set(bx,-.07,bz);boat.rotation.y=(i%4)*.14-.2;scene.add(boat);const hull=mesh(sphereG,["#506c78","#987f48","#b9ad8b","#637a70"][i%4],0,0,0,1.08,.38,2.65,boat);box("#c9b994",0,.25,0,1.22,.12,2.6,boat);box("#695f51",0,.43,.65,.8,.3,.75,boat);cyl("#b4a48b",0,.96,-.5,.035,1.3,boat);if(i===1||i===5||i===12)detailedProps.push({kind:"boat",x:bx,z:bz,scale:.47,rotation:boat.rotation.y,fallback:boat})}
+ const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
  const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
@@ -542,7 +545,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    residents:neighbours.filter(n=>n.root.visible).map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
-  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
   const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
   if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
    visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;
@@ -687,7 +690,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   for(const item of fragments){if(!collected.has(item.id)&&Math.hypot(x-item.x,z-item.z)<1.35){collected.add(item.id);fragmentMeshes.get(item.id)!.visible=false;callbacks.onPickup(item.id);changed=true}}
   let burstActive=false;if(ringLife>0){ringLife-=dt*1.7;burstRing.scale.setScalar(1+(1-Math.max(0,ringLife))*13);burstRing.material.opacity=Math.max(0,ringLife)*.85;burstRing.visible=ringLife>0;burstActive=true}for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.sprite.visible=false;changed=true;continue}burstActive=true;if(!reduced){p.v.y-=5.8*dt;p.sprite.position.addScaledVector(p.v,dt)}p.sprite.material.opacity=Math.max(0,p.life/p.max);}
   const movingCam=camera.position.distanceTo(camGoal)>.045,ambientMotion=highQuality&&!reduced&&!top&&(nearWater(x,z)||walking&&avatarRoot?.visible)&&now-lastWaterDraw>(nearWater(x,z)?130:220);
-  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
+  const shoreMotion=!reduced&&coastalBirdsVisible(x,z,lightMode==="night",top)&&now-lastWaterDraw>280;
+  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
   if(wantsFrame){
    if(now-lastWaterDraw>(mobileTouch?32:software?38:13)){
     lastWaterDraw=now;if(reduced||forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()
