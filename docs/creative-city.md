@@ -16,3 +16,17 @@ An original stylized coastal town inspired by Gaza and Ahmed's journey. A freely
 - Source model: **Tesla Roadster 2020 | www.vecarz.com** by vecarz/heynic (https://sketchfab.com/3d-models/tesla-roadster-2020-wwwvecarzcom-fac3d813620f4c4a95da1933c2592069), based on metarex.4d's model (https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8). Both pages and embedded asset metadata provide CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Attributed redistributed source: https://github.com/RidaNaz/Tesla-3D-Scroll-Animation#credits--licenses. Asset downloaded from that repository's public scene.glb. Changes: mesh simplification, WebP texture resizing to 768px, Meshopt geometry compression, paint tone changed in runtime; 608850 → 103260 triangles, 6.37 → 1.2 MB. Fan-made, not manufacturer-endorsed.
 - Model loaded asynchronously with GLTFLoader + MeshoptDecoder; compact original roadster fallback if loading fails or low graphics selected.
 - PBR environment gradient, warm lighting, soft directional shadows, night mode, procedural asphalt/paving, normal camera, aerial overview and car inspection. Keyboard handlers only change control flags and never create audio graph. Rendering runs on movement/camera changes; static scene baked in material batches.
+
+## Low-bandwidth entry
+The initial city is now a fully usable HTML/SVG map and mission directory. Three.js is imported only after the visitor chooses lightweight 3D or HD; the 1.20 MB Roadster GLB is fetched only if HD is requested. The lite renderer does not load the GLB. Slow connection/Save-Data detection recommends lite, and cancellation returns to the instant map. The main page and case studies still open independently of the 3D engine.
+Pre-optimized WebP assets are served directly, fonts use optional rendering instead of blocking content, and static media/model/font caching is configured with bounded TTL plus stale-while-revalidate.
+
+Production build local Chromium, cold cache, simulated 400 Kbps download / 200 Kbps upload / 250 ms latency, mobile 390×844:
+| Metric | Before auto-start | After explicit entry |
+| --- | ---: | ---: |
+| DOMContentLoaded | 1992 ms | 1235 ms |
+| Interactive mode visible | 8357 ms (3D) | 1496 ms (instant map) |
+| Completed response bytes in first 12 s | 337401 B | 155717 B |
+| Requests in first 12 s | 19 | 12 |
+| Detailed model requested automatically | Yes | No |
+The before/after mode is intentionally different: immediate map is not equivalent to fully loaded HD 3D. This measures entry usability rather than the full model download; model request was still incomplete at the end of the baseline window. Verified map mission, actual chip pickup in lite, manual HD upgrade, optimized GLB load and all four wheel names. This is a simulated local network measurement, not a field measurement on a physical Gaza device.

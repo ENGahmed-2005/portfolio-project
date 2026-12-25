@@ -9,7 +9,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':1440,'height':920},device_scale_factor=1)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(base+'/explore/',wait_until='domcontentloaded',timeout=90000)
- board=page.locator('.city-stage');expect(board).to_have_attribute('data-city-mode','world',timeout=90000);board.scroll_into_view_if_needed()
+ board=page.locator('.city-stage');page.locator('[data-city-start="hd"]').click();expect(board).to_have_attribute('data-city-mode','world',timeout=90000);board.scroll_into_view_if_needed()
  page.wait_for_timeout(300);board.screenshot(path=str(qa/'city-start-v2.png'))
  # Key hold and collision-aware free movement, captured via minimap position.
  dot=page.locator('.city-mini svg circle')
@@ -30,7 +30,7 @@ with sync_playwright() as p:
   page.locator('.city-detail .city-panel-head button').click()
  print('six destinations and contact link passed',flush=True)
  expect(page.locator('.city-count b')).to_have_text('6/6')
- page.wait_for_timeout(350);page.reload(wait_until='domcontentloaded');expect(page.locator('.city-count b')).to_have_text('6/6')
+ page.wait_for_timeout(350);page.reload(wait_until='domcontentloaded');page.locator('[data-city-start="hd"]').click();expect(page.locator('.city-count b')).to_have_text('6/6')
  expect(board).to_have_attribute('data-city-mode','world',timeout=60000)
  page.locator('.city-action button').last.click();expect(page.locator('.city-location small')).to_contain_text('On foot')
  page.locator('.city-action button').last.click();expect(page.locator('.city-location small')).to_contain_text('Driving')
@@ -41,7 +41,7 @@ with sync_playwright() as p:
  page.goto(base+'/',wait_until='domcontentloaded');expect(page.locator('.hero-actions a').first).to_have_attribute('href','/explore/')
  page.close()
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True)
- mobile.goto(base+'/ar/explore/',wait_until='domcontentloaded');expect(mobile.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000)
+ mobile.goto(base+'/ar/explore/',wait_until='domcontentloaded');mobile.locator('[data-city-start="hd"]').click();expect(mobile.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000)
  assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  mobile.locator('.city-directory button').filter(has_text='مدرسة خطوة').click();expect(mobile.locator('.city-location strong')).to_have_text('مدرسة خطوة')
  mobile.locator('.city-action button').first.click();expect(mobile.locator('.city-detail h2')).to_be_visible()
@@ -51,7 +51,7 @@ with sync_playwright() as p:
  # No-WebGL fallback
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--disable-webgl','--disable-webgl2'])
  page=b.new_page(viewport={'width':390,'height':844})
- page.goto(base+'/explore/',wait_until='domcontentloaded');expect(page.locator('.city-stage')).to_have_attribute('data-city-mode','map',timeout=60000)
+ page.goto(base+'/explore/',wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click();expect(page.locator('.city-stage')).to_have_attribute('data-city-mode','map',timeout=60000)
  page.locator('.city-directory button').filter(has_text='Khotwa school').click()
  expect(page.locator('.city-detail h2')).to_be_visible()
  assert page.locator('.city-detail a.city-primary').get_attribute('href')=='/work/khotwa/'

@@ -5,11 +5,11 @@ import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBu
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
 export type CitySnapshot={x:number;z:number;speed:number;near:CityId|null;walking:boolean};
 export type CityEngine={keys:Keys;waypoint:(id:CityId)=>void;reset:()=>void;toggleWalk:()=>void;setNight:(night:boolean)=>void;setTop:(top:boolean)=>void;setInspect:(inspect:boolean)=>void;setPaused:(paused:boolean)=>void;setActive:(active:boolean)=>void;setCollected:(ids:string[])=>void;setBoost:(enabled:boolean)=>void;setQuality:(high:boolean)=>void;dispose:()=>void};
-type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;collected?:string[];boost?:boolean};
+type Callbacks={onState:(s:CitySnapshot)=>void;onError:()=>void;onPickup:(id:string)=>void;collected?:string[];boost?:boolean;quality?:boolean};
 
 export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,callbacks.quality?1.5:1));renderer.shadowMap.enabled=Boolean(callbacks.quality);renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;
  const canvas=renderer.domElement;canvas.setAttribute("aria-label","AMK Creative City 3D");canvas.setAttribute("data-city-canvas","");canvas.style.display="block";host.appendChild(canvas);
  const scene=new T.Scene();scene.background=new T.Color("#d9c5a7");scene.fog=new T.Fog("#e0c8a5",150,320);
@@ -21,7 +21,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const envCanvas=document.createElement("canvas");envCanvas.width=384;envCanvas.height=192;const ec=envCanvas.getContext("2d")!;
  const gradient=ec.createLinearGradient(0,0,0,192);gradient.addColorStop(0,"#82abc6");gradient.addColorStop(.42,"#f5d6ae");gradient.addColorStop(.53,"#b9a48b");gradient.addColorStop(1,"#535f5d");ec.fillStyle=gradient;ec.fillRect(0,0,384,192);
  const glow=ec.createRadialGradient(89,83,1,89,83,55);glow.addColorStop(0,"#fff4d6");glow.addColorStop(1,"#f7d5a500");ec.fillStyle=glow;ec.fillRect(0,0,384,192);
- const environment=new T.CanvasTexture(envCanvas);environment.colorSpace=T.SRGBColorSpace;environment.mapping=T.EquirectangularReflectionMapping;scene.environment=environment;scene.environmentIntensity=.72;
+ const environment=new T.CanvasTexture(envCanvas);environment.colorSpace=T.SRGBColorSpace;environment.mapping=T.EquirectangularReflectionMapping;scene.environment=callbacks.quality?environment:null;scene.environmentIntensity=.72;
  const cache=new Map<string,T.MeshStandardMaterial>();
  const mats=(color:string)=>{let m=cache.get(color);if(!m){m=new T.MeshStandardMaterial({color,roughness:.82});cache.set(color,m)}return m};
  const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(1,1,1,12),sphereG=new T.SphereGeometry(1,12,8),coneG=new T.ConeGeometry(1,1,5);
@@ -166,7 +166,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const person=new T.Group();scene.add(person);person.visible=false;mesh(sphereG,"#bf8d65",0,1.5,0,.22,.25,.22,person);box("#304b48",0,1.06,0,.53,.55,.34,person);box("#bf945e",-.16,.38,0,.18,.7,.22,person);box("#bf945e",.16,.38,0,.18,.7,.22,person);
  const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=false,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,night=false,disposed=false;
  car.position.set(x,.16,z);
- let parked={x,z,yaw};let highQuality=true;const camGoal=new T.Vector3();const look=new T.Vector3();
+ let parked={x,z,yaw};let highQuality=Boolean(callbacks.quality);const camGoal=new T.Vector3();const look=new T.Vector3();
  function publish(){callbacks.onState({x,z,speed,near:nearestPlace(x,z)?.id??null,walking});}
  function setCamera(immediate=false){const carDir=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  if(inspect){camGoal.set(x+7.3,3.4,z+carDir.z*5.7+carDir.x*3);look.set(x,.85,z)}else if(top){camGoal.set(0,112,62);look.set(0,0,0)}else{camGoal.set(x+carDir.x*10-8,16,z+carDir.z*13+3);look.set(x-1,1.15,z-4)}
@@ -199,8 +199,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function toggleWalk(){speed=0;if(!walking){parked={x,z,yaw};const nx=x+1.6;if(!collides(nx,z,.36))x=nx;else if(!collides(x-1.6,z,.36))x-=1.6;else return;walking=true;person.visible=true;person.position.set(x,.13,z)}else{x=parked.x;z=parked.z;yaw=parked.yaw;walking=false;person.visible=false}setCamera(true);draw();publish()}
  const fallbackParts=[...car.children];const beams:T.SpotLight[]=[];
  for(const side of [-1,1]){const beam=new T.SpotLight("#eee5c5",0,14,.31,.65,1.4);beam.position.set(side*.57,.62,-1.9);beam.target.position.set(side*.45,.05,-12);car.add(beam,beam.target);beams.push(beam)}
- canvas.setAttribute("data-car-model","loading");
+ canvas.setAttribute("data-car-model","lite");let modelLoading=false;
  async function loadRealRoadster(){
+  if(modelLoading||modelRoot||disposed)return;modelLoading=true;canvas.setAttribute("data-car-model","loading");
   try{
    const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import("three/addons/loaders/GLTFLoader.js"),import("three/addons/libs/meshopt_decoder.module.js")]);
    const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
@@ -215,10 +216,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    modelWheels=[];gltf.scene.traverse(o=>{if(wheelNames.has(o.userData.name??o.name))modelWheels.push(o);if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&m.name.includes("car_main_paint")){m.color.set("#9b2535");m.metalness=.42;m.roughness=.25;}}});
    canvas.dataset.modelWheels=String(modelWheels.length);
    modelRoot=root;car.add(root);root.visible=highQuality;fallbackParts.forEach(p=>p.visible=!highQuality);canvas.setAttribute("data-car-model",highQuality?"tesla-roadster":"lite");draw();
-  }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}
+  }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}finally{modelLoading=false}
  }
  function clear(){for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0}
  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();renderer.dispose();canvas.remove()}
- resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);void loadRealRoadster();
- return {keys,waypoint,reset,toggleWalk,setNight,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;setCamera(true);draw()},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setBoost(v){boostUnlocked=v},setQuality(v){highQuality=v;if(modelRoot){modelRoot.visible=v;fallbackParts.forEach(p=>p.visible=!v);canvas.setAttribute("data-car-model",v?"tesla-roadster":"lite")}renderer.setPixelRatio(Math.min(window.devicePixelRatio,v?2:1));renderer.shadowMap.enabled=v;resize()},dispose};
+ resize();setCamera(true);draw();publish();frame=requestAnimationFrame(loop);if(highQuality)void loadRealRoadster();
+ return {keys,waypoint,reset,toggleWalk,setNight,setTop(v){top=v;inspect=false;setCamera(true);draw()},setInspect(v){inspect=v;top=false;setCamera(true);draw()},setPaused(v){paused=v;clear();if(!v)draw()},setActive(v){active=v;if(!v)clear();else draw()},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);draw()},setBoost(v){boostUnlocked=v},setQuality(v){highQuality=v;scene.environment=v?environment:null;if(v&&!modelRoot&&!modelLoading)void loadRealRoadster();if(modelRoot){modelRoot.visible=v;fallbackParts.forEach(p=>p.visible=!v);canvas.setAttribute("data-car-model",v?"tesla-roadster":"lite")}renderer.setPixelRatio(Math.min(window.devicePixelRatio,v?2:1));renderer.shadowMap.enabled=v;resize()},dispose};
 }
