@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, type CityId } from "@/lib/city";
+import {academyForecourt,academyNiches} from "@/lib/citySkillsAcademyData";
 import {libraryForecourt,libraryNiches} from "@/lib/cityRukzaLibraryData";
 import {studioForecourt,studioPlanters} from "@/lib/cityAMKStudioData";
 import {marketBounds,marketGroundObstacles} from "@/lib/cityCoastalMarketData";
@@ -48,6 +49,7 @@ const StaticLocalTerrain=memo(function StaticLocalTerrain(){
     <path d={buildingPath.ordinary} fill="#a8aa94" stroke="#939784" strokeWidth=".35"/>
     <path d={buildingPath.memory} fill="#998b7c" stroke="#897868" strokeWidth=".35"/>
     {[garageForecourtBounds,coastalOverlookBounds].map((p,i)=><rect key={i} x={p.minX} y={p.minZ} width={p.maxX-p.minX} height={p.maxZ-p.minZ} rx=".6" fill={i?"#acc3a5":"#c8b18e"} stroke="#68806a" strokeWidth=".5"/>)}
+    <g data-local-academy=""><rect x={academyForecourt.minX} y={academyForecourt.minZ} width={academyForecourt.maxX-academyForecourt.minX} height={academyForecourt.maxZ-academyForecourt.minZ} rx=".3" fill="#d3bb91" stroke="#6c654e" strokeWidth=".28"/>{academyNiches.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill="#8b845a" stroke="#575d4a" strokeWidth=".18"/>)}</g>
     <g data-local-library=""><rect x={libraryForecourt.minX} y={libraryForecourt.minZ} width={libraryForecourt.maxX-libraryForecourt.minX} height={libraryForecourt.maxZ-libraryForecourt.minZ} rx=".3" fill="#c6b89d" stroke="#567278" strokeWidth=".28"/>{libraryNiches.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill="#5c918b" stroke="#315a59" strokeWidth=".18"/>)}</g>
     <g data-local-studio=""><rect x={studioForecourt.minX} y={studioForecourt.minZ} width={studioForecourt.maxX-studioForecourt.minX} height={studioForecourt.maxZ-studioForecourt.minZ} rx=".3" fill="#c1b18d" stroke="#575d4a" strokeWidth=".28"/>{studioPlanters.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill="#62816c" stroke="#385a49" strokeWidth=".18"/>)}</g>
     <g data-local-market=""><rect x={marketBounds.minX} y={marketBounds.minZ} width={marketBounds.maxX-marketBounds.minX} height={marketBounds.maxZ-marketBounds.minZ} rx=".3" fill="#c4b18b" stroke="#8d7b5e" strokeWidth=".28"/>{marketGroundObstacles.map((p,i)=><rect key={i} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} rx=".2" fill={["#688775","#b16c55","#587c8a"][i]} stroke="#5e6958" strokeWidth=".18"/>)}</g>

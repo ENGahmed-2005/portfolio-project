@@ -14,6 +14,8 @@ import {createCityArenaScenery} from "./cityArenaScenery";
 import {arenaSite,arenaRules,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
 import {addCityDistantLOD} from "./cityDistantLOD";
 import {addCityOliveGarden} from "./cityOliveGarden";
+import {addCitySkillsAcademy} from "./citySkillsAcademy";
+import {academyCameraObstacles,academySite,academyFollowFov} from "@/lib/citySkillsAcademyData";
 import {addCityRukzaLibrary} from "./cityRukzaLibrary";
 import {libraryCameraObstacles,librarySite,librarySightlineClear} from "@/lib/cityRukzaLibraryData";
 import {addCityAMKStudio} from "./cityAMKStudio";
@@ -225,7 +227,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const nightWindows:T.Mesh[]=[];
  for(const p of places){
   const side=p.x<0?1:-1,front=p.x+side*(p.w/2+.015);
-  if(p.id!=="experience"&&p.id!=="process"&&p.id!=="rukza"){
+  if(p.id!=="experience"&&p.id!=="process"&&p.id!=="rukza"&&p.id!=="skills"){
   box(grass,p.x,.11,p.z,p.w+2.2,.14,p.d+2.2,scene,false);
   box("#a18e75",p.x,.32,p.z,p.w+.35,.43,p.d+.35);
   box(p.color,p.x,p.h/2+.36,p.z,p.w,p.h,p.d);
@@ -252,12 +254,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(p.id==="contact"||p.id==="services"||p.id==="archive"){box("#be9b68",p.x,p.h+1.15,p.z,2.1,1.1,2.1);cyl("#dcdbc3",p.x,p.h+2.3,p.z,.08,2.1);mesh(sphereG,"#e6c47b",p.x,p.h+3.35,p.z,.3,.3,.3)}
   }
   const bay=p.bay;box("#c9a763",bay[0],.175,bay[1],1.7,.04,1.7,scene,false);
-  if(p.id!=="experience"&&p.id!=="process"&&p.id!=="rukza")benches(p.x+side*1.5,p.z+p.d/2+1.1);
+  if(p.id!=="experience"&&p.id!=="process"&&p.id!=="rukza"&&p.id!=="skills")benches(p.x+side*1.5,p.z+p.d/2+1.1);
   // marker post by road
   cyl("#857a61",bay[0]-side*.6,.72,bay[1]+1.35,.08,1.25);
   box(p.color,bay[0]-side*.6,1.4,bay[1]+1.35,.65,.34,.65);
  }
  const garage=addCityGarageForecourt(scene);surfaceTextures.push(...garage.textures);canvas.dataset.garageTriangles=String(garage.stats.triangles);
+ const academy=addCitySkillsAcademy(scene);surfaceTextures.push(...academy.textures);canvas.dataset.academyTriangles=String(academy.stats.triangles);canvas.dataset.academyVisible="yes";
  const library=addCityRukzaLibrary(scene);surfaceTextures.push(...library.textures);canvas.dataset.libraryTriangles=String(library.stats.triangles);canvas.dataset.libraryVisible="yes";
  const studio=addCityAMKStudio(scene);surfaceTextures.push(...studio.textures);canvas.dataset.studioTriangles=String(studio.stats.triangles);canvas.dataset.studioVisible="yes";
  const welcome=addCityWelcomePavilion(scene);surfaceTextures.push(...welcome.textures);canvas.dataset.welcomeTriangles=String(welcome.stats.triangles);
@@ -479,11 +482,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
  let qualityTier:CityQualityTier=callbacks.tier??(callbacks.quality?"hd":"lite"),highQuality=qualityTier==="hd",lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();let framingCache:{x:number;y:number;z:number;view:number;pitch:number;jump:number;walking:boolean;parkedX:number;parkedZ:number;carVisible:boolean;result:CityCameraFramingResult}|null=null;const look=new T.Vector3(),lookSmooth=new T.Vector3();let lastRatioChange=0,renderMsAverage=0,drawSamples=0;const mobileTouch=matchMedia("(pointer: coarse)").matches;
  const contacts=createCityContactShadows(scene);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
- const cameraQuery=createCityCameraQuery({buildings:[...studioCameraObstacles,...libraryCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
+ const cameraQuery=createCityCameraQuery({buildings:[...studioCameraObstacles,...libraryCameraObstacles,...academyCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
  function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.pedestrians=JSON.stringify(neighbours.filter(n=>n.root.visible).map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion})));canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);callbacks.onState({x,z,speed,heading:walking?walkAngle:yaw,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
  function setCamera(immediate=false){
-  const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);
+  const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);let followFov=54;
   if(photoPose){
    const p=photoPose,carSubject=p.subject==="car"&&car.visible,tx=carSubject?parked.x:x,tz=carSubject?parked.z:z,ty=heightAt(tx,tz),angle=(carSubject?parked.yaw:view)+p.yaw*Math.PI/180;
    const anchor=carSubject?.8:walking?1.3+jumpY:1.05;
@@ -502,9 +505,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   else{
    // A gradually wider third-person framing at the atelier keeps the full
    // facade visible on arrival. No camera-mode switch or movement change.
-   const studioFocus=walking?Math.max(0,1-Math.min(Math.hypot(x-studioSite.bay.x,z-studioSite.bay.z),Math.hypot(x-librarySite.bay.x,z-librarySite.bay.z))/7):0;
+   const studioFocus=walking?Math.max(0,1-Math.min(Math.hypot(x-studioSite.bay.x,z-studioSite.bay.z),Math.hypot(x-librarySite.bay.x,z-librarySite.bay.z),Math.hypot(x-academySite.bay.x,z-academySite.bay.z))/7):0;
+   const academyFocus=walking?Math.max(0,1-Math.hypot(x-academySite.bay.x,z-academySite.bay.z)/7):0;
    const dist=walking?9.2+studioFocus*4.0:16.2,height=Math.max(1.8,(walking?3.9+studioFocus*.9:7.0)+cameraPitch+jumpY*.7);
-   look.set(x-dirX*(walking?2.05:4.6),y+(walking?1.40+studioFocus*.9:1.15)+jumpY*.6,z-dirZ*(walking?2.05:4.6));
+   look.set(x-dirX*(walking?2.05:4.6),y+(walking?1.40+studioFocus*.9+academyFocus*1.0:1.15)+jumpY*.6,z-dirZ*(walking?2.05:4.6));
    const opts={parked:walking&&car.visible?{...parked,bottom:heightAt(parked.x,parked.z)+.14}:undefined};
    const from={x,y:y+1.65+jumpY,z},torso={x,y:y+.82+jumpY,z};
    const clear=(cx:number,cy:number,cz:number,wide:boolean)=>{
@@ -518,9 +522,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    // if its ray remains clear. Otherwise accept finite unresolved fallback.
    if(!choice.confirmed&&old?.result.confirmed&&Math.hypot(old.result.x-x,old.result.z-z)<dist*1.4&&clear(old.result.x,old.result.y,old.result.z,false))camGoal.set(old.result.x,old.result.y,old.result.z);
    else camGoal.set(choice.x,choice.y,choice.z);
-   canvas.dataset.cameraFraming=choice.kind;canvas.dataset.cameraChecks=String(canReuse?0:choice.checks);canvas.dataset.cameraArm=Math.hypot(camGoal.x-x,camGoal.z-z).toFixed(2);
+   const followArm=Math.hypot(camGoal.x-x,camGoal.z-z);followFov=academyFollowFov(followArm,academyFocus);
+   canvas.dataset.cameraFraming=choice.kind;canvas.dataset.cameraChecks=String(canReuse?0:choice.checks);canvas.dataset.cameraArm=followArm.toFixed(2);
    canvas.dataset.cameraWide=String(choice.wide);canvas.dataset.cameraConfirmed=String(choice.confirmed);
   }
+  if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
   if(scene.fog instanceof T.Fog){scene.fog.near=top?450:highQuality?125:85;scene.fog.far=top?1100:highQuality?395:240}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}camera.lookAt(lookSmooth);
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
@@ -700,7 +706,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   sun.color.set(profile.sunColor);sun.intensity=profile.sun;fill.color.set(profile.fillColor);fill.intensity=profile.fill;
   sun.target.position.set(x,heightAt(x,z),z);sun.position.copy(sun.target.position).addScaledVector(lightDirection,70);sun.target.updateMatrixWorld();
   scene.fog=new T.Fog(profile.fog,200,780);renderer.toneMappingExposure=profile.exposure;
-  windowsMat.emissiveIntensity=profile.windows;studio.windowMaterial.emissiveIntensity=profile.windows;library.windowMaterial.emissiveIntensity=profile.windows;residences.windowMaterial.emissiveIntensity=profile.residences;architecture.windowMaterial.emissiveIntensity=profile.architecture;for(const beam of beams)beam.intensity=profile.streetLamps;
+  windowsMat.emissiveIntensity=profile.windows;studio.windowMaterial.emissiveIntensity=profile.windows;library.windowMaterial.emissiveIntensity=profile.windows;academy.windowMaterial.emissiveIntensity=profile.windows;residences.windowMaterial.emissiveIntensity=profile.residences;architecture.windowMaterial.emissiveIntensity=profile.architecture;for(const beam of beams)beam.intensity=profile.streetLamps;
   applyLightEnvironment();canvas.dataset.lightMode=next;canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);forceDraw=true;forceCameraSnap=true
  }
  function setNight(v:boolean){setLightMode(v?"night":"morning")}
