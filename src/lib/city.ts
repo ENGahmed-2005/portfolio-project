@@ -136,12 +136,38 @@ export const sceneryStops=[
  {id:"memory",x:116,z:-155,yaw:-Math.PI/2,en:"Quiet neighbourhood",ar:"حيّ الذاكرة"},
 ] as const;
 export type SceneryId=typeof sceneryStops[number]["id"];
-export type CityNavId=CityId|SceneryId;
+export type CollectibleNavId=`chip:${string}`|`cache:${string}`;
+export type CityNavId=CityId|SceneryId|CollectibleNavId;
+export type CollectibleKind="chip"|"cache";
+export function ordinaryCollectibleArea(x:number,z:number){return Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=80&&Math.abs(z)<=115}
+type CollectibleDestination={kind:"collectible";id:CollectibleNavId;collectible:CollectibleKind;itemId:string;x:number;z:number;en:string;ar:string};
+const collectibleDestinations=new Map<CollectibleNavId,CollectibleDestination|null>();
+function collectibleNavDestination(id:CityNavId|null):CollectibleDestination|null{
+ if(typeof id!=="string"||!id.includes(":"))return null;
+ const [kind,key,...extra]=id.split(":");
+ if(extra.length||!(kind==="chip"||kind==="cache"))return null;
+ const item=(kind==="chip"?fragments:crates).find(p=>p.id===key);
+ if(!item)return null;
+ const navId=id as CollectibleNavId;
+ if(collectibleDestinations.has(navId))return collectibleDestinations.get(navId)??null;
+ const result:CollectibleDestination|null=ordinaryCollectibleArea(item.x,item.z)&&!collides(item.x,item.z,.485)?{kind:"collectible",id:navId,collectible:kind,itemId:item.id,x:item.x,z:item.z,en:kind==="chip"?"Code chip":"Code cache",ar:kind==="chip"?"شريحة كود":"صندوق كود"}:null;
+ collectibleDestinations.set(navId,result);return result;
+}
+export function nearbyCollectible(kind:CollectibleKind,position:{x:number;z:number},already:readonly string[]){
+ if(!ordinaryCollectibleArea(position.x,position.z))return null;
+ let best:CollectibleDestination|null=null,bestDistance=Infinity;
+ for(const item of kind==="chip"?fragments:crates){
+  if(already.includes(item.id))continue;const destination=collectibleNavDestination(`${kind}:${item.id}`);if(!destination)continue;
+  const d=Math.hypot(destination.x-position.x,destination.z-position.z);
+  if(d<bestDistance||(d===bestDistance&&best&&destination.itemId<best.itemId)){best=destination;bestDistance=d}
+ }
+ return best;
+}
 export function cityNavDestination(id:CityNavId|null){
  const station=places.find(p=>p.id===id);
  if(station)return {kind:"story" as const,id:station.id,x:station.bay[0],z:station.bay[1],en:station.en,ar:station.ar};
  const scene=sceneryStops.find(p=>p.id===id);
- return scene?{kind:"scenic" as const,id:scene.id,x:scene.x,z:scene.z,en:scene.en,ar:scene.ar}:null
+ return scene?{kind:"scenic" as const,id:scene.id,x:scene.x,z:scene.z,en:scene.en,ar:scene.ar}:collectibleNavDestination(id)
 }
 export const kioskPosition=(p:Place):[number,number]=>p.id==="services"?[servicesWorkshopSite.desk.x,servicesWorkshopSite.desk.z]:p.id==="skills"?[academySite.desk.x,academySite.desk.z]:[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.

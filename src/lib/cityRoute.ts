@@ -1,5 +1,5 @@
 import {commonsParking} from "./cityCommonsData";
-import { bounds, bridges, coastalAvenueX, collides, crossRoadSpans, cityNavDestination, type CityNavId } from "./city";
+import { bounds, bridges, coastalAvenueX, collides, crossRoadSpans, cityNavDestination, ordinaryCollectibleArea, type CityNavId } from "./city";
 
 export type CityRoutePoint = { x: number; z: number };
 export type CityRouteMode = "walk" | "drive";
@@ -130,6 +130,8 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   const destination=typeof target==="string"?cityNavDestination(target):undefined;
   const requested=destination?{x:destination.x,z:destination.z}:typeof target==="string"?undefined:target;
   if(!valid(requested))return fail("invalid-goal","The destination does not exist.");
+  const collectible=destination?.kind==="collectible";
+  if(collectible&&!ordinaryCollectibleArea(start.x,start.z))return fail("invalid-start","Collectible guidance starts inside the ordinary city.");
   if((mode==="walk"||!destination)&&collides(requested.x,requested.z,routeRadius(mode)))return fail("invalid-goal","The destination is not accessible in this travel mode.");
 
   const yieldTask=options.yieldTask??(()=>new Promise<void>(resolve=>setTimeout(resolve,0)));
@@ -152,7 +154,7 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
 
   const scenic=destination?.kind==="scenic";
   const preferred=scenic&&destination?.id==="commons"?commonsParking:undefined;
-  const goals=mode==="drive"&&destination?parkingCandidates(requested,avoid,scenic,preferred):[requested];
+  const goals=(mode==="drive"&&destination?parkingCandidates(requested,avoid,scenic||collectible,preferred):[requested]).filter(p=>!collectible||ordinaryCollectibleArea(p.x,p.z));
   if(!goals.length)return fail("no-route","There is no safe parking point near this destination.");
 
   // Integer grid indices, including the pedestrian-only harbour spur.
@@ -164,7 +166,7 @@ export async function planCityRoute(options:CityRouteOptions):Promise<CityRouteR
   const pointOf=(id:number):CityRoutePoint=>({x:(id%width+ix0)*GRID,z:(Math.floor(id/width)+iz0)*GRID});
   const ixOf=(id:number)=>id%width+ix0,izOf=(id:number)=>Math.floor(id/width)+iz0;
   const occupancy=new Uint8Array(count);
-  function free(id:number){if(!occupancy[id]){const p=pointOf(id);occupancy[id]=collides(p.x,p.z,routeRadius(mode))||!avoidsTraffic(p,p,mode,avoid)?2:1}return occupancy[id]===1}
+  function free(id:number){if(!occupancy[id]){const p=pointOf(id);occupancy[id]=collides(p.x,p.z,routeRadius(mode))||!avoidsTraffic(p,p,mode,avoid)||collectible&&!ordinaryCollectibleArea(p.x,p.z)?2:1}return occupancy[id]===1}
   const scores=new Float64Array(count);scores.fill(Infinity);
   const parents=new Int32Array(count);parents.fill(-2);
   const closed=new Uint8Array(count);

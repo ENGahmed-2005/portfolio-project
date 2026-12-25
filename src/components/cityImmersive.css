@@ -593,3 +593,10 @@
 .city-arena-report>small{display:block;margin:0 .45rem .45rem;color:#c4d6c8}
 .city-stage[data-city-mode="world"] .city-arena-hud:is([data-arena-status="won"],[data-arena-status="lost"]){max-width:min(390px,76%);max-height:62%}
 @media(max-width:600px){.city-stage[data-city-mode="world"] .city-arena-hud:is([data-arena-status="won"],[data-arena-status="lost"]){max-width:80%;max-height:58%}.city-arena-report dt{font-size:.66rem}}
+
+.city-collectible-guide{display:grid;gap:6px;margin:10px 0;padding:9px;border:1px solid #a9b8a3;border-radius:9px;background:#e1e7d6;color:#263d31;text-align:start}
+.city-collectible-guide>strong{font-size:.8rem}.city-collectible-guide>small{font-size:.7rem;color:#425347;line-height:1.35}
+.city-map-panel .city-collectible-guide button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;background:#f9f5e7;color:#243c30;border:1px solid #a6b09e;border-radius:6px;padding:7px 8px;font-size:.78rem;font-weight:700;text-align:start}
+.city-collectible-guide bdi{font-weight:500;font-size:.7rem;white-space:nowrap}
+
+.city-stage[data-city-mode="world"]:has(.city-route-hud) .city-toast{top:45%;pointer-events:none}

@@ -44,8 +44,10 @@ export function useCityNavigation(snap:CitySnapshot,enabled:boolean,liveSnap:Mut
  },[request,enabled]);
  const projection=useMemo(()=>route&&moduleRef.current?moduleRef.current.routeProgress(route,{x:snap.x,z:snap.z}):null,[route,snap.x,snap.z]);
  const distanceToGoal=route?Math.hypot(snap.x-route.goal.x,snap.z-route.goal.z):Infinity;
- const scenery=request&&cityNavDestination(request.id)?.kind==="scenic";
- const nearGoal=Boolean(route&&projection&&distanceToGoal<=(route.mode==="walk"?2.2:2.8));
+ const destination=request&&cityNavDestination(request.id);
+ const scenery=destination?.kind==="scenic"||destination?.kind==="collectible";
+ const chip=destination?.kind==="collectible"&&destination.collectible==="chip";
+ const nearGoal=Boolean(route&&projection&&distanceToGoal<=(route.mode==="walk"?(chip?1.05:2.2):2.8));
  // Scenic check-in is physical: proximity across a wall or basin is not arrival.
  const arrived=Boolean(nearGoal&&(!scenery||route&&moduleRef.current?.cityRouteSegmentClear({x:snap.x,z:snap.z},route.goal,route.mode)));
  const status:NavStatus=request?failed?"no-route":!route?"planning":arrived?"arrived":"active":"planning";
