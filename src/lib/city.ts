@@ -1,3 +1,4 @@
+import {garageForecourtObstacles,garageForecourtView} from "./cityGarageForecourtData";
 import {welcomePavilionObstacles,welcomePavilionBounds} from "./cityWelcomePavilionData";
 import {canalCrossingObstacles} from "./cityCanalCrossingData";
 import {coastalPlazaObstacles} from "./cityCoastalPlazaData";
@@ -114,6 +115,7 @@ for(const p of secondaryBuildings){
 }
 export const harborTrail=[{x:-94,z:44,en:"Market street",ar:"شارع المحال"},{x:-109,z:44,en:"Coastal avenue",ar:"طريق الساحل"},{x:-132,z:44,en:"Fishing harbour",ar:"الميناء"}] as const;
 export const sceneryStops=[
+ {id:"garage",x:garageForecourtView.x,z:garageForecourtView.z,yaw:garageForecourtView.yaw,en:"AMK Garage",ar:"مرآب AMK"},
  {id:"harborwalk",x:-94,z:44,yaw:Math.PI/2,en:"Harbour walk",ar:"جولة الميناء"},
  {id:"bridge",x:3.4,z:25.7,yaw:0,en:"Canal crossing",ar:"جسر القناة"},
  {id:"plaza",x:-94.1,z:49.2,yaw:Math.PI,en:"Harbour courtyard",ar:"ساحة الميناء"},
@@ -125,7 +127,7 @@ export type SceneryId=typeof sceneryStops[number]["id"];
 export const kioskPosition=(p:Place):[number,number]=>[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];
-export const obstacles=[...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+export const obstacles=[...garageForecourtObstacles,...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 // Tree trunks are ordinary static scenery collisions, not objectives.
 const vegetationTrunks:{x:number;z:number;r:number}[]=[];
 for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});

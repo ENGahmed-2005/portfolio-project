@@ -1,3 +1,4 @@
+import {GARAGE_DEFAULT_PAINT,normalizeGaragePaint,type GaragePaintId} from "./cityGarage";
 import {crates,fragments,places,type CityId} from "./city";
 
 type CityStage={ids:readonly CityId[];en:string;ar:string};
@@ -12,8 +13,8 @@ export const CITY_XP_PER_LEVEL=175;
 export const CITY_MAX_LEVEL=10;
 export const CITY_CRATE_XP=40;
 export const CITY_COURIER_XP=150;
-export type CityProgress={visited:CityId[];completed:CityId[];collected:string[];destroyed:string[];courierCompleted:boolean};
-export const emptyProgress:CityProgress={visited:[],completed:[],collected:[],destroyed:[],courierCompleted:false};
+export type CityProgress={visited:CityId[];completed:CityId[];collected:string[];destroyed:string[];courierCompleted:boolean;garagePaint:GaragePaintId};
+export const emptyProgress:CityProgress={visited:[],completed:[],collected:[],destroyed:[],courierCompleted:false,garagePaint:GARAGE_DEFAULT_PAINT};
 function validate<T extends string>(value:unknown,allowed:readonly T[]):T[]{
  if(!Array.isArray(value))return [];
  const ids=new Set<string>(allowed);
@@ -23,13 +24,14 @@ export function normalizeProgress(value:unknown):CityProgress{
  const p=value&&typeof value==="object"?value as Partial<CityProgress>:{};
  const valid=places.map(x=>x.id);
  const completed=validate(p.completed,valid);
- return {
+ const base:CityProgress={
   visited:[...new Set([...validate(p.visited,valid),...completed])],
   completed,
   collected:validate(p.collected,fragments.map(x=>x.id)),
   destroyed:validate(p.destroyed,crates.map(x=>x.id)),
-  courierCompleted:p.courierCompleted===true,
+  courierCompleted:p.courierCompleted===true,garagePaint:GARAGE_DEFAULT_PAINT,
  };
+ return {...base,garagePaint:normalizeGaragePaint(p.garagePaint,levelFor(base),base.courierCompleted)};
 }
 export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25+p.destroyed.length*CITY_CRATE_XP+(p.courierCompleted?CITY_COURIER_XP:0)}
 export function stageFor(p:CityProgress){const i=cityStages.findIndex(s=>s.ids.some(id=>!p.completed.includes(id)));return i===-1?cityStages.length:i}
