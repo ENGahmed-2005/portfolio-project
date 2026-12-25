@@ -2,8 +2,8 @@ import { isProjectSlug, projects, type Language, type ProjectSlug } from "./port
 
 export const sections = {
   explore: {
-    en: { name: "Build Quest", label: "Playable portfolio", description: "Play three stages inspired by Ahmed Kahlout’s Khotwa, MenuPilot and Rukza projects: collect modules, activate gates and solve frontend challenges." },
-    ar: { name: "رحلة بناء المنتج", label: "لعبة تفاعلية", description: "العب ثلاث مراحل مستوحاة من مشاريع أحمد الكحلوت: خطوة وMenuPilot ورُكزة. اجمع الوحدات وفعّل البوابات وحل تحديات تطوير الواجهات." },
+    en: { name: "AMK Creative City", label: "Explore the city", description: "Explore a 3D coastal city inspired by Gaza and Ahmed Kahlout’s journey through engineering, frontend development, Khotwa, MenuPilot and Rukza." },
+    ar: { name: "مدينة AMK", label: "استكشف المدينة", description: "استكشف مدينة ساحلية تفاعلية ثلاثية الأبعاد مستوحاة من غزة، ومحطات مسيرة أحمد الكحلوت ومشاريعه: خطوة وMenuPilot ورُكزة." },
   },
   process: {
     en: { name: "Interface lab", label: "Design & implementation", description: "Switch an order card between Arabic and English and explore the layout, reading order and number-formatting decisions behind a bilingual interface." },
@@ -29,7 +29,7 @@ export function stopName(lang: Language, id: StopId) {
 }
 export const walkCopy = {
   en: {
-    nav: "Game", play: "Play Build Quest", back: "Return to the game",
+    nav: "3D City", play: "Explore the city", back: "Return to the city",
     intro: "A visual journey through the decisions, people and projects shaping my work as a frontend developer. Explore five chapters, from engineering studies to real product challenges.",
     board: "Walking map", help: "Tap a building to walk there, or focus the map and use the arrow keys. Press Enter at a stop to open its page.",
     basic: "Select a building or a destination to open its page.", pad: "Movement controls",
@@ -41,7 +41,7 @@ export const walkCopy = {
     mapShort: ["MenuPilot", "Khotwa", "Rukza", "Interface lab", "Experience"],
   },
   ar: {
-    nav: "اللعبة", play: "ابدأ المغامرة", back: "العودة إلى اللعبة",
+    nav: "المدينة 3D", play: "استكشف المدينة", back: "العودة إلى المدينة",
     intro: "هذه خريطة رحلتي من دراسة الهندسة إلى بناء واجهات ومنتجات تخدم احتياجات حقيقية. اختر إحدى المحطات لتتعرف إلى قصتها ودوري فيها.",
     board: "خريطة الجولة", help: "اضغط على مبنى لتمشي إليه، أو ضع التركيز على الخريطة واستخدم مفاتيح الأسهم. اضغط Enter عند المحطة لفتح صفحتها.",
     basic: "اختر مبنى أو رابطًا من قائمة المحطات لفتح صفحته.", pad: "أزرار الحركة",

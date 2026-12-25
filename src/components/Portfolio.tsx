@@ -65,8 +65,8 @@ function Hero({ lang }: { lang: Language }) {
       <h1 id="hero-title">{c.heroOne} <br /><em>{c.heroTwo}</em></h1>
       <p className="intro">{c.intro}</p>
       <div className="hero-actions">
-        <a className="button" href="#work">{c.workCta}<Icon name="down" /></a>
-        <a className="hero-secondary" href={pagePath(lang,"explore")}><Icon name="map" />{lang === "ar" ? "العب رحلة البرمجة" : "Play Build Quest"}<Icon name="forward" /></a>
+        <a className="button" href={pagePath(lang,"explore")}>{lang === "ar" ? "استكشف المدينة 3D" : "Enter the 3D city"}<Icon name="forward" /></a>
+        <a className="hero-secondary" href="#work">{c.workCta}<Icon name="down" /></a>
         <a className="cv" href={cvPath} download><Icon name="download" /><span>{c.cv}</span></a>
       </div>
       <p className="hero-studio-note"><span aria-hidden="true"/> {lang === "ar" ? "أتعلّم بالتطبيق، وأبني من احتياجات الناس." : "Learning by building. Designing around real needs."}</p>
@@ -162,11 +162,11 @@ function JourneyTeaser({ lang }: { lang: Language }) {
   const ar = lang === "ar";
   return <section className="journey-teaser" aria-labelledby="journey-teaser-title">
     <div className="wrap journey-teaser-grid">
-      <a className="teaser-drawing quest-teaser" href={pagePath(lang,"explore")} aria-label={ar ? "العب رحلة بناء المنتج" : "Play Build Quest"} dir="ltr">
-        <Image src="/media/amk-quest-3d.webp" width={1200} height={800} alt={ar ? "لقطة فعلية للعالم ثلاثي الأبعاد في لعبة AMK" : "Actual 3D AMK Build Quest game scene"} sizes="(max-width: 740px) 95vw, 650px" quality={90} />
-        <span className="quest-play-badge" aria-hidden="true"><span>▶</span> {ar ? "العب الآن" : "PLAY NOW"}</span>
+      <a className="teaser-drawing quest-teaser" href={pagePath(lang,"explore")} aria-label={ar ? "استكشف مدينة AMK" : "Explore AMK Creative City"} dir="ltr">
+        <Image src="/media/amk-creative-city.webp" width={1240} height={630} alt={ar ? "لقطة فعلية للمدينة الساحلية AMK" : "Actual AMK Creative City coastal scene"} sizes="(max-width: 740px) 95vw, 650px" quality={90} />
+        <span className="quest-play-badge" aria-hidden="true"><span>▶</span> {ar ? "استكشف الآن" : "EXPLORE NOW"}</span>
       </a>
-      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة ثلاثية الأبعاد · AMK" : "3D PLAYABLE PORTFOLIO · AMK"}</p><h2 id="journey-teaser-title">{ar ? "رحلة بناء المنتج." : "Build Quest."}</h2><p>{ar ? "اكتشف رحلتي المهنية من خلال لعبة صغيرة: ثلاث مراحل ثلاثية الأبعاد مستوحاة من مشاريعي، اجمع وحدات التصميم والبيانات، فعّل المفاتيح، وحل تحديات البرمجة لتطلق المنتج." : "Discover my work through a small adventure: three 3D environments inspired by my projects. Collect modules, activate switches, and solve frontend challenges to launch a product."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"ابدأ المغامرة":"Play Build Quest"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"3 مراحل · صوت · تقدم محفوظ":"3D · Sound · Saved progress"}</span></div>
+      <div className="journey-teaser-copy"><p className="overline rule-label">{ar ? "تجربة ثلاثية الأبعاد · AMK" : "3D PLAYABLE PORTFOLIO · AMK"}</p><h2 id="journey-teaser-title">{ar ? "مدينة AMK." : "Creative City."}</h2><p>{ar ? "قد السيارة في مدينة ساحلية مستوحاة من غزة. تعرّف إلى رحلتي ومشاريعي في ست محطات، وادخل استوديو الواجهات أو تصفّح الأعمال مباشرةً." : "Drive through a coastal city inspired by Gaza. Explore six landmarks, visit the project case studies and interface lab, or browse my work directly."}</p><a className="journey-teaser-cta" href={pagePath(lang,"explore")}>{ar?"استكشف المدينة":"Enter Creative City"}<Icon name="forward"/></a><span className="journey-teaser-fine">{ar?"ست محطات · قيادة حرة · ثنائي اللغة":"Six landmarks · Free roam · Bilingual"}</span></div>
     </div>
   </section>;
 }
@@ -213,7 +213,7 @@ function Contact({ lang }: { lang: Language }) {
 }
 
 export function Home({ lang }: { lang: Language }) {
-  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><Work lang={lang} /><JourneyTeaser lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
+  return <><Header lang={lang} /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><JourneyTeaser lang={lang} /><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} /></>;
 }
 
 export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug }) {

@@ -1,12 +1,11 @@
 import { pagePath, type Language } from "@/lib/portfolio";
 import { Footer, Header, Icon, JsonLd } from "./Portfolio";
-import { BuildQuest } from "./BuildQuest";
-import "./quest.css";
-
+import { CreativeCity } from "./CreativeCity";
 export function Explore({lang}:{lang:Language}){
  const ar=lang==="ar";
- return <><Header lang={lang} slug="explore"/><main id="content" className="wrap quest-page" tabIndex={-1}>
-  <header className="quest-intro"><div><p className="overline rule-label">AMK / {ar?"تجربة تفاعلية":"PLAYABLE PORTFOLIO"}</p><h1>{ar?"رحلة بناء":"Build"} <em>{ar?"المنتج.":"Quest."}</em></h1><p>{ar?"من غزة، إلى عالم البرمجة. تحرّك في ثلاثة عوالم ثلاثية الأبعاد، اجمع المكونات وافتح البوابات وحل تحديات التصميم والـ API والاختبار لإطلاق المنتج.":"From Gaza to the world of software. Explore three 3D districts, collect modules, power gates, and solve interface, API and release challenges to launch a product."}</p></div><a href={pagePath(lang)+"#work"}>{ar?"تصفح المشاريع مباشرة":"Browse projects directly"}<Icon name="forward"/></a></header>
-  <BuildQuest lang={lang}/>
+ return <><Header lang={lang} slug="explore"/><main id="content" className="wrap city-page" tabIndex={-1}>
+  <header className="city-intro"><div><p className="overline rule-label">AMK / {ar?"من غزة إلى العالم":"FROM GAZA TO THE WORLD"}</p><h1>{ar?"مدينة":"Creative"} <em>{ar?"AMK.":"City."}</em></h1><p>{ar?"رحلة ساحلية مستوحاة من غزة، تحمل قصة تعلّمي وبنائي للمنتجات. قد السيارة بين المحطات، امشِ واستكشف أعمالي دون أي تحديات إجبارية.":"A coastal city inspired by Gaza, telling the story of how I learn, design and build. Drive between landmarks, walk around, and explore my actual work at your own pace."}</p></div><a href={pagePath(lang)+"#work"}>{ar?"تصفح المشاريع مباشرةً":"Browse projects instead"} <Icon name="forward"/></a></header>
+  <CreativeCity lang={lang}/>
+  <p className="city-classic">{ar?"تفضّل التحديات الأصلية؟":"Prefer the original challenges?"} <a href={ar?"/ar/quest/":"/quest/"}>{ar?"العب Build Quest":"Play Build Quest"}</a></p>
  </main><Footer lang={lang}/><JsonLd lang={lang} slug="explore"/></>;
 }
