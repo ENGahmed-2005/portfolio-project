@@ -57,6 +57,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>();const cellSize=72;
  const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(),color=new T.Color();
  const unitBox=new T.BoxGeometry(1,1,1),unitCylinder=new T.CylinderGeometry(.5,.5,1,10),unitPlane=new T.PlaneGeometry(1,1);
+ const balconyLeaf=new T.IcosahedronGeometry(.5,0);
  const boxGeo=unitBox.toNonIndexed(), cylinderGeo=unitCylinder.toNonIndexed(), planeGeo=unitPlane.toNonIndexed();
  function piece(source:T.BufferGeometry,batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0,windowTile=0){
   if(Math.min(w,h,d)<=0)return;
@@ -83,7 +84,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
  const solid=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>box("solid",c,x,y,z,w,h,d);
- let damagedCount=0,windowsCount=0,retailOpenings=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
+ let damagedCount=0,windowsCount=0,retailOpenings=0,balconyPlanters=0,balconyFabric=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
  for(const [index,p] of buildings.entries()){
   const rand=seeded(p.x,p.z),int=(n:number)=>Math.floor(rand()*n);
   const masonry=rand()>.43,batch=masonry?"stone":"concrete";
@@ -221,6 +222,30 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     for(const u of [-bw/2,bw/2]){
      patch("solid",slab,u,yy+.37,.41,.10,.51,.82);
     }
+    // Everyday touches on intact fictional balcony slabs only. Use the
+    // existing solid tile material; no new ground obstacle or asset request.
+    const planterColors=["#ad7956","#8c8060","#b5a28a"];
+    const plantSide=(index+face)%2?1:-1;
+    const planterU=plantSide*(bw*.5-.38);
+    if(face===1||(index+face)%5!==4){
+     patch("solid",planterColors[index%3],planterU,yy+.23,.40,.36,.29,.32);
+     patch("solid","#b8a18a",planterU,yy+.38,.40,.40,.055,.35);
+     for(const [j,shift] of [-.12,0,.12].entries()){
+      const u=planterU+shift,y=yy+.48+(j===1?.10:0),offset=.40+(j-1)*.038;
+      const tint=["#576d43","#778b56","#405e46"][(index+j)%3];
+      if(alongX)piece(balconyLeaf,"solid",tint,across+u,y,perp+side*(dep/2+offset),.28,.42,.28,0,index*.35+j*.6,0);
+      else piece(balconyLeaf,"solid",tint,perp+side*(dep/2+offset),y,across+u,.28,.42,.28,0,index*.35+j*.6,0);
+     }
+     balconyPlanters++;
+    }
+    if((index+face)%4===0){
+     const u=-plantSide*(bw*.5-.52),fabric=["#c5b89e","#8d9d89","#b38e76"][index%3];
+     // A small folded piece of cloth on the existing railing; no flag or
+     // decorative sign connected to real people/addresses.
+     patch("solid",fabric,u,yy+.65,.855,.49,.40,.026);
+     patch("solid","#d3c4a7",u,yy+.82,.858,.49,.035,.026);
+     balconyFabric++;
+    }
     // A fabric awning is kept occasional, not a generic high-rise motif.
     if(index%4===0){
      patch("solid","#9d6e56",0,yy+1.9,.48,bw*.88,.08,.78);
@@ -238,6 +263,6 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   const mesh=new T.Mesh(geometry,materials[tile.batch]);mesh.name="architecture / "+tile.batch;mesh.castShadow=tile.batch!=="glass";mesh.receiveShadow=true;holder.add(mesh);
   faces+=geometry.getAttribute("position").count/3;batches++;
  }
- boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,batches,faces,windowStyleCounts}};
+ balconyLeaf.dispose();boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
+ return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
 }
