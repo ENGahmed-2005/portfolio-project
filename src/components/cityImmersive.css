@@ -708,3 +708,5 @@
  .city-stage[data-city-mode="world"]:has(.city-field-guide):has(.city-mouse-look button) .city-next-story,
  .city-stage[data-city-mode="world"]:has(.city-field-guide):has(.city-mouse-look button) .city-route-hud{top:198px}
 }
+
+.city-auto-time{flex-wrap:wrap;gap:5px!important}.city-auto-time small{font-size:10px;color:inherit;opacity:.8}.city-tools button[data-city-auto-clock="on"]{outline:1px solid #d8bf82;outline-offset:-3px}
