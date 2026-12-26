@@ -1,12 +1,28 @@
 /** Pure local simulation of a small PERN products API. Nothing is sent to a server. */
 export type Product={id:number;name:string;price:number;stock:number;category:string};
 export type Method="GET"|"POST"|"PATCH"|"DELETE";
-export type Request={method:Method;resource:"collection"|"item";id:number;name:string;price:string;stock:string;category:string};
+export type Query={q?:string;filterCategory?:string;sort?:string;page?:string;limit?:string};
+export type Request=Query&{method:Method;resource:"collection"|"item";id:number;name:string;price:string;stock:string;category:string};
 export type Response={status:200|201|204|400|404|405|409;body:unknown;sql:string;params:unknown[]};
 export type PernState={products:Product[];nextId:number;phase:number;createdId:number|null;response:Response|null};
 const seed:Product[]=[{id:1,name:"Demo notebook",price:8.5,stock:12,category:"stationery"},{id:2,name:"Demo mug",price:11,stock:4,category:"home"},{id:3,name:"Demo pencil",price:2,stock:30,category:"stationery"}];
 export function createPernLab():PernState{return{products:seed.map(p=>({...p})),nextId:4,phase:0,createdId:null,response:null}}
 export const initialRequest:Request={method:"GET",resource:"collection",id:1,name:"",price:"",stock:"",category:""};
+const sortSQL={id:"id ASC",priceAsc:"price ASC, id ASC",priceDesc:"price DESC, id ASC",nameAsc:"LOWER(name) ASC, id ASC"} as const;
+export function queryString(r:Request){if(r.method!=="GET"||r.resource!=="collection")return "";const q=new URLSearchParams();for(const [key,value] of [["q",r.q],["category",r.filterCategory],["sort",r.sort],["page",r.page],["limit",r.limit]] as const)if(value?.trim())q.set(key,value.trim());return q.size?"?"+q.toString():""}
+function queryProducts(products:Product[],r:Request){
+ const q=r.q?.trim()??"",category=r.filterCategory?.trim()??"",sort=r.sort?.trim()||"id",pageText=r.page?.trim()??"",limitText=r.limit?.trim()??"";
+ const validInt=(v:string,cap:number)=>/^\d+$/.test(v)&&Number(v)>=1&&Number(v)<=cap;
+ if(q.length>60||category.length>35||!Object.hasOwn(sortSQL,sort)||(pageText&&!validInt(pageText,1000))||(limitText&&!validInt(limitText,20)))return null;
+ const page=pageText?Number(pageText):1,limit=limitText?Number(limitText):10,paginated=Boolean(pageText||limitText),parts:string[]=[],params:unknown[]=[];
+ let matches=products.filter(p=>(!q||p.name.toLowerCase().includes(q.toLowerCase()))&&(!category||p.category.toLowerCase()===category.toLowerCase()));
+ if(q){params.push(q);parts.push(`POSITION(LOWER($${params.length}) IN LOWER(name)) > 0`)}
+ if(category){params.push(category);parts.push(`LOWER(category) = LOWER($${params.length})`)}
+ if(sort==="priceAsc")matches.sort((a,b)=>a.price-b.price||a.id-b.id);else if(sort==="priceDesc")matches.sort((a,b)=>b.price-a.price||a.id-b.id);else if(sort==="nameAsc")matches.sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:a.name.toLowerCase()>b.name.toLowerCase()?1:a.id-b.id);else matches.sort((a,b)=>a.id-b.id);
+ const total=matches.length;let sql="SELECT * FROM products"+(parts.length?" WHERE "+parts.join(" AND "):"")+" ORDER BY "+sortSQL[sort as keyof typeof sortSQL];
+ if(paginated){params.push(limit);sql+=` LIMIT $${params.length}`;params.push((page-1)*limit);sql+=` OFFSET $${params.length}`;matches=matches.slice((page-1)*limit,page*limit)}
+ return{body:{products:matches.map(p=>({...p})),total,...(paginated?{page,limit,totalPages:Math.ceil(total/limit)}:{})},sql,params};
+}
 export function requestBody(r:Request){if(r.method!=="POST"&&r.method!=="PATCH")return null;const b:Record<string,unknown>={};for(const key of ["name","category"] as const)if(r[key].trim())b[key]=r[key].trim();for(const key of ["price","stock"] as const)if(r[key].trim()){const value=Number(r[key]);b[key]=Number.isFinite(value)?value:r[key]};return b}
 export function simulatePern(s:PernState,r:Request):PernState{
  const result=(status:Response["status"],body:unknown,sql:string="",params:unknown[]=[],extra:Partial<PernState>={}):PernState=>({...s,...extra,response:{status,body,sql,params}});
@@ -15,8 +31,10 @@ export function simulatePern(s:PernState,r:Request):PernState{
  if((r.method==="POST"&&path)||((r.method==="PATCH"||r.method==="DELETE")&&!path))return result(405,{error:"METHOD_NOT_ALLOWED"});
  if(r.method==="GET"){
   if(path&&!existing)return result(404,{error:"PRODUCT_NOT_FOUND"},"SELECT * FROM products WHERE id = $1",[r.id],{phase:s.phase===4&&r.id===s.createdId?5:s.phase});
-  const complete=s.phase===4&&!path;
-  return result(200,path?{product:existing}:{products:s.products.map(p=>({...p})),total:s.products.length},path?"SELECT * FROM products WHERE id = $1":"SELECT * FROM products ORDER BY id",path?[r.id]:[],{phase:complete?5:s.phase===0&&!path?1:s.phase});
+  if(path)return result(200,{product:existing},"SELECT * FROM products WHERE id = $1",[r.id]);
+  const query=queryProducts(s.products,r);if(!query)return result(400,{error:"INVALID_QUERY",fields:["q","category","sort","page","limit"]});
+  const complete=s.phase===4&&!queryString(r);
+  return result(200,query.body,query.sql,query.params,{phase:complete?5:s.phase===0?1:s.phase});
  }
  if(path&&!existing)return result(404,{error:"PRODUCT_NOT_FOUND"});
  if(r.method==="DELETE")return result(204,null,"DELETE FROM products WHERE id = $1",[r.id],{products:s.products.filter(p=>p.id!==r.id),phase:s.phase===3&&r.id===s.createdId?4:s.phase});

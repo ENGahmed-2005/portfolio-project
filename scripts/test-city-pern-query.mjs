@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createPernLab,initialRequest,simulatePern,queryString} from '../src/lib/cityPernLab.ts';
+const original=createPernLab();let out=simulatePern(original,{...initialRequest,filterCategory:'stationery',sort:'priceAsc',page:'1',limit:'1'});
+assert.equal(out.response.status,200);assert.deepEqual(out.response.body.products.map(p=>p.id),[3]);assert.equal(out.response.body.total,2);assert.equal(out.response.body.totalPages,2);assert.deepEqual(out.response.params,['stationery',1,0]);assert.match(out.response.sql,/LOWER\(category\) = LOWER\(\$1\).*ORDER BY price ASC, id ASC LIMIT \$2 OFFSET \$3/);
+out=simulatePern(original,{...initialRequest,filterCategory:'stationery',sort:'priceAsc',page:'2',limit:'1'});assert.deepEqual(out.response.body.products.map(p=>p.id),[1]);assert.deepEqual(out.response.params,['stationery',1,1]);
+out=simulatePern(original,{...initialRequest,q:'MUG'});assert.deepEqual(out.response.body.products.map(p=>p.id),[2]);assert.deepEqual(out.response.params,['MUG']);
+assert.equal(queryString({...initialRequest,q:'a & b',page:'2'}),'?q=a+%26+b&page=2');assert.equal(queryString({...initialRequest,method:'POST',q:'test'}),'');
+const weird="' OR 1=1 --";out=simulatePern(original,{...initialRequest,q:weird});assert.equal(out.response.body.total,0);assert.equal(out.response.sql.includes(weird),false);assert.deepEqual(out.response.params,[weird]);
+for(const q of [{limit:'0'},{limit:'21'},{page:'-1'},{page:'1.5'},{sort:'id; DROP TABLE products'}]){out=simulatePern(original,{...initialRequest,...q});assert.equal(out.response.status,400);assert.deepEqual(out.products,original.products)}
+const phase4={...original,phase:4,createdId:4};assert.equal(simulatePern(phase4,{...initialRequest,q:'notebook'}).phase,4);assert.equal(simulatePern(phase4,initialRequest).phase,5);assert.deepEqual(original.products,createPernLab().products);console.log('PASS local query sorting, search, pagination, parameterization, invalid bounded input, no mutation, accurate CRUD confirmation');
