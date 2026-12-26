@@ -39,3 +39,5 @@
 @media(max-width:650px){.city-physics-hud{inset-block-start:8.7rem;inset-block-end:auto;max-width:72%;padding:.35rem .55rem}.city-physics-hud small{font-size:.67rem}}
 
 .city-swim-entry{position:absolute;z-index:4;left:50%;top:9rem;transform:translateX(-50%);max-width:80%}.city-swim-entry button{border:1px solid #a5c8b8;border-radius:9px;background:#265f61;color:#f5f0df;padding:.7rem .9rem;font:inherit;font-weight:700;cursor:pointer}.city-swim-entry button:focus-visible{outline:2px solid #efd08f}
+
+.city-sea-touch{display:none}@media(pointer:coarse){.city-sea-keyboard{display:none}.city-sea-touch{display:inline}}

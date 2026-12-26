@@ -146,7 +146,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function captureProp(start:number,kind:PropKind,x:number,z:number,scale:number,rotation:number){const children=scene.children.slice(start),fallback=new T.Group();scene.add(fallback);for(const c of children)fallback.add(c);detailedProps.push({kind,x,z,scale,rotation,fallback})}
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
- const surfaceTextures:T.Texture[]=[];
+ const surfaceTextures:T.Texture[]=[...practiceVisual.textures];
  function localSurface(kind:SurfaceKind){
   const tex=new T.DataTexture(makeSurfaceTile(kind),SURFACE_SIZE,SURFACE_SIZE,T.RGBAFormat);
   tex.colorSpace=kind==="sand"?T.NoColorSpace:T.SRGBColorSpace;
