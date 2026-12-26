@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import {cityLightModes,type CityLightMode} from "@/lib/cityLighting";
-import {CITY_PHOTO_DEFAULT,PHOTO_LIMITS,type CityPhotoPose,type CityPhotoAxis} from "@/lib/cityPhoto";
+import {CITY_PHOTO_DEFAULT,CITY_PHOTO_PORTRAIT,PHOTO_LIMITS,type CityPhotoPose,type CityPhotoAxis} from "@/lib/cityPhoto";
 import "./cityPhotoHUD.css";
 
 type Props={
@@ -16,7 +16,7 @@ export default function CityPhotoHUD({lang,pose,lightMode,busy,message,onPose,on
   <div className="cph-top"><div><span>AMK / {t("CITY CAMERA","كاميرا المدينة")}</span><strong>{t("Photo mode","وضع التصوير")}</strong><small>{t("World paused · PNG stays on your device","العالم متوقّف · الصورة تبقى على جهازك")}</small></div><button type="button" data-photo-close onClick={onClose} aria-label={t("Close photo mode","إغلاق وضع التصوير")}>×</button></div>
   <div className="cph-grid" aria-hidden="true"/>
   <div className="cph-bottom">
-   {panel&&<div className="cph-panel"><div className="cph-subject" role="group" aria-label={t("Camera subject","موضوع الصورة")}><button type="button" data-photo-subject="player" aria-pressed={pose.subject==="player"} onClick={()=>onPose({...pose,subject:"player"})}>{t("Player","اللاعب")}</button><button type="button" data-photo-subject="car" aria-pressed={pose.subject==="car"} onClick={()=>onPose({...pose,subject:"car"})}>{t("Car","السيارة")}</button><button type="button" data-photo-light={lightMode} aria-label={t("Change lighting: "+light.en,"غيّر الإضاءة: "+light.ar)} onClick={onTime}>{light.icon} {ar?light.ar:light.en}</button><button type="button" data-photo-reset onClick={()=>onPose({...CITY_PHOTO_DEFAULT,subject:pose.subject})}>{t("Reset lens","إعادة العدسة")}</button></div><div className="cph-sliders">{(Object.keys(PHOTO_LIMITS) as CityPhotoAxis[]).map(axis=>{
+   {panel&&<div className="cph-panel"><div className="cph-subject" role="group" aria-label={t("Camera subject","موضوع الصورة")}><button type="button" data-photo-subject="player" aria-pressed={pose.subject==="player"} onClick={()=>onPose({...pose,subject:"player"})}>{t("Player","اللاعب")}</button><button type="button" data-photo-portrait onClick={()=>onPose({...CITY_PHOTO_PORTRAIT})}>{t("Portrait","بورتريه")}</button><button type="button" data-photo-subject="car" aria-pressed={pose.subject==="car"} onClick={()=>onPose({...pose,subject:"car"})}>{t("Car","السيارة")}</button><button type="button" data-photo-light={lightMode} aria-label={t("Change lighting: "+light.en,"غيّر الإضاءة: "+light.ar)} onClick={onTime}>{light.icon} {ar?light.ar:light.en}</button><button type="button" data-photo-reset onClick={()=>onPose({...CITY_PHOTO_DEFAULT,subject:pose.subject})}>{t("Reset lens","إعادة العدسة")}</button></div><div className="cph-sliders">{(Object.keys(PHOTO_LIMITS) as CityPhotoAxis[]).map(axis=>{
      const l=labels[axis],limits=PHOTO_LIMITS[axis];
      return <label key={axis} className="cph-range"><span>{ar?l[1]:l[0]} <bdi>{pose[axis]}{l[2]}</bdi></span><input type="range" data-photo-axis={axis} aria-label={ar?l[1]:l[0]} value={pose[axis]} min={limits.min} max={limits.max} step={limits.step} onChange={e=>onPose({...pose,[axis]:Number(e.currentTarget.value)})}/></label>
     })}</div><p>{t("Camera adjusts around obstacles. Exports the real rendered scene, without UI.","تتكيّف الكاميرا حول العوائق. تُحفظ اللقطة الحقيقية من المشهد دون الواجهة.")}</p></div>}

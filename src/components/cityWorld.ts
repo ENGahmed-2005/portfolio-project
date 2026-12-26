@@ -699,7 +699,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   else if(inside){const p=interiorCameraPoint(x+dirX*5.1,3.15+cameraPitch*.18,z+dirZ*5.1);camGoal.set(p.x,p.y,p.z);look.set(x-dirX*.7,1.35+jumpY*.45,z-dirZ*.7);followFov=62;canvas.dataset.cameraMode="interior"}
   else if(photoPose){
    const p=photoPose,carSubject=p.subject==="car"&&car.visible,tx=carSubject?parked.x:x,tz=carSubject?parked.z:z,ty=heightAt(tx,tz),angle=(carSubject?parked.yaw:view)+p.yaw*Math.PI/180;
-   const anchor=carSubject?.8:walking?1.3+jumpY:1.05;
+   const anchor=carSubject?.8:walking?(p.fov<=27?1.58:1.3)+jumpY:1.05;
    const from={x:tx,y:ty+anchor+.2,z:tz},torso={x:tx,y:ty+anchor*.56,z:tz};
    const opts={parked:!carSubject&&walking&&car.visible?{...parked,bottom:heightAt(parked.x,parked.z)+.14}:undefined};
    const choice=chooseCityCameraFraming({x:tx,y:ty,z:tz,view:angle,distance:p.distance,height:p.height,walking:true,clear:(cx,cy,cz,wide)=>{
