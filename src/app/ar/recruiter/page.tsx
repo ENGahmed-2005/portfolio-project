@@ -1,4 +1,5 @@
 import Recruiter from "@/components/Recruiter";
+import {recruiterMetadata} from "@/lib/seo";
 
-export const metadata = { title: "أحمد الكحلوت · وضع التوظيف" };
+export const metadata = recruiterMetadata("ar");
 export default function Page() { return <Recruiter lang="ar" />; }

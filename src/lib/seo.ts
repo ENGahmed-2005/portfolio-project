@@ -112,14 +112,23 @@ export function pageMetadata(lang: Language, slug?: PageSlug): Metadata {
   };
 }
 
+function recruiterUrls(){return {en:absolute("/recruiter/"),ar:absolute("/ar/recruiter/"),"x-default":absolute("/recruiter/")}}
+export function recruiterMetadata(lang:Language):Metadata{
+  const c=copy[lang],title=lang==="ar"?"أحمد الكحلوت | مطوّر PERN Stack · وضع التوظيف":"Ahmed Kahlout | PERN Stack Developer · Recruiter Mode";
+  const description=lang==="ar"?"تعرّف إلى مشاريع أحمد الكحلوت ومهارات PERN Stack وتجارب برمجية محلية والسيرة الذاتية دون تحميل المدينة ثلاثية الأبعاد.":"Review Ahmed Kahlout's projects, PERN stack skills, local practice examples and CV without loading the 3D city.";
+  const url=recruiterUrls()[lang],image={url:absolute("/social/home-"+lang+".jpg"),width:1200,height:630,type:"image/jpeg",alt:c.name+" · "+c.role};
+  return {metadataBase:new URL(siteOrigin),title,description,authors:[{name:c.name}],creator:c.name,alternates:{canonical:url,languages:recruiterUrls()},robots:{index:indexable,follow:indexable,googleBot:{index:indexable,follow:indexable,"max-image-preview":"large","max-snippet":-1}},icons:{icon:{url:"/icon.svg",type:"image/svg+xml"}},openGraph:{type:"website",title,description,url,siteName:c.name,locale:lang==="en"?"en_US":"ar_PS",alternateLocale:lang==="en"?"ar_PS":"en_US",images:[image]},twitter:{card:"summary_large_image",title,description,images:[{url:image.url,alt:image.alt}]}};
+}
+
 export function siteMap(): MetadataRoute.Sitemap {
   const routes: (PageSlug | undefined)[] = [undefined, ...projectSlugs, ...sectionSlugs.filter(slug => slug !== "explore")];
-  return routes.flatMap((slug) => (["en", "ar"] as const).map((lang) => ({
+  const pages=routes.flatMap((slug) => (["en", "ar"] as const).map((lang) => ({
     url: absolute(pagePath(lang, slug)),
     alternates: { languages: languageUrls(slug) },
     changeFrequency: "monthly" as const,
     priority: slug ? (isProjectSlug(slug) ? 0.8 : 0.7) : 1,
   })));
+  return [...pages,...(["en","ar"] as const).map(lang=>({url:recruiterUrls()[lang],alternates:{languages:recruiterUrls()},changeFrequency:"monthly" as const,priority:.65}))];
 }
 
 export function structuredData(lang: Language, slug?: PageSlug) {

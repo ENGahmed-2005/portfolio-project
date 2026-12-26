@@ -116,3 +116,5 @@
 @keyframes arrival-working{to{transform:rotate(360deg)}}
 @media(max-width:700px){.city-arrival[data-arrival-mode="loading"]{display:flex;flex-direction:column;justify-content:flex-start;gap:12px}.city-arrival[data-arrival-mode="loading"] .arrival-content{order:-1;width:100%;max-width:520px}.city-arrival[data-arrival-mode="loading"] .arrival-model{width:100%;max-width:520px}}
 @media(prefers-reduced-motion:reduce){.city-arrival[data-arrival-mode="loading"] .arrival-progress-heading::before{animation:none}}
+
+.arrival-shared-station{display:grid;gap:7px;padding:12px;margin:10px 0;border:1px solid #b4b18a;border-radius:9px;background:#28463a;color:#f7ebd1}.arrival-shared-station button{min-height:44px;padding:8px 12px;background:#e8cd93;color:#203b31;font:inherit;font-weight:750;text-align:start;border:1px solid #ecdcaf;border-radius:8px}.arrival-shared-station small{line-height:1.4}.arrival-shared-station button:focus-visible{outline:2px solid #ffe3a6;outline-offset:2px}
