@@ -86,15 +86,16 @@ with sync_playwright() as p:
  assert recorded=={'standard':0,'relaxed':best},recorded
  expect(hud.locator('[data-arena-mode-best="relaxed"]')).to_have_text(str(best))
  expect(hud.locator('[data-arena-retry="relaxed"]')).to_be_visible()
+ tip=report.locator('[data-arena-tip]');expect(tip).to_be_visible();expected_tip='timing' if effective*2<accepted else 'recharge' if int(stat('damage'))>0 and int(stat('pickups'))==0 else 'complete';expect(tip).to_have_attribute('data-arena-tip',expected_tip);tip.scroll_into_view_if_needed();shot(page,'arena-report-tip.png',board)
  report.scroll_into_view_if_needed();shot(page,'arena-report-win.png',board)
  result={name:stat(name) for name in ['pulses','accuracy','cleared','dodges','pickups','damage','shields','time']}
- (OUT/'arena-report-result.json').write_text(json.dumps({'waves':sorted(waves),'actualResult':result,'attemptedPulses':pulses,'attemptedDodges':dodges,'categoryBests':recorded,'travelMetres':float(cv.get_attribute('data-travel-distance'))-origin},indent=2))
+ (OUT/'arena-report-result.json').write_text(json.dumps({'waves':sorted(waves),'actualResult':result,'tip':expected_tip,'attemptedPulses':pulses,'attemptedDodges':dodges,'categoryBests':recorded,'travelMetres':float(cv.get_attribute('data-travel-distance'))-origin},indent=2))
  # Resize the same real completed run to a portrait viewport, ensuring the
  # report can be scrolled and no horizontal overflow occurs.
  page.set_viewport_size({'width':390,'height':844});board.scroll_into_view_if_needed()
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
  report.locator('[data-arena-stat="accuracy"]').scroll_into_view_if_needed();shot(page,'arena-report-portrait.png',board)
- expect(report.locator('[data-arena-stat="cleared"]')).to_have_text('21/21')
+ expect(report.locator('[data-arena-stat="cleared"]')).to_have_text('21/21');tip.scroll_into_view_if_needed();expect(tip).to_have_attribute('data-arena-tip',expected_tip);shot(page,'arena-report-tip-portrait.png',board)
  page.set_viewport_size({'width':1280,'height':900});hud.locator('[data-arena-switch="standard"]').click();expect(hud).to_have_attribute('data-arena-status','playing')
  expect(hud.locator('[data-arena-mode-best="standard"]')).to_have_text('0');expect(report).to_have_count(0)
  hud.get_by_role('button',name='مغادرة الساحة').click();expect(hud).to_have_count(0)
