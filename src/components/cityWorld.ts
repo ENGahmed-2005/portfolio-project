@@ -67,6 +67,7 @@ import {createCityTraffic} from "./cityTraffic";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
+import {addStreetTree,makeStreetTreeMaterials} from "./cityStreetTree";
 import {describeStorefront} from "@/lib/cityStorefront";
 import {createCityWater} from "./cityWater";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
@@ -188,20 +189,18 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
  const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
  const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);
- const leavesGeo=new T.IcosahedronGeometry(1,callbacks.quality?1:0);
+ const streetTreeMaterials=makeStreetTreeMaterials();if(streetTreeMaterials.texture)surfaceTextures.push(streetTreeMaterials.texture);
+ let streetTreeCount=0,streetTreeTriangles=0,streetTreeCards=0,streetTreeOliveSlots=0;
  function tree(x:number,z:number){if(librarySightlineClear(x,z))return;const start=scene.children.length;
-  const scale=.8+Math.abs(Math.sin(x*.7+z*.29))*.5;
-  cameraTrees.push({x,z,radius:1.15*scale,height:2.9*scale,bottom:0});
-  const trunk=cyl("#74634c",x,1.08*scale,z,.13*scale,2.16*scale);trunk.rotation.z=.06;
-  for(let k=0;k<3;k++){const a=k*2.094+z*.18;const branch=cyl("#75644f",x+Math.cos(a)*.18*scale,1.65*scale,z+Math.sin(a)*.18*scale,.074*scale,.82*scale);branch.rotation.z=.28*Math.cos(a);branch.rotation.x=.28*Math.sin(a)}
-  for(let k=0;k<9;k++){const a=k*2.399+z*.11,rr=k===8?0:(.36+.32*Math.sin(k*1.7)**2)*scale;
-   const leaf=mesh(leavesGeo,["#526b45","#6e8453","#81955d","#9aa56a"][k%4],x+Math.cos(a)*rr,(2.12+(k%3)*.23)*scale,z+Math.sin(a)*rr,(.43+(k%2)*.2)*scale,(.52+(k%3)*.1)*scale,(.46+(k%2)*.16)*scale);leaf.rotation.set(a*.6,a,a*.3)
-  }
-  if(Math.abs(x)<10&&z>56&&z<104)captureProp(start,"olive",x,z,.74*scale,z*.13);
+  const t=addStreetTree(scene,x,z,Boolean(callbacks.quality),streetTreeMaterials);
+  cameraTrees.push({x,z,radius:1.15*t.scale,height:2.9*t.scale,bottom:0});
+  streetTreeCount++;streetTreeTriangles+=t.triangles;streetTreeCards+=t.cards;
+  if(t.licensedSlot){streetTreeOliveSlots++;captureProp(start,"olive",x,z,.74*t.scale,z*.13)}
  }
  for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=10.4){if(!canals.some(c=>Math.abs(c.z-z)<5)){tree(6.9,z);tree(-6.9,z+2);tree(31.6,z+2);tree(-32,z+1)}}
  // Decorative coastal park, boardwalk and lighthouse beyond playable sea edge.
  box("#7f9277",-14,.11,46.5,12,.12,5,scene,false);for(let x=-19;x<-8;x+=3.2)tree(x,47)
+ canvas.dataset.streetTreeCount=String(streetTreeCount);canvas.dataset.streetTreeTriangles=String(streetTreeTriangles);canvas.dataset.streetTreeCards=String(streetTreeCards);canvas.dataset.streetTreeOliveSlots=String(streetTreeOliveSlots);canvas.dataset.streetTreeLeaves=streetTreeMaterials.texture?"original-alpha-sprays":"cluster-fallback";
  
  box("#c4ab7b",-141,.2,-75,9,.4,10);
  cyl("#d7d3c0",-141,4,-75,1.45,7.7);cyl("#b76d53",-141,3.4,-75,1.48,.65);cyl("#b76d53",-141,5.8,-75,1.48,.6);cyl("#ded4b9",-141,8.1,-75,1.75,.32);cyl("#daca8d",-141,8.7,-75,1.0,1.1);mesh(coneG,"#4e665c",-141,9.55,-75,1.55,1.0,1.55);
@@ -318,7 +317,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const key=child.material.uuid+":"+child.castShadow+":"+child.receiveShadow;
    const g=groups.get(key)||{items:[],mat:child.material,cast:child.castShadow,receive:child.receiveShadow};g.items.push(child);groups.set(key,g);
  }
- for(const group of groups.values()){if(group.items.length<2)continue;const clones=group.items.map(i=>i.geometry.clone().applyMatrix4(i.matrixWorld));const geometry=mergeGeometries(clones,false);clones.forEach(g=>g.dispose());if(!geometry)continue;geometry.computeBoundingSphere();const batched=new T.Mesh(geometry,group.mat);batched.castShadow=group.cast;batched.receiveShadow=group.receive;group.items.forEach(i=>scene.remove(i));scene.add(batched)}
+ for(const group of groups.values()){if(group.items.length<2)continue;const clones=group.items.map(i=>i.geometry.clone().applyMatrix4(i.matrixWorld));const geometry=mergeGeometries(clones,false);clones.forEach(g=>g.dispose());if(!geometry)continue;geometry.computeBoundingSphere();const batched=new T.Mesh(geometry,group.mat);batched.castShadow=group.cast;batched.receiveShadow=group.receive;group.items.forEach(i=>{scene.remove(i);if(i.userData.ownedStreetTreeGeometry)i.geometry.dispose()});scene.add(batched)}
  // Clickable desks and exhibits with project-specific objects. Screens first show a local caption;
  // actual interface images are loaded only when a visitor gets near the desk.
  const kioskHits:T.Object3D[]=[];const kioskGroups:T.Group[]=[];const floatingLabels:{id:string;group:T.Group;sprite:T.Sprite}[]=[];const kioskScreens=new Map<CityId,{mesh:T.Mesh;material:T.MeshBasicMaterial;loaded:boolean}>();
