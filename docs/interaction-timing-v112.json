@@ -1,0 +1,76 @@
+{
+  "measurement": "Chrome Event Timing API, software-rendered local Chromium; 72 actual keyboard presses per tier, observed keydown events durationThreshold 16ms; unobserved events below threshold or grouped/batched. Not hardware FPS or production INP.",
+  "baseline": {
+    "lite": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 57,
+      "processing_max_ms": 0.9000000059604645,
+      "processing_p95_ms": 0.5999999940395355,
+      "total_duration_max_ms": 2072,
+      "total_duration_p95_ms": 1912,
+      "render_ms_sample": "12.40",
+      "input_delay_p95_ms": 1.4000000059604645,
+      "presentation_p95_ms": 1907.8999999910593
+    },
+    "balanced": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 69,
+      "processing_max_ms": 1.2000000029802322,
+      "processing_p95_ms": 0.5,
+      "total_duration_max_ms": 2544,
+      "total_duration_p95_ms": 2376,
+      "render_ms_sample": "5.00",
+      "input_delay_p95_ms": 3.7999999970197678,
+      "presentation_p95_ms": 2374.2000000029802
+    },
+    "hd": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 4,
+      "processing_max_ms": 1.0999999940395355,
+      "processing_p95_ms": 1.0999999940395355,
+      "total_duration_max_ms": 896,
+      "total_duration_p95_ms": 896,
+      "render_ms_sample": "7.80",
+      "input_delay_p95_ms": 26.100000008940697,
+      "presentation_p95_ms": 877.4000000059605
+    }
+  },
+  "paced": {
+    "lite": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 26,
+      "processing_max_ms": 1.5,
+      "processing_p95_ms": 0.5,
+      "input_delay_p95_ms": 17.399999991059303,
+      "presentation_p95_ms": 182.59999999403954,
+      "total_duration_max_ms": 240,
+      "total_duration_p95_ms": 184,
+      "render_ms_sample": "5.00",
+      "gpu_frame_skips": "291"
+    },
+    "balanced": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 37,
+      "processing_max_ms": 0.7000000029802322,
+      "processing_p95_ms": 0.5999999940395355,
+      "input_delay_p95_ms": 1.7999999970197678,
+      "presentation_p95_ms": 23.700000002980232,
+      "total_duration_max_ms": 56,
+      "total_duration_p95_ms": 24,
+      "render_ms_sample": "10.40",
+      "gpu_frame_skips": "354"
+    },
+    "hd": {
+      "attempted": 72,
+      "observed_keydown_events_threshold_16ms": 27,
+      "processing_max_ms": 1,
+      "processing_p95_ms": 0.7999999970197678,
+      "input_delay_p95_ms": 877.8000000119209,
+      "presentation_p95_ms": 30.900000005960464,
+      "total_duration_max_ms": 1344,
+      "total_duration_p95_ms": 1008,
+      "render_ms_sample": "18.80",
+      "gpu_frame_skips": "310"
+    }
+  }
+}
