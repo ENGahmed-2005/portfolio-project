@@ -1,0 +1,17 @@
+"use client";
+import {useState} from "react";
+import type {Language} from "@/lib/portfolio";
+import {dashboardSummary,type DashPeriod,type DashStatus} from "@/lib/cityDashboardLab";
+import "./cityPernLab.css";
+export default function CityDashboardLab({lang}:{lang:Language}){
+ const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
+ const [period,setPeriod]=useState<DashPeriod>("week"),[status,setStatus]=useState<DashStatus>("all");
+ const d=dashboardSummary(period,status),money=(cents:number)=>"$"+(cents/100).toFixed(2),max=Math.max(1,...d.rows.map(row=>row.cents));
+ return <section className="pern-lab" data-dashboard-lab dir={ar?"rtl":"ltr"}>
+ <header><span>PERN / ANALYTICS</span><h3>{t("A dashboard from raw orders","لوحة تحكم من بيانات الطلبات")}</h3><p>{t("Illustrative orders with fictional prices. The React interface computes these values in memory; no live API or business data.","طلبات وأسعار مصطنعة للشرح. تحسب واجهة React القيم محليًا دون API أو بيانات نشاط حقيقي.")}</p></header>
+ <div className="pern-controls"><label>{t("Sample period","الفترة التجريبية")}<select data-dashboard-period value={period} onChange={e=>setPeriod(e.target.value as DashPeriod)}><option value="week">{t("All 7 days","كل الأيام الـ7")}</option><option value="last3">{t("Last 3 days","آخر 3 أيام")}</option></select></label><label>{t("Order status","حالة الطلب")}<select data-dashboard-status value={status} onChange={e=>setStatus(e.target.value as DashStatus)}><option value="all">{t("All","الكل")}</option><option value="completed">{t("Completed","مكتمل")}</option><option value="pending">{t("Pending","معلّق")}</option></select></label></div>
+ <div className="dash-lab-kpis" role="status">{[[t("Orders","الطلبات"),d.count,"count"],[t("Completed","مكتمل"),d.completed,"completed"],[t("Completed revenue","إيراد المكتمل"),money(d.revenue),"revenue"],[t("Average completed","متوسط المكتمل"),money(d.average),"average"]].map(([label,val,key])=><div className="pern-code" key={key}><span>{label}</span><strong data-dashboard-kpi={key}><bdi>{val}</bdi></strong></div>)}</div>
+ <div className="pern-result"><strong>{t("Revenue by fictional day","الإيراد لكل يوم افتراضي")}</strong>{d.revenue===0&&<p className="dash-lab-empty" data-dashboard-empty role="status">{t("No completed revenue in this filter.","لا يوجد إيراد مكتمل ضمن هذا الفلتر.")}</p>}<div className="dash-lab-chart" role="img" aria-label={t("Completed revenue by sample day; exact amounts listed below","إيراد الطلبات المكتملة حسب الأيام الافتراضية، والقيم مدونة بالأسفل")}>{d.rows.map(row=><div key={row.day} className="dash-lab-column" title={t("Day ","اليوم ")+row.day+" · "+money(row.cents)}><i aria-hidden="true" style={{height:(row.cents===0?0:Math.max(2,100*row.cents/max))+"%"}}/><span>{row.day}</span></div>)}</div><div className="pern-table"><table><caption>{t("Exact chart values","قيم المخطط الدقيقة")}</caption><thead><tr><th>{t("Day","اليوم")}</th><th>{t("Orders","الطلبات")}</th><th>{t("Revenue","الإيراد")}</th></tr></thead><tbody>{d.rows.map(row=><tr data-dashboard-day={row.day} key={row.day}><td>{row.day}</td><td>{row.count}</td><td><bdi>{money(row.cents)}</bdi></td></tr>)}</tbody></table></div></div>
+ <div className="pern-code"><strong>{t("Illustrative SQL aggregation","مثال تجميع SQL")}</strong><pre dir="ltr">{d.sql+"\nParameters: "+JSON.stringify(d.params)}</pre><small>{t("Not executed; the local data is the source for the figures.","لا يُنفذ؛ البيانات المحلية هي مصدر الأرقام.")}</small></div>
+ </section>
+}

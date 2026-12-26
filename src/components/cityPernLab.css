@@ -5,3 +5,7 @@
 .stock-clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}.stock-clients button{margin:3px;min-height:44px}.stock-clients button:disabled{opacity:.5;cursor:not-allowed}
 
 .stock-outcome[data-stock-outcome="oversold"]{background:#714a2e;color:#fff1db;border:1px solid #d5a367}.stock-status{font:600 .85rem/1.5 ui-monospace,monospace;text-align:start}
+
+.dash-lab-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dash-lab-kpis span{display:block;font-size:.78rem}.dash-lab-kpis strong{display:block;font-size:1.3rem;color:#ffd896}.dash-lab-chart{height:125px;display:flex;gap:8px;align-items:flex-end;margin:.75rem 0;padding:8px;border-bottom:1px solid #afd2b0}.dash-lab-column{display:grid;grid-template-rows:1fr 16px;align-items:end;flex:1;min-width:0;height:100%;text-align:center;font-size:.72rem}.dash-lab-column i{display:block;width:min(38px,75%);justify-self:center;background:#c4b477;border-radius:4px 4px 0 0;min-height:0}
+
+.dash-lab-empty{color:#d9c99b;font-size:.80rem}

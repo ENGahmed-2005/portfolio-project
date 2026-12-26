@@ -6,6 +6,7 @@ import {authRequestPreview,createAuthLab,simulateAuth,methods,paths,bodies,heade
 import "./cityAuthLab.css";
 import CityPernLab from "./CityPernLab";
 import CityStockLab from "./CityStockLab";
+import CityDashboardLab from "./CityDashboardLab";
 type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void};
 const labels=[
  ["1. Unauthenticated request","١. طلب دون تسجيل","GET /auth/me without Authorization → 401.","GET /auth/me دون ترويسة Authorization ← 401."],
@@ -66,6 +67,6 @@ function AuthExercise({lang,rewardEligible,alreadyCompleted,onComplete}:Props){
 }
 
 export default function CityAuthLab(props:Props){
- const [tab,setTab]=useState<"auth"|"pern"|"stock">("auth"),[opened,setOpened]=useState(false),[stockOpened,setStockOpened]=useState(false),ar=props.lang==="ar";
- return <><nav className="pern-tabs" aria-label={ar?"مختبرات PERN":"PERN laboratories"}><button type="button" data-pern-tab="auth" aria-pressed={tab==="auth"} onClick={()=>setTab("auth")}>{ar?"المصادقة API":"Authentication API"}</button><button type="button" data-pern-tab="pern" aria-pressed={tab==="pern"} onClick={()=>{setOpened(true);setTab("pern")}}>{ar?"مختبر المنتجات CRUD":"Products CRUD lab"}</button><button type="button" data-pern-tab="stock" aria-pressed={tab==="stock"} onClick={()=>{setStockOpened(true);setTab("stock")}}>{ar?"تزامن المخزون":"Stock concurrency"}</button></nav><div hidden={tab!=="auth"}><AuthExercise {...props}/></div>{opened&&<div hidden={tab!=="pern"}><CityPernLab lang={props.lang}/></div>}{stockOpened&&<div hidden={tab!=="stock"}><CityStockLab lang={props.lang}/></div>}</>
+ const [tab,setTab]=useState<"auth"|"pern"|"stock"|"dashboard">("auth"),[opened,setOpened]=useState(false),[stockOpened,setStockOpened]=useState(false),[dashboardOpened,setDashboardOpened]=useState(false),ar=props.lang==="ar";
+ return <><nav className="pern-tabs" aria-label={ar?"مختبرات PERN":"PERN laboratories"}><button type="button" data-pern-tab="auth" aria-pressed={tab==="auth"} onClick={()=>setTab("auth")}>{ar?"المصادقة API":"Authentication API"}</button><button type="button" data-pern-tab="pern" aria-pressed={tab==="pern"} onClick={()=>{setOpened(true);setTab("pern")}}>{ar?"مختبر المنتجات CRUD":"Products CRUD lab"}</button><button type="button" data-pern-tab="stock" aria-pressed={tab==="stock"} onClick={()=>{setStockOpened(true);setTab("stock")}}>{ar?"تزامن المخزون":"Stock concurrency"}</button><button type="button" data-pern-tab="dashboard" aria-pressed={tab==="dashboard"} onClick={()=>{setDashboardOpened(true);setTab("dashboard")}}>{ar?"لوحة البيانات":"Dashboard analytics"}</button></nav><div hidden={tab!=="auth"}><AuthExercise {...props}/></div>{opened&&<div hidden={tab!=="pern"}><CityPernLab lang={props.lang}/></div>}{stockOpened&&<div hidden={tab!=="stock"}><CityStockLab lang={props.lang}/></div>}{dashboardOpened&&<div hidden={tab!=="dashboard"}><CityDashboardLab lang={props.lang}/></div>}</>
 }
