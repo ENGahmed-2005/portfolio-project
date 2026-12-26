@@ -673,3 +673,22 @@
 
 .city-mixer{scroll-margin-block-start:80px;}
 @media(max-width:700px){.city-mixer{scroll-margin-block-start:100px;}}
+
+/* Follow-distance controls stay separate from aerial and photo mode. */
+.city-follow-tag{font-size:10px;font-weight:700;white-space:nowrap;color:var(--amk-hud-gold,#365445)}
+.city-follow-options{padding:9px clamp(10px,2vw,20px);background:#213b30;border:1px solid #82998980;color:#f6edd9;scroll-margin-block-start:80px;min-width:0;line-height:1.4}
+.city-follow-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.city-follow-head strong{font-size:14px}
+.city-follow-head p,.city-follow-note{margin:3px 0 6px;color:#c8d7c9;font-size:11px;line-height:1.45}
+.city-follow-options button{color:inherit;border:1px solid #90aa9770;background:#29483b;border-radius:8px;padding:8px 10px;text-align:start;min-height:44px;cursor:pointer}
+.city-follow-head>button{min-width:44px;text-align:center;padding:5px;font-size:22px;line-height:1}
+.city-follow-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:2px 0 5px}
+.city-follow-choices button{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.city-follow-choices button strong{font-size:13px}
+.city-follow-choices button small{font-size:10px;line-height:1.3;overflow-wrap:anywhere;color:#cbd8cc}
+.city-follow-choices button[aria-pressed="true"]{background:#d9b879;color:#1d332b;border-color:#ebd6a5}
+.city-follow-choices button[aria-pressed="true"] small{color:#304539}
+.city-follow-options button:focus-visible,.city-tools button[data-city-follow-toggle]:focus-visible{outline:2px solid #f3d697;outline-offset:2px}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button[data-city-follow-toggle][aria-expanded="true"]{background:#d8bc82;color:#1c302a;border-color:#e5cc9d}
+.city-tools button[data-city-follow-toggle][aria-expanded="true"] .city-follow-tag{color:#1c302a}
+@media(max-width:700px){.city-follow-options{scroll-margin-block-start:100px}.city-follow-choices{gap:5px}.city-follow-choices button{padding:6px;min-height:62px}.city-follow-tag{font-size:10px}}
