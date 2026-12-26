@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Language } from "@/lib/portfolio";
 import {
-  baseline, createInitialKhotwaLab, demoSessions, deriveKhotwaProgress, evidenceRows, simulateKhotwa,
-  type EvidenceId, type FeedbackCode, type LabAction, type LabPhase, type LabState,
+  baseline, createInitialKhotwaLab, demoSessions, deriveKhotwaProgress, evidenceRows, simulateKhotwa,suggestKhotwaEvidence,
+  type EvidenceId,type EvidenceSuggestionReason, type FeedbackCode, type LabAction, type LabPhase, type LabState,
 } from "@/lib/khotwaLab";
 import "./cityKhotwaLab.css";
 
@@ -40,6 +40,16 @@ export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, 
   const id = useId();
   const [lab, setLab] = useState<LabState>(createInitialKhotwaLab);
   const [selection, setSelection] = useState<EvidenceId[]>([]);
+  const [suggestionVisible,setSuggestionVisible]=useState(false);
+  const suggestion=suggestKhotwaEvidence();
+  const suggestionLabels:Record<EvidenceSuggestionReason,string>={
+   independent:t("Include: observed independent baseline","أدرج: نقطة بداية مستقلة موثقة"),
+   "supported-context":t("Include as context only, not an independent score","أدرج للسياق فقط، لا كدرجة أداء مستقل"),
+   "not-observed":t("Exclude: not attempted, no score","استبعد: لم تُجرّب، لا درجة"),
+   "other-skill":t("Exclude: a different skill","استبعد: مهارة مختلفة"),
+   insufficient:t("Insufficient clear independent evidence","أدلة مستقلة واضحة غير كافية")
+  };
+
   const [unattempted, setUnattempted] = useState("");
   const [target, setTarget] = useState(6);
   const [reviewAfter, setReviewAfter] = useState(2);
@@ -78,7 +88,7 @@ export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, 
     }
   }
   function reset() {
-    setLab(createInitialKhotwaLab()); setSelection([]); setUnattempted("");
+    setLab(createInitialKhotwaLab()); setSelection([]); setUnattempted("");setSuggestionVisible(false);
     setTarget(6); setReviewAfter(2); setReviewed(false); setFictionalOnly(false);
     setAttempts(""); setCorrect("");
     // Do not reset rewardIssued: replaying the lab cannot grant duplicate XP.
@@ -143,6 +153,15 @@ export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, 
       <header className="kl-card-head"><span>{t("FICTIONAL STUDENT SAMPLE · NO IDENTITY", "حالة طالب وهمية · بلا بيانات شخصية")}</span>
         <h4 tabIndex={-1} ref={stageHeading}>{t("Select documented evidence", "اختر الأدلة الموثقة")}</h4></header>
       <p>{t("Prepare a goal for sound blending only. Select the independent observation. You may also include the supported observation as context.", "جهّز هدفًا لدمج الأصوات فقط. اختر الملاحظة المستقلة، ويمكنك إضافة الملاحظة مع الدعم للسياق.")}</p>
+      <div className="kl-suggestion">
+        <button type="button" data-khotwa-suggest-evidence onClick={()=>{setSelection([...suggestion.selected]);setSuggestionVisible(true)}}>{t("Suggest evidence from this assessment","اقترح الأدلة من هذا التقييم")}</button>
+        <small>{t("A transparent local rule, not an AI model. This fills the checkbox selection only: you can change it before saving.","قاعدة محلية واضحة، وليست نموذج ذكاء اصطناعي. تُعبّئ الاختيارات فقط، ويمكنك تغييرها قبل الحفظ.")}</small>
+        {suggestionVisible&&<div data-khotwa-suggestion data-khotwa-suggestion-count={suggestion.selected.length}>
+          <strong role="status">{suggestion.baseline?<>{t("Suggested independent baseline","نقطة البداية المستقلة المقترحة")}: <bdi>{suggestion.baseline.independentCorrect}/{suggestion.baseline.attempted}</bdi></>:t("Independent evidence is insufficient; review assessment first.","الأدلة المستقلة غير كافية؛ راجع التقييم أولًا.")}</strong>
+          <ul>{suggestion.rows.map(row=><li key={row.id} data-suggestion-id={row.id} data-suggestion-reason={row.reason}><b>{evidenceRows.find(v=>v.id===row.id)?.[lang]}</b><small>{suggestionLabels[row.reason]}</small></li>)}</ul>
+          <p>{t("Confirm how to record unattempted tasks yourself. No plan or approval has been created.","حدّد بنفسك كيفية تسجيل المهام غير المجرَّبة. لم تُنشأ خطة أو اعتماد.")}</p>
+        </div>}
+      </div>
       <fieldset className="kl-evidence-list">
         <legend>{t("Assessment observations", "ملاحظات التقييم")}</legend>
         {evidenceRows.map(row => <label key={row.id} className="kl-evidence" data-selection={selection.includes(row.id) ? "yes" : "no"}>

@@ -6,28 +6,28 @@
  */
 export const evidenceRows = [
   {
-    id: "blend-independent",
+    id: "blend-independent", skill: "sound-blending",
     en: "Blend sounds independently", ar: "دمج الأصوات دون تلميح",
     attempted: 10, independentCorrect: 4, supportedCorrect: null,
     enNote: "Observed. Use the independent result as the draft baseline.",
     arNote: "ملاحظة موثقة. تُستخدم النتيجة المستقلة كنقطة بداية للمسودة.",
   },
   {
-    id: "blend-supported",
+    id: "blend-supported", skill: "sound-blending",
     en: "Blend sounds with a verbal cue", ar: "دمج الأصوات مع تلميح لفظي",
     attempted: 5, independentCorrect: null, supportedCorrect: 3,
     enNote: "Observed with support. Useful context, but not independent performance.",
     arNote: "ملاحظة مع دعم. سياق مفيد، وليست أداءً مستقلاً.",
   },
   {
-    id: "letter-recognition",
+    id: "letter-recognition", skill: "letter-recognition",
     en: "Recognize familiar letters", ar: "تمييز الحروف المألوفة",
     attempted: 5, independentCorrect: 5, supportedCorrect: null,
     enNote: "Observed strength in a different task. Not the sound-blending baseline.",
     arNote: "قدرة ملحوظة في مهمة مختلفة، وليست نقطة بداية لدمج الأصوات.",
   },
   {
-    id: "word-reading",
+    id: "word-reading", skill: "word-reading",
     en: "Read unfamiliar words", ar: "قراءة كلمات غير مألوفة",
     attempted: 0, independentCorrect: null, supportedCorrect: null,
     enNote: "Not attempted. No score and no conclusion about ability.",
@@ -35,6 +35,37 @@ export const evidenceRows = [
   },
 ] as const;
 export type EvidenceId = typeof evidenceRows[number]["id"];
+
+export type EvidenceObservation={
+  id:EvidenceId;skill:string;attempted:number;independentCorrect:number|null;supportedCorrect:number|null;
+};
+export type EvidenceSuggestionReason="independent"|"supported-context"|"not-observed"|"other-skill"|"insufficient";
+export type EvidenceSuggestion={
+  selected:EvidenceId[];
+  baseline:{attempted:number;independentCorrect:number}|null;
+  rows:{id:EvidenceId;reason:EvidenceSuggestionReason}[];
+};
+/** Transparent local suggestion for a fictional target, not AI/diagnosis.
+ * Exactly one clear independent observation is required; we do not average
+ * ambiguous rows or convert missing/unattempted evidence into zero. */
+export function suggestKhotwaEvidence(rows:readonly EvidenceObservation[]=evidenceRows,skill="sound-blending"):EvidenceSuggestion {
+  const valid=(n:number|null,a:number)=>Number.isInteger(n)&&n!==null&&n>=0&&n<=a;
+  const tagged=rows.map(row=>{
+    let reason:EvidenceSuggestionReason="insufficient";
+    if(row.attempted===0)reason="not-observed";
+    else if(row.skill!==skill)reason="other-skill";
+    else if(Number.isInteger(row.attempted)&&row.attempted>0){
+      if(valid(row.independentCorrect,row.attempted)&&row.supportedCorrect===null)reason="independent";
+      else if(valid(row.supportedCorrect,row.attempted)&&row.independentCorrect===null)reason="supported-context";
+    }
+    return {id:row.id,reason};
+  });
+  const independent=tagged.filter(r=>r.reason==="independent");
+  if(independent.length!==1||new Set(rows.map(r=>r.id)).size!==rows.length)return {selected:[],baseline:null,rows:tagged.map(r=>r.reason==="independent"?{...r,reason:"insufficient"}:r)};
+  const row=rows.find(r=>r.id===independent[0].id)!;
+  return {selected:tagged.filter(r=>r.reason==="independent"||r.reason==="supported-context").map(r=>r.id),baseline:{attempted:row.attempted,independentCorrect:row.independentCorrect!},rows:tagged};
+}
+
 export const baseline = Object.freeze({ attempted: 10, independentCorrect: 4 });
 
 export const demoSessions = [

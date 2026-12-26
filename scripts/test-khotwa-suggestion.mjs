@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {evidenceRows,suggestKhotwaEvidence,createInitialKhotwaLab,simulateKhotwa} from "../src/lib/khotwaLab.ts";
+let s=suggestKhotwaEvidence();
+assert.deepEqual(s.selected,["blend-independent","blend-supported"]);
+assert.deepEqual(s.baseline,{attempted:10,independentCorrect:4});
+assert.deepEqual(s.rows.map(r=>r.reason),["independent","supported-context","other-skill","not-observed"]);
+const without=evidenceRows.filter(r=>r.id!=="blend-independent");assert.deepEqual(suggestKhotwaEvidence(without).selected,[]);assert.equal(suggestKhotwaEvidence(without).baseline,null);
+const invalid=evidenceRows.map(r=>r.id==="blend-independent"?{...r,independentCorrect:11}:r);assert.equal(suggestKhotwaEvidence(invalid).baseline,null);assert.deepEqual(suggestKhotwaEvidence([...evidenceRows,evidenceRows[0]]).selected,[]);
+let state=createInitialKhotwaLab();assert.equal(state.phase,"evidence");
+assert.equal(simulateKhotwa(state,{type:"saveEvidence",ids:s.selected,classification:""}).feedback.code,"unattempted_missing");
+state=simulateKhotwa(state,{type:"saveEvidence",ids:s.selected,classification:"not-observed"});assert.equal(state.phase,"draft");
+state=simulateKhotwa(state,{type:"saveDraft",target:6,reviewAfter:2});assert.equal(state.phase,"review");
+assert.equal(simulateKhotwa(state,{type:"approve",reviewed:false,fictionalOnly:true}).feedback.code,"review_required");
+assert.equal(simulateKhotwa(state,{type:"approve",reviewed:true,fictionalOnly:false}).feedback.code,"demo_ack_required");
+assert.equal(state.plan,null);console.log("Deterministic evidenced suggestion, no score for unobserved, insufficient/ambiguous rejects, review remains required");
