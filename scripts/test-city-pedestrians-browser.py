@@ -29,7 +29,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS)
  page=b.new_page(viewport={'width':1280,'height':900},screen={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce')
  requests=[];errors=[];page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
- board,cv=start(page,'lite');expect(cv).to_have_attribute('data-pedestrian-clones','0');assert pedestrians(cv)==[]
+ board,cv=start(page,'lite');expect(cv).to_have_attribute('data-pedestrian-clones','0');assert len(pedestrians(cv))==2 and all(n['representation']=='local' for n in pedestrians(cv))
  assert int(cv.get_attribute('data-floating-labels-visible'))>0
  # Match V26 physical obstruction, same Lite tier, viewport and same column.
  move(page,board,'d','x','>',3.72);move(page,board,'w','z','<',84.10)
@@ -55,12 +55,12 @@ with sync_playwright() as p:
  hd=b.new_page(viewport={'width':1280,'height':900},screen={'width':1280,'height':900},device_scale_factor=1,reduced_motion='no-preference',accept_downloads=True)
  hd_errors=[];hd_req=[];hd.on('pageerror',lambda e:hd_errors.append(str(e)));hd.on('request',lambda r:hd_req.append(r.url))
  hb,hc=start(hd,'hd');expect(hc).to_have_attribute('data-avatar-model','animated-human',timeout=120000)
- hd.wait_for_function("JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').length===2",timeout=40000)
+ hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='hd')}""",timeout=40000)
  central=pedestrians(hc);assert set(x['id'] for x in central)=={'central-west','central-east'}
  hd.locator('[data-scenery="market"]').click();expect(hc).to_have_attribute('data-player-x','-84.23');expect(hc).to_have_attribute('data-player-z','38.85')
  hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.some(n=>n.id==='market-west')&&p.some(n=>n.id==='market-east')}""",timeout=90000)
- market=pedestrians(hc);assert int(hc.get_attribute('data-pedestrian-clones'))==4
- hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').find(n=>n.id==='market-west');return p&&p.yielding&&p.speed<=.08&&p.motion==='Idle'}""",timeout=90000)
+ market=pedestrians(hc);expect(hc).to_have_attribute('data-pedestrian-clones','4')
+ hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').find(n=>n.id==='market-west');return p&&p.representation==='hd'&&p.yielding&&p.speed<=.08&&p.motion==='Idle'}""",timeout=90000)
  yielded=npc(hc,'market-west');assert 36.7<yielded['z']<38.1
  progress_before=saved(hd);epoch=hc.get_attribute('data-travel-epoch')
  shot(hd,'market-pedestrian-yield.png',hb)
@@ -77,24 +77,24 @@ with sync_playwright() as p:
  with hd.expect_download(timeout=30000) as e:hd.locator('[data-photo-capture]').click()
  e.value.save_as(OUT/'market-pedestrians-photo.png');im=Image.open(OUT/'market-pedestrians-photo.png');im.load();assert im.size==tuple(hc.evaluate('(c)=>[c.width,c.height]'));assert len(set(im.convert('RGB').resize((64,64)).getdata()))>70
  hd.locator('[data-photo-close]').click();expect(hc).to_have_attribute('data-photo-mode','no')
- hd.locator('[data-city-quality-toggle="hd"]').click();expect(hc).to_have_attribute('data-quality-tier','lite');expect(hc).to_have_attribute('data-pedestrians','[]',timeout=30000)
+ hd.locator('[data-city-quality-toggle="hd"]').click();expect(hc).to_have_attribute('data-quality-tier','lite');hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='local')}""",timeout=30000)
  assert int(hc.get_attribute('data-pedestrian-clones'))==4
- hd.locator('[data-city-quality-toggle="lite"]').click();expect(hc).to_have_attribute('data-quality-tier','balanced');expect(hc).to_have_attribute('data-pedestrians','[]')
+ hd.locator('[data-city-quality-toggle="lite"]').click();expect(hc).to_have_attribute('data-quality-tier','balanced');hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='local')}""")
  hd.locator('[data-city-quality-toggle="balanced"]').click();expect(hc).to_have_attribute('data-quality-tier','hd')
- hd.wait_for_function("JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').length===2",timeout=30000)
+ hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='hd')}""",timeout=30000)
  assert int(hc.get_attribute('data-pedestrian-clones'))==4 and not hd_errors,hd_errors
- print('HD actual yielded then resumed:',yielded,resumed,'photo froze scene; quality downgrade hid and reupgrade reused four clones, only two visible',flush=True)
+ print('HD actual yielded then resumed:',yielded,resumed,'photo froze scene; quality downgrade used local residents and reupgrade reused four clones, only two visible',flush=True)
  # New engine is constructed with reduced-motion preference. Same browser
  # origin and warm assets, but no animation steps should advance the NPC.
  hd.emulate_media(reduced_motion='reduce');hd.reload(wait_until='domcontentloaded');hd.locator('[data-city-start="hd"]').click(timeout=90000)
  expect(hc).to_have_attribute('data-avatar-model','animated-human',timeout=120000)
- hd.wait_for_function("JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').length===2",timeout=40000)
+ hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='hd')}""",timeout=40000)
  still=pedestrians(hc);hd.wait_for_timeout(1300);assert pedestrians(hc)==still
  shot(hd,'reduced-motion-neighbours.png',hb);hd.close()
  # Mobile Lite no clone/model fetch; normal UI remains available after photo.
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce')
  mr=[];mobile.on('request',lambda r:mr.append(r.url));mb,mc=start(mobile,'lite')
- assert pedestrians(mc)==[] and int(mc.get_attribute('data-pedestrian-clones'))==0
+ assert len(pedestrians(mc))==2 and all(n['representation']=='local' for n in pedestrians(mc)) and int(mc.get_attribute('data-pedestrian-clones'))==0
  mobile.locator('[data-city-photo-toggle]').tap();expect(mc).to_have_attribute('data-floating-labels-visible','0')
  mobile.locator('[data-photo-close]').tap();expect(mobile.locator('.city-joystick')).to_be_visible()
  assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2') and not any('/models/' in u for u in mr)

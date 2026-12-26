@@ -14,7 +14,7 @@ const finite=(p:CityXZ)=>Number.isFinite(p.x)&&Number.isFinite(p.z);
 export function startPedestrian(path:PedestrianPath):PedestrianState{return {z:path.startZ,direction:path.direction,speed:0,yielding:false}}
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v));
 function distanceToPath(path:PedestrianPath,p:CityXZ){return Math.hypot(p.x-path.x,p.z-clamp(p.z,path.minZ,path.maxZ))}
-/** At most two local skinned models; selection is by route distance, not a
+/** At most two ordinary resident identities; selection is by route distance, not a
  * global crowd, so even a fast jump between districts never renders all. */
 export function selectPedestrianPaths(p:CityXZ,enabled:boolean,max=2,range=37){
  if(!enabled||!finite(p))return [];

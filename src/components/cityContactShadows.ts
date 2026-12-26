@@ -7,7 +7,7 @@ function texture(){
  radial.addColorStop(0,"rgba(18,25,21,.86)");radial.addColorStop(.24,"rgba(18,25,21,.75)");radial.addColorStop(.55,"rgba(18,25,21,.42)");radial.addColorStop(.82,"rgba(18,25,21,.10)");radial.addColorStop(1,"rgba(18,25,21,0)");
  g.fillStyle=radial;g.fillRect(0,0,96,96);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t;
 }
-/** Two moving contact decals plus at most two nearby HD residents. Original
+/** Two moving contact decals plus at most two nearby ordinary residents. Original
  * 96px alpha gradient, no downloads/shadow render target, 2 triangles each. */
 export function createCityContactShadows(scene:T.Object3D){
  const tex=texture(),geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);

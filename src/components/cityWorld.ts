@@ -64,7 +64,7 @@ import {batchCityVehicle} from "./cityVehicleBatch";
 import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAngle,type SteeringPivot,type RoadsterSteeringRig} from "./cityVehicleSteering";
 import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
-import {createLocalAvatar} from "./cityLocalAvatar";
+import {createLocalAvatar,createLocalResident} from "./cityLocalAvatar";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
@@ -478,7 +478,25 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
  function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetSteering()}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
- const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;motion:"Idle"|"Walk"}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let prepareNeighbours:(()=>void)|null=null;
+ const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;motion:"Idle"|"Walk"}[]=[];const pedestrianStates=new Map<string,PedestrianState>();
+ const localResidents=Array.from({length:2},()=>{const visual=createLocalResident(localAvatar.root);scene.add(visual.root);return {visual,path:null as PedestrianPath|null}});
+ function stateFor(path:PedestrianPath){let state=pedestrianStates.get(path.id);if(!state){state=startPedestrian(path);pedestrianStates.set(path.id,state)}return state}
+ function visibleResidents(){return [
+  ...neighbours.filter(n=>n.root.visible).map(n=>({root:n.root,path:n.path,state:stateFor(n.path),motion:n.motion,representation:"hd"})),
+  ...localResidents.flatMap(n=>n.path&&n.visual.root.visible?[{root:n.visual.root,path:n.path,state:stateFor(n.path),motion:stateFor(n.path).speed>.085?"Walk":"Idle",representation:"local"}]:[])
+ ]}
+ function placeResident(root:T.Group,path:PedestrianPath,state:PedestrianState){root.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);root.rotation.y=state.direction>0?Math.PI:0}
+ function prepareLocalResidents(){
+  const paths=selectPedestrianPaths({x,z},!top&&arena.state.status==="idle");
+  const needed=paths.filter(p=>!neighbours.some(n=>n.path.id===p.id&&n.root.visible));
+  for(const n of localResidents)if(n.path&&!needed.some(p=>p.id===n.path?.id)){n.path=null;n.visual.root.visible=false}
+  for(const path of needed){
+   const n=localResidents.find(r=>r.path?.id===path.id)??localResidents.find(r=>!r.path);if(!n)continue;
+   if(!n.path){n.path=path;n.visual.tint(path.shirt);n.visual.reset()}
+   const state=stateFor(path);placeResident(n.visual.root,path,state);n.visual.root.visible=true;n.visual.animate(0,state.speed)
+  }
+ }
+ const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let prepareNeighbours:(()=>void)|null=null;
  function avatarMotion(name:string,dt:number){
   if(!avatarMixer||!avatarRoot?.visible)return;const action=avatarActions.get(name);
   if(action&&action!==currentAction){if(currentAction){if(reduced)currentAction.stop();else currentAction.fadeOut(.18)}if(reduced){action.reset().setEffectiveWeight(1).play();avatarMixer.update(.22)}else action.reset().fadeIn(.18).play();currentAction=action}
@@ -496,13 +514,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    avatarRoot=root;shadowDirty=true;person.add(root);
    // Deferred skinned copies only when a local sidewalk path is selected.
    // Shared source geometry/textures, a cloned shirt material for variation.
-   let selectedX=Infinity,selectedZ=Infinity,selectedKey="";
+   let selectedKey="uninitialized";
    let wanted=new Set<string>();const queued=new Set<string>();
    const createNeighbour=(path:PedestrianPath)=>{
     if(disposed||!highQuality||!wanted.has(path.id))return;
     const neighbour=new T.Group(),copy=cloneSkeleton(gltf.scene),pivot=new T.Group();pivot.add(copy);
     pivot.scale.copy(root.scale).multiplyScalar(.94);pivot.position.copy(root.position).multiplyScalar(.94);neighbour.add(pivot);
-    const state=startPedestrian(path);neighbour.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);
+    const state=stateFor(path);neighbour.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);
     neighbour.rotation.y=state.direction>0?Math.PI:0;scene.add(neighbour);
     const shirtMaterials=new Map<T.Material,T.Material>();
     copy.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;const tint=(m:T.Material)=>{
@@ -512,20 +530,20 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     const mixer=new T.AnimationMixer(copy),wc=gltf.animations.find(a=>a.name==="Walk"),ic=gltf.animations.find(a=>a.name==="Idle");
     const walk=wc?mixer.clipAction(wc):undefined,idle=ic?mixer.clipAction(ic):undefined;
     idle?.play();mixer.update(.22);
-    neighbour.visible=wanted.has(path.id);neighbours.push({root:neighbour,mixer,path,state,idle,walk,motion:"Idle"});forceDraw=true;
+    neighbour.visible=false;selectedKey="uninitialized";neighbours.push({root:neighbour,mixer,path,state,idle,walk,motion:"Idle"});forceDraw=true;
    };
    prepareNeighbours=()=>{
-    const enabled=highQuality&&!top&&arena.state.status!=="playing",key=enabled?"show":"hide";
-    if(key===selectedKey&&Math.hypot(x-selectedX,z-selectedZ)<2.5)return;
-    selectedKey=key;selectedX=x;selectedZ=z;
-    const selected=selectPedestrianPaths({x,z},enabled);wanted=new Set(selected.map(p=>p.id));
-    for(const n of neighbours)n.root.visible=wanted.has(n.path.id);
+    const enabled=highQuality&&!top&&arena.state.status==="idle";
+    const selected=selectPedestrianPaths({x,z},enabled),key=selected.map(p=>p.id).join("|");
+    if(key===selectedKey)return;
+    selectedKey=key;wanted=new Set(selected.map(p=>p.id));
+    for(const n of neighbours){n.root.visible=wanted.has(n.path.id);if(n.root.visible){n.state=stateFor(n.path);placeResident(n.root,n.path,n.state)}}
     for(const path of selected)if(!neighbours.some(n=>n.path.id===path.id)&&!queued.has(path.id)){
      queued.add(path.id);
      // A click or key handler must never clone a skinned asset synchronously.
      setTimeout(()=>{queued.delete(path.id);createNeighbour(path)},0);
     }
-   };if(highQuality)prepareNeighbours();
+   };
    const detailed=qualityTier!=="lite";root.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite";avatarMotion("Idle",.01);requestRender();
   }catch{if(!disposed)canvas.dataset.avatarModel="fallback"}finally{avatarLoading=false}
  }
@@ -535,7 +553,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const contacts=createCityContactShadows(scene);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
  const cameraQuery=createCityCameraQuery({buildings:[...pocketPlantingCameraObstacles,...studioCameraObstacles,...libraryCameraObstacles,...academyCameraObstacles,...projectArchiveCameraObstacles,...servicesWorkshopCameraObstacles,...commonsCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}],trees:[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))],terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return Math.hypot(x-parked.x,z-parked.z)<5.1}
- function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.pedestrians=JSON.stringify(neighbours.filter(n=>n.root.visible).map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion})));canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);canvas.dataset.playerSpeed=motion.speed.toFixed(3);canvas.dataset.pathBlocked=String(motion.blocked);callbacks.onState({x,z,speed:motion.speed,blocked:motion.blocked,heading:walking?walkAngle:yaw,jumpHeight:jumpY,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
+ function publish(){const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.localResidentSlots=String(localResidents.length);canvas.dataset.pedestrians=JSON.stringify(visibleResidents().map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion,representation:n.representation})));canvas.dataset.playerMode=walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);canvas.dataset.playerSpeed=motion.speed.toFixed(3);canvas.dataset.pathBlocked=String(motion.blocked);callbacks.onState({x,z,speed:motion.speed,blocked:motion.blocked,heading:walking?walkAngle:yaw,jumpHeight:jumpY,travelDistance,travelEpoch,traffic:traffic.positions(),near:nearestPlace(x,z)?.id??null,walking,nearCrate:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
  function setCamera(immediate=false){
   const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);let followFov=54;
   canvas.dataset.followPreset=followPreset;
@@ -588,9 +606,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function draw(){
-  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();refreshHDProps();recordSteering();
+  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();prepareLocalResidents();refreshHDProps();recordSteering();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
-   residents:neighbours.filter(n=>n.root.visible).map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
+   residents:visibleResidents().map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
   canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
@@ -714,7 +732,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const ambientMoving=traffic.step(reduced?0:dt,{x,z},walking?parked:null,highQuality,top);
   let pedestriansMoving=false;
   for(const n of neighbours)if(n.root.visible&&!reduced){
-   const before=n.state;n.state=stepPedestrian(n.path,before,dt,{x,z},walking&&car.visible?parked:undefined);
+   const before=stateFor(n.path);n.state=stepPedestrian(n.path,before,dt,{x,z},walking&&car.visible?parked:undefined);pedestrianStates.set(n.path.id,n.state);
    n.root.position.set(n.path.x,heightAt(n.path.x,n.state.z)+.13,n.state.z);
    if(before.direction!==n.state.direction)n.root.rotation.y=n.state.direction>0?Math.PI:0;
    const motion=n.state.speed>.085?"Walk":"Idle";
@@ -724,6 +742,12 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    }
    if(n.walk)n.walk.timeScale=Math.min(1.06,Math.max(.35,n.state.speed/1.18*.85));
    n.mixer.update(dt);if(Math.abs(n.state.z-before.z)>.001)pedestriansMoving=true;
+  }
+  for(const n of localResidents)if(n.path&&n.visual.root.visible&&!reduced){
+   const path=n.path,before=stateFor(path),state=stepPedestrian(path,before,dt,{x,z},walking&&car.visible?parked:undefined);
+   pedestrianStates.set(path.id,state);placeResident(n.visual.root,path,state);
+   n.visual.animate(state.z-before.z,state.speed);
+   if(Math.abs(state.z-before.z)>.001||state.speed!==before.speed)pedestriansMoving=true;
   }
   if(arena.state.status==="playing"){const serial=arena.state.eventSerial;arena.update(dt,x,z,{sprinting:keys.boost&&(throttle!==0||turn!==0)});arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set(arena.state.ringWarning?"#ffad73":"#66dcae");changed=true;
    if(arena.state.eventSerial!==serial){const event=arena.state.lastEvent;if(event?.startsWith("pickup"))callbacks.onArenaCue?.("collect");else if(event==="wave_clear"||event==="won")callbacks.onArenaCue?.("stage");else if(event==="damage")callbacks.onArenaCue?.("wrong")}
@@ -826,8 +850,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
   qualityTier=tier;highQuality=tier==="hd";const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
-  applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials();prepareNeighbours?.()}
-  else neighbours.forEach(n=>{n.root.visible=false});
+  applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials()}
   waterSurfaces.forEach(w=>w.setQuality(highQuality));
   if(detailed&&!avatarRoot)void loadAvatar();
   if(avatarRoot){avatarRoot.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite"}

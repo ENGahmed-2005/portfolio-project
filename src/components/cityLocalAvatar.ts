@@ -7,7 +7,7 @@ const palette=["#245357","#37696a","#173b40","#273a3c","#35484a","#20282a","#778
  * Keep historical shoulder/hip pivots and neutral height so movement remains unchanged. */
 export function createLocalAvatar(){
  const root=new T.Group();root.name="amk-local-avatar";
- const mats=palette.map((color,i)=>new T.MeshStandardMaterial({color,roughness:i===6?.87:.83,metalness:0}));
+ const mats=palette.map((color,i)=>{const material=new T.MeshStandardMaterial({color,roughness:i===6?.87:.83,metalness:0});material.name="local-clothing-"+i;return material});
  const part=(name:string,x=0,y=0,z=0):Part=>{const group=new T.Group();group.name=name;group.position.set(x,y,z);root.add(group);return {group,geometries:new Map()}};
  const body=part("clothes-and-face");
  function add(p:Part,m:number,g:T.BufferGeometry){
@@ -73,4 +73,24 @@ export function createLocalAvatar(){
  finish(body);
  function finish(p:Part){for(const [m,geos] of p.geometries){const g=mergeGeometries(geos);geos.forEach(x=>x.dispose());if(!g)throw Error("Local avatar geometry");const mesh=new T.Mesh(g,mats[m]);mesh.castShadow=true;mesh.receiveShadow=true;p.group.add(mesh)}}
  return {root,arms,legs};
+}
+
+/** Two resident slots share player geometry but own their colour materials and
+ * independent limb transforms. No model requests, branding or hit targets. */
+export function createLocalResident(source:T.Group){
+ const root=source.clone(true),materials=new Map<T.Material,T.MeshStandardMaterial>();
+ root.name="ordinary-local-resident";root.scale.setScalar(.88);root.visible=false;
+ root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;const src=o.material as T.MeshStandardMaterial;let copy=materials.get(src);if(!copy){copy=src.clone();materials.set(src,copy)}o.material=copy}});
+ function tint(color:string){for(const m of materials.values()){
+  if(m.name==="local-clothing-0")m.color.set(color);
+  if(m.name==="local-clothing-1")m.color.set(color).lerp(new T.Color("#eeeece"),.17);
+  if(m.name==="local-clothing-2")m.color.set(color).multiplyScalar(.65);
+ }}
+ const arms=[root.getObjectByName("left-arm")!,root.getObjectByName("right-arm")!],legs=[root.getObjectByName("left-leg")!,root.getObjectByName("right-leg")!];
+ let phase=0;
+ function animate(distance:number,speed:number){phase=(phase+Math.abs(distance)*5.4)%(Math.PI*2);const swing=speed>.085?Math.sin(phase)*Math.min(.31,speed*.26):0;
+  arms[0].rotation.x=swing*.75;arms[1].rotation.x=-swing*.75;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;
+ }
+ function reset(){phase=0;animate(0,0)}
+ return {root,tint,animate,reset};
 }
