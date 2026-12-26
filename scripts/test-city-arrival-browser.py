@@ -34,7 +34,7 @@ with sync_playwright() as p:
    assert page.locator("canvas[data-city-canvas]").count()==0
    expect(page.locator(".city-map-panel")).to_be_visible()
    # Close map, reopen graphics choices, then load the real world.
-   page.locator(".city-panel-head button").first.click();expect(page.locator("[data-city-retry-3d]")).to_be_visible();page.locator("[data-city-retry-3d]").click();expect(stage).to_have_attribute("data-city-mode","ready")
+   page.locator(".city-map-panel .city-panel-head button").click();expect(page.locator("[data-city-retry-3d]")).to_be_visible();page.locator("[data-city-retry-3d]").click();expect(stage).to_have_attribute("data-city-mode","ready")
    page.locator('[data-city-start="lite"]').click();expect(stage).to_have_attribute("data-city-mode","world",timeout=120000)
    cv=page.locator("canvas[data-city-canvas]");assert int(cv.get_attribute("data-render-count") or 0)>0
    page.screenshot(path=str(OUT/"ar-playable.png"));assert not any("/models/" in u for u in req)

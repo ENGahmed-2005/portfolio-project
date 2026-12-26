@@ -58,9 +58,9 @@ function CityModel({lang,loading}:{lang:Language;loading:boolean}){
  </div>
 }
 
-export default function CityArrival({lang,mode,stage,slow,hydrated,onChoose,onMap,onCancel}:{
+export default function CityArrival({lang,mode,stage,slow,hydrated,checkpointLabel,resumeWanted,onResume,onChoose,onMap,onCancel}:{
  lang:Language;mode:"ready"|"loading";stage:ArrivalStage;slow:boolean;hydrated:boolean;
- onChoose:(tier:Tier)=>void;onMap:()=>void;onCancel:()=>void;
+ checkpointLabel?:string|null;resumeWanted:boolean;onResume:(value:boolean)=>void;onChoose:(tier:Tier)=>void;onMap:()=>void;onCancel:()=>void;
 }){
  const ar=lang==="ar",t=(en:string,arabic:string)=>ar?arabic:en,loading=mode==="loading";
  const step=stage==="engine"?1:stage==="world"?2:3;
@@ -75,7 +75,7 @@ export default function CityArrival({lang,mode,stage,slow,hydrated,onChoose,onMa
     <div className="arrival-progress-heading"><span role="status" aria-live="polite" data-arrival-status>{labels[step-1]}</span><bdi>{String(step).padStart(2,"0")} / 03</bdi></div>
     <ol className="arrival-steps" aria-label={t("Actual loading stages","مراحل التحميل الفعلية")}>{labels.map((s,i)=><li key={i} data-step={i+1<step?"done":i+1===step?"active":"waiting"}><span aria-hidden="true"/><span>{s}</span></li>)}</ol>
     <button className="city-cancel-load arrival-cancel" type="button" onClick={onCancel}>{t("Cancel and play on map","إلغاء واستخدام الخريطة")}</button>
-   </div>:<CityQualityChoices lang={lang} hydrated={hydrated} mode="ready" slow={slow} onChoose={onChoose} onMap={onMap}/>}
+   </div>:<>{checkpointLabel&&<label className="arrival-checkpoint"><input type="checkbox" data-city-resume-checkpoint checked={resumeWanted} onChange={e=>onResume(e.target.checked)}/><span><strong>{t("Resume at","تابع من")} {checkpointLabel}</strong><small>{t("Last station opened in 3D on this device. Optional; no additional rewards.","آخر محطة فتحتها في العالم ثلاثي الأبعاد على هذا الجهاز. اختياري، دون مكافآت إضافية.")}</small></span></label>}<CityQualityChoices lang={lang} hydrated={hydrated} mode="ready" slow={slow} onChoose={onChoose} onMap={onMap}/></>}
    {mode==="ready"&&<div><a className="arrival-profile" style={{fontSize:15,fontWeight:600,minHeight:36}} href={pagePath(lang)+"recruiter/"}>{t("Recruiter Mode · 2 min","وضع التوظيف · دقيقتان")} ↗</a></div>}
    <a className="arrival-profile" href={pagePath(lang,"profile")}>{t("Skip the game · traditional portfolio","تجاوز اللعبة · معرض الأعمال التقليدي")} <span aria-hidden="true">↗</span></a>
   </div>
