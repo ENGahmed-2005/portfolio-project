@@ -98,9 +98,9 @@ export function CreativeCity({lang}:{lang:Language}){
  const [snap,setSnap]=useState(initial),[mode,setMode]=useState<"ready"|"loading"|"world"|"map">("ready"),[requested,setRequested]=useState<CityQualityTier|null>(null),[slow,setSlow]=useState(false),[selected,setSelected]=useState<CityId|null>(null),[progress,setProgress]=useState<CityProgress>(emptyProgress),[lightMode,setLightMode]=useState<CityLightMode>("morning"),[top,setTop]=useState(false),[showMap,setShowMap]=useState(false);
  const [loadStage,setLoadStage]=useState<ArrivalStage>("engine");
  const [interiorLoading,setInteriorLoading]=useState(false);
- const entryPending=useRef(false),entryEpoch=useRef(0),entryContext=useRef(false);
- useEffect(()=>()=>{entryEpoch.current++;entryPending.current=false},[]);
- useEffect(()=>{if(mode!=="world"&&entryPending.current){entryEpoch.current++;entryPending.current=false;setInteriorLoading(false)}},[mode]);
+ const entryPending=useRef(false),entryEpoch=useRef(0),entryContext=useRef(false),entryEngine=useRef<CityEngine|null>(null);
+ useEffect(()=>()=>{entryEpoch.current++;entryPending.current=false;entryEngine.current=null},[]);
+ useEffect(()=>{if(mode!=="world"&&entryPending.current){entryEpoch.current++;entryPending.current=false;entryEngine.current=null;setInteriorLoading(false)}},[mode]);
 
  const [fullMode,setFullMode]=useState<"none"|"native"|"expanded">("none");
  const focusGame=()=>requestAnimationFrame(()=>shell.current?.focus({preventScroll:true}));
@@ -308,20 +308,20 @@ export function CreativeCity({lang}:{lang:Language}){
  const scenic=(id:SceneryId)=>{if(!engine.current)return;journalLeg.current=null;exitPhoto();abortCourier(true);navigation.cancel();setArenaPaused(false);engine.current.setPaused(false);setHarborWalk(id==="harborwalk"?0:null);autoSound();engine.current.scenery(id);setTop(false);setInspection(false);setShowMap(false);requestAnimationFrame(()=>{shell.current?.scrollIntoView({block:"center",behavior:"instant"});shell.current?.focus({preventScroll:true})})};
  useEffect(()=>{if(harborWalk===null||harborWalk>=harborTrail.length||mode!=="world")return;const target=harborTrail[harborWalk];if(Math.hypot(snap.x-target.x,snap.z-target.z)<3.4)setHarborWalk(n=>n===harborWalk?n+1:n)},[snap.x,snap.z,harborWalk,mode]);
  const exitBuilding=()=>{if(!engine.current?.exitInterior())return;setSelected(null);setShowMap(false);setToast(t("Back outside","عدت إلى الخارج"));focusGame()};
- const cancelInteriorLoad=()=>{if(!entryPending.current)return;entryEpoch.current++;entryPending.current=false;setInteriorLoading(false);focusGame()};
+ const cancelInteriorLoad=()=>{if(!entryPending.current)return;entryEpoch.current++;entryPending.current=false;const c=entryEngine.current;entryEngine.current=null;if(c&&engine.current===c&&entryContext.current)c.setPaused(false);setInteriorLoading(false);focusGame()};
  const enterBuilding=()=>{
   const id=snapRef.current.door?.id??snapRef.current.near,c=engine.current;
   if(!id||!snapRef.current.walking||!c||entryPending.current)return;
   stopTraining();exitPhoto();abortCourier(true);navigation.cancel();setHarborWalk(null);setShowMap(false);setSelected(null);setTop(false);setInspection(false);
-  c.setPaused(false);for(const k of Object.keys(c.keys) as (keyof CityEngine["keys"])[])c.keys[k]=false;c.moveStick(0,0);
-  entryPending.current=true;const token=++entryEpoch.current;setInteriorLoading(true);
+  c.setPaused(true);
+  entryEngine.current=c;entryPending.current=true;const token=++entryEpoch.current;setInteriorLoading(true);
   // Paint the real pending status and leave the input task before room mesh creation.
   requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
     if(token!==entryEpoch.current||!entryPending.current)return;
     entryPending.current=false;
     try{if(engine.current===c&&entryContext.current&&c.enterInterior(id))setToast("");}
     catch{setToast(t("Could not open this room. Try again.","تعذّر تجهيز الغرفة. حاول مرة أخرى."))}
-    finally{setInteriorLoading(false);focusGame()}
+    finally{entryEngine.current=null;if(engine.current===c&&entryContext.current)c.setPaused(false);setInteriorLoading(false);focusGame()}
   },0)));
  };
  const boardSea=()=>{if(!engine.current||!snapRef.current.boatBoard)return;stopTraining();exitPhoto();abortCourier(true);navigation.cancel();setHarborWalk(null);setShowMap(false);setSelected(null);setTop(false);setInspection(false);engine.current.setPaused(false);if(engine.current.boardBoat()){setToast(t("WASD · explore the Mediterranean","WASD · استكشف البحر المتوسط"));focusGame()}};

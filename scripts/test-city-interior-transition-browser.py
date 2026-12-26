@@ -18,16 +18,16 @@ with sync_playwright() as p:
   page.evaluate("""()=>{const stage=document.querySelector('.city-stage'),canvas=stage.querySelector('canvas[data-city-canvas]');window.entryTrace=[];window.entryEvents=[];let start=0;
   window.addEventListener('keydown',e=>{if(e.code==='KeyB'){start=performance.now();window.entryTrace.push({name:'key_capture',time:start})}},true);
   window.addEventListener('keydown',e=>{if(e.code==='KeyB')window.entryTrace.push({name:'key_bubble',time:performance.now(),duration:performance.now()-start})});
-  new MutationObserver(()=>{const loading=stage.dataset.cityInteriorLoading,room=canvas.dataset.interiorId;if(loading==='yes'&&!window.entryTrace.some(x=>x.name==='loading'))window.entryTrace.push({name:'loading',time:performance.now(),room});if(room==='building-89'&&!window.entryTrace.some(x=>x.name==='room'))window.entryTrace.push({name:'room',time:performance.now()})}).observe(stage,{attributes:true,subtree:true,childList:true});
+  new MutationObserver(()=>{const loading=stage.dataset.cityInteriorLoading,room=canvas.dataset.interiorId;if(loading==='yes'&&!window.entryTrace.some(x=>x.name==='loading'))window.entryTrace.push({name:'loading',time:performance.now(),room,paused:canvas.dataset.simulationPaused});if(room==='building-89'&&!window.entryTrace.some(x=>x.name==='room'))window.entryTrace.push({name:'room',time:performance.now()})}).observe(stage,{attributes:true,subtree:true,childList:true});
   try{window.entryObserver=new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.name==='keydown')window.entryEvents.push({duration:e.duration,processing:e.processingEnd-e.processingStart})});window.entryObserver.observe({type:'event',buffered:false,durationThreshold:16})}catch{}
   }""")
   stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','building-89',timeout=30000)
-  if deferred:expect(stage).to_have_attribute('data-city-interior-loading','no')
+  if deferred:expect(stage).to_have_attribute('data-city-interior-loading','no');expect(cv).to_have_attribute('data-simulation-paused','false')
   expect(cv).to_have_attribute('data-camera-mode','interior',timeout=30000)
   trace=page.evaluate('window.entryTrace');print(tier,trace,flush=True)
   names=[x['name'] for x in trace];assert 'room' in names and 'key_bubble' in names
   if deferred:
-   assert 'loading' in names and names.index('loading')<names.index('room');assert next(x for x in trace if x['name']=='loading')['room']==''
+   assert 'loading' in names and names.index('loading')<names.index('room');assert next(x for x in trace if x['name']=='loading')['room']=='';assert next(x for x in trace if x['name']=='loading')['paused']=='true'
    assert next(x for x in trace if x['name']=='key_bubble')['duration']<200,trace
   page.wait_for_timeout(300);capture(page,tier+'-entered-room.png');stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','');assert [cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'),page.evaluate("localStorage.getItem('amk-city-progress-v2')")]==before
   assert not errors,errors;report[tier]={'trace':trace,'eventTimings':page.evaluate('window.entryEvents')};page.close()
