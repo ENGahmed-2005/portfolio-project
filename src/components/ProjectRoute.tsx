@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { CaseStudy } from "./Portfolio";
+import MenuPilotResearchEvidence from "./MenuPilotResearchEvidence";
 import { isProjectSlug, projectSlugs, type Language } from "@/lib/portfolio";
 import { pageMetadata } from "@/lib/seo";
 
@@ -17,5 +18,6 @@ export async function caseMetadata(lang: Language, props: ProjectParams) {
 }
 
 export async function casePage(lang: Language, props: ProjectParams) {
-  return <CaseStudy lang={lang} slug={await resolveSlug(props)} />;
+  const slug=await resolveSlug(props);
+  return <CaseStudy lang={lang} slug={slug} research={slug==="menupilot"?<MenuPilotResearchEvidence lang={lang}/>:undefined} />;
 }

@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import Image from "next/image";
 import { copy, cvPath, linkedWork, email, otherLanguage, pagePath, profiles, projects, projectSlugs, type Language, type PageSlug, type ProjectSlug } from "@/lib/portfolio";
 import { structuredData } from "@/lib/seo";
@@ -210,7 +211,7 @@ export function Home({ lang }: { lang: Language }) {
   return <><Header lang={lang} slug="profile" /><main className="landing" id="content" tabIndex={-1}><div className="hero-shell"><Hero lang={lang} /></div><JourneyTeaser lang={lang} /><Work lang={lang} /><LinkedProjects lang={lang} /><ProfileSummary lang={lang} /><About lang={lang} /><Contact lang={lang} /></main><Footer lang={lang} /><JsonLd lang={lang} slug="profile" /></>;
 }
 
-export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug }) {
+export function CaseStudy({ lang, slug, research }: { lang: Language; slug: ProjectSlug; research?: ReactNode }) {
   const c = copy[lang];
   const project = projects[slug];
   const p = project[lang];
@@ -233,6 +234,7 @@ export function CaseStudy({ lang, slug }: { lang: Language; slug: ProjectSlug })
       <div className="case-notes">
         <section><h2>{c.context}</h2><p>{p.brief}</p></section><section><h2>{c.decision}</h2><p>{p.decision}</p></section>
       </div>
+      {research}
       <section className={"gallery gallery-" + slug} aria-labelledby="gallery-title">
         <h2 id="gallery-title">{c.screens}</h2><div>{project.images.map((file, i) => <figure key={file}>
           <a href={"/media/" + file} aria-label={c.imageOpen + " · " + p.alt[i]}><Image src={"/media/" + file} width={project.size[i][0]} height={project.size[i][1]} alt={p.alt[i]} sizes="(max-width: 700px) 92vw, 46vw" quality={82} /><span><Icon name="external" /></span></a>

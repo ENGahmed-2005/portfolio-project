@@ -3,6 +3,7 @@ import {useState} from "react";
 import {demoMenu,emptyLab,orderBody,simulateMenuPilot,type ItemId,type LabOrderStatus,type LabRequest,type LabState} from "@/lib/menuPilotLab";
 import type {Language} from "@/lib/portfolio";
 import "./cityOrderLab.css";
+import CityMenuRecoveryLab from "./CityMenuRecoveryLab";
 type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void;visitorMode?:boolean};
 const initialCart={wrap:0,lemonade:0,coffee:0};
 const statuses:Record<LabOrderStatus,{en:string;ar:string}>={submitted:{en:"Received",ar:"وصل الطلب"},confirmed:{en:"Confirmed",ar:"تم التأكيد"},preparing:{en:"Preparing",ar:"قيد التحضير"},ready:{en:"Ready to collect",ar:"جاهز للاستلام"}};
@@ -52,5 +53,6 @@ export default function CityOrderLab({lang,rewardEligible,alreadyCompleted,onCom
    {showTrace&&<ol className="ol-trace">{state.log.map((r,i)=><li key={i}><bdi>{r.status} · {r.method} {r.path}</bdi></li>)}</ol>}
   </div>
   <footer>{state.completed?<strong className="ol-win">✓ {t("Order complete. Guest and staff are in sync.","اكتمل الطلب، وشاشتا الضيف والموظف متزامنتان.")} {rewardEligible&&!alreadyCompleted?"+100 XP":""}</strong>:<span>{visitorMode?t("Visitor practice · no game points.","تدريب للزائر · دون نقاط."):rewardEligible?t("Complete this lab for +100 XP.","أكمل المختبر لتحصل على 100 نقطة خبرة."):alreadyCompleted?t("Practice replay — reward already earned.","إعادة تدريبية، حصلت على المكافأة مسبقًا."):t("Practice is open. Complete the earlier chapter to earn XP here.","التدريب متاح. أتمم الفصل السابق لتحصل على نقاط المهمة.")}</span>}<button className="ol-reset" onClick={reset}>{t("Reset lab","أعد المحاكاة")} ↺</button></footer>
+  <CityMenuRecoveryLab lang={lang}/>
  </section>
 }
