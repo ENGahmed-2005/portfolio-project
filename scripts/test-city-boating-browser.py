@@ -21,16 +21,22 @@ with sync_playwright() as p:
  stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','true');expect(cv).to_have_attribute('data-camera-mode','boat',timeout=30000);expect(cv).to_have_attribute('data-boat-dock','true');shot(page,'boarded.png')
  stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','false');expect(cv).to_have_attribute('data-player-x',x);expect(cv).to_have_attribute('data-player-z',z)
  stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','true')
+ stage.focus();page.keyboard.down('s')
+ try:
+  expect(cv).to_have_attribute('data-boat-wake-visible','true',timeout=30000);expect(cv).to_have_attribute('data-boat-wake-reverse','true');expect(cv).to_have_attribute('data-boat-wake-offset','1.95');a=float(cv.get_attribute('data-boat-wake-yaw'))-float(cv.get_attribute('data-player-heading'));assert abs(abs(math.atan2(math.sin(a),math.cos(a)))-math.pi)<.08;shot(page,'reverse-wake.png')
+ finally:page.keyboard.up('s')
+ page.locator('[data-city-return-pier]').click();expect(cv).to_have_attribute('data-boating','false');expect(cv).to_have_attribute('data-boat-wake-visible','false')
+ stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','true')
  stage.focus();page.keyboard.down('w')
  try:
-  page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.playerZ>71.9",timeout=90000 if tier=='hd' else 45000);expect(cv).to_have_attribute('data-boat-dock','false');shot(page,'sailing-sea.png')
+  page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.playerZ>71.9",timeout=90000 if tier=='hd' else 45000);expect(cv).to_have_attribute('data-boat-dock','false');expect(cv).to_have_attribute('data-boat-wake-visible','true');expect(cv).to_have_attribute('data-boat-wake-static','false');expect(cv).to_have_attribute('data-boat-wake-offset','1.95');a=float(cv.get_attribute('data-boat-wake-yaw'))-float(cv.get_attribute('data-player-heading'));assert abs(math.atan2(math.sin(a),math.cos(a)))<.08;shot(page,'sailing-sea.png')
   old=float(cv.get_attribute('data-player-heading'));page.keyboard.down('d')
   try:page.wait_for_function("(old)=>Math.abs(+document.querySelector('canvas[data-city-canvas]').dataset.playerHeading-old)>.9",arg=old,timeout=75000 if tier=='hd' else 30000)
   finally:page.keyboard.up('d')
   page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.playerX<-159",timeout=90000 if tier=='hd' else 45000)
   shot(page,'steering.png')
  finally:page.keyboard.up('w')
- stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','true');page.locator('[data-city-return-pier]').click();expect(cv).to_have_attribute('data-boating','false');expect(cv).to_have_attribute('data-player-x',x);expect(cv).to_have_attribute('data-player-z',z)
+ stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-boating','true');page.locator('[data-city-return-pier]').click();expect(cv).to_have_attribute('data-boating','false');expect(cv).to_have_attribute('data-player-x',x);expect(cv).to_have_attribute('data-player-z',z);expect(cv).to_have_attribute('data-boat-wake-visible','false')
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==before;assert not errs,errs
  if tier=='lite':assert not any('/models/' in u for u in req),req
  print(tier,'Actual pier approach, E board/dock, real WASD sea travel/turn, far docking refused, safe explicit return, exact coordinates/no XP',flush=True)
