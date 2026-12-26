@@ -55,6 +55,7 @@ import {addCityStreetFinish} from "./cityStreetFinish";
 import {createCityCoastalBirds} from "./cityCoastalBirds";
 import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
+import {harborMotionNear,harborPose,harborMotionPhase,HARBOR_MOTION_RANGE} from "@/lib/cityHarborMotion";
 import {ARENA_BEST_KEY,LEGACY_ARENA_BEST_KEY,normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "@/lib/cityArenaBest";
 import {addCityPocketPlanting} from "./cityPocketPlanting";
 import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cityPocketPlantingData";
@@ -196,7 +197,22 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  // Fishing boats in the water and a stone harbour, inspired by the coastal city.
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
  const boatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});let harborBoatTriangles=0;
- for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;if(spec.hd)detailedProps.push({kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group})}
+ const anchoredBoats:{spec:typeof harborBoats[number];fallback:T.Group;slot?:typeof detailedProps[number]}[]=[];
+ for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;
+  const item:typeof anchoredBoats[number]={spec,fallback:boat.group};if(spec.hd){item.slot={kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group};detailedProps.push(item.slot)}anchoredBoats.push(item)}
+ let boatPhase=0,boatLast=0;
+ function updateAnchoredBoats(now:number,x:number,z:number,reduce:boolean,frozen:boolean,topView:boolean){
+  const near=harborMotionNear(harborBoats,x,z),elapsed=(now-(boatLast||now))/1000;boatLast=now;
+  boatPhase=harborMotionPhase(boatPhase,elapsed,near&&!reduce&&!frozen&&!topView);
+  let rocking=0,nearest=Infinity,sample={id:-1,height:0,pitch:0,roll:0};
+  for(const item of anchoredBoats){const {spec,fallback,slot}=item,d=Math.hypot(spec.x-x,spec.z-z),active=d<HARBOR_MOTION_RANGE&&!reduce&&!topView;
+   const pose=active?harborPose(spec,boatPhase):{height:0,pitch:0,roll:0};
+   fallback.position.y=-.07+pose.height;fallback.rotation.set(pose.pitch,spec.yaw,pose.roll,"YXZ");
+   if(slot?.model){slot.model.position.y=-.115-1.3*slot.scale+pose.height;slot.model.rotation.set(pose.pitch,spec.yaw,pose.roll,"YXZ")}
+   if(active)rocking++;if(d<nearest){nearest=d;sample={id:spec.id,...pose}}
+  }
+  {canvas.dataset.harborMotionCount=String(rocking);canvas.dataset.harborMotionPhase=boatPhase.toFixed(3);canvas.dataset.harborMotionId=String(sample.id);canvas.dataset.harborMotionY=sample.height.toFixed(3);canvas.dataset.harborMotionRoll=sample.roll.toFixed(3)}
+ }
  canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
@@ -653,7 +669,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    residents:visibleResidents().map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
-  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
+  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();updateAnchoredBoats(time,x,z,reduced,Boolean(photoPose)||paused,top);const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
   for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
   const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
@@ -728,7 +744,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    propLoads.add(kind);const file=kind==="palm"?"date-palm":kind==="olive"?"olive-tree":"fishing-boat";
    void import("three/addons/loaders/GLTFLoader.js").then(async({GLTFLoader})=>{const gltf=await new GLTFLoader().loadAsync("/models/environment/"+file+".glb");
     if(disposed){gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose()}});return}
-    gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex&&!surfaceTextures.includes(tex))surfaceTextures.push(tex)}});
+    gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=kind!=="boat";o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex&&!surfaceTextures.includes(tex))surfaceTextures.push(tex)}});
     propSources.set(kind,gltf.scene);canvas.dataset.hdProps=[...propSources.keys()].join(",");refreshHDProps(true);requestRender();
    }).catch(()=>{/* keep the local procedural fallback */});
   }
@@ -816,7 +832,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   let exhibitMotion=false;if(!reduced)for(const [id,exhibit] of exhibits){if(Math.abs(exhibit.fraction()-(openExhibit===id?1:0))>.009){exhibitMotion=true;break}}
   const weatherMotion=weatherMode==="rain"&&!reduced&&!top&&now-lastWaterDraw>85;
   const hostMotion=!reduced&&!top&&docents.motionNear(x,z)&&now-lastWaterDraw>115;
-  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||weatherMotion||hostMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
+  const boatMotion=!reduced&&!top&&harborMotionNear(harborBoats,x,z)&&now-lastWaterDraw>220;
+  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||weatherMotion||hostMotion||boatMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
   if(wantsFrame){
    if(now-lastWaterDraw>(mobileTouch?32:software?38:13)){
     lastWaterDraw=now;if(reduced||forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()
