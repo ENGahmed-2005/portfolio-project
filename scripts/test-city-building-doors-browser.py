@@ -12,7 +12,7 @@ with sync_playwright() as p:
  page.keyboard.down('d')
  try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=30000)
  finally:page.keyboard.up('d')
- expect(page.locator('[data-city-ordinary-door="building-89"]')).to_be_visible();shot(page,'ordinary-door.png')
+ expect(page.locator('[data-city-ordinary-door="building-89"]')).to_be_visible();expect(cv).to_have_attribute('data-player-speed','0.000');page.wait_for_timeout(350);shot(page,'ordinary-door.png')
  x,z=cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z');before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
  page.locator('[data-city-ordinary-door="building-89"]').click();expect(cv).to_have_attribute('data-interior-id','building-89');expect(cv).to_have_attribute('data-camera-mode','interior',timeout=30000);expect(stage).to_be_focused()
  page.keyboard.down('w')

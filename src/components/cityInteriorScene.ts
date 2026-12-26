@@ -7,31 +7,97 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const geo=new T.BoxGeometry(1,1,1),mats=new Map<string,T.MeshStandardMaterial>(),unique:T.Material[]=[],textures:T.Texture[]=[];
  const mat=(c:string)=>{let m=mats.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.78});mats.set(c,m)}return m};
  const box=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;root.add(m);return m};
+ const ordinaryHome=!isLandmarkInterior(id)&&kind==="home",ordinaryShop=!isLandmarkInterior(id)&&kind==="shop";
+ const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
+ const styles:Record<string,{floor:string;wall:string;runner:string;trim:string;title:string;en:string}>={home:{floor:"#c8ae86",wall:"#e8d8ba",runner:"#8b7260",trim:"#b2946f",title:"بيت المدينة",en:"HOME"},shop:{floor:"#c4c4b9",wall:"#efebe1",runner:"#5d6e62",trim:"#9d8d6f",title:"سوق المدينة",en:"MARKET"},cafe:{floor:"#b49b78",wall:"#f1e0c9",runner:"#825c49",trim:"#ac805f",title:"القائمة",en:"MENU"},library:{floor:"#bdab8d",wall:"#e5d9c2",runner:"#405765",trim:"#78929d",title:"اقرأ · ركّز",en:"READ · FOCUS"},school:{floor:"#d4c3a5",wall:"#f4ead5",runner:"#557b6a",trim:"#86a38b",title:"أ · ب · ت",en:"LEARN · PRACTICE"},workshop:{floor:"#b6b5a9",wall:"#e3dfd3",runner:"#40524d",trim:"#7b8c79",title:"ابنِ · جرّب",en:"BUILD · TEST"},studio:{floor:"#cdb99b",wall:"#eee4d0",runner:"#75694e",trim:"#9f8f73",title:"فكرة · تصميم",en:"DESIGN · ITERATE"},gallery:{floor:"#d6c5a7",wall:"#eee3d0",runner:"#534e46",trim:"#ba9d7a",title:"رحلة AMK",en:"AMK / JOURNEY"},contact:{floor:"#d3c7ab",wall:"#eee2d0",runner:"#4c7770",trim:"#8bafa2",title:"تواصل",en:"CONTACT"}};
+ const style=styles[layout]??styles.gallery;
  // Architectural finish, plinths and a clean aisle. The invisible back of
  // the ceiling is not a camera cutaway; the camera remains physically inside.
- box("#d4c3a5",0,-.12,0,16.2,.24,20.2);
+ box(style.floor,0,-.12,0,16.2,.24,20.2);
  for(let z=-9.5;z<10;z+=1)box("#b9a88e",0,.004,z,15.7,.006,.014);
  for(let x=-7.5;x<8;x+=1)box("#c2b092",x,.005,0,.014,.006,19.6);
- box("#e8dcc6",-8,2.25,0,.30,4.5,20);
- box("#e8dcc6",8,2.25,0,.30,4.5,20);
+ box(style.wall,-8,2.25,0,.30,4.5,20);
+ box(style.wall,8,2.25,0,.30,4.5,20);
  box("#f0e6d3",0,2.25,-10,16,.30+4.2,.30);
  box("#e6dac2",-4.65,2.25,10,6.7,4.5,.30);box("#e6dac2",4.65,2.25,10,6.7,4.5,.30);
  box("#e6dac2",0,3.92,10,2.6,1.16,.3);
  box("#e2d6bf",0,4.53,0,16,.14,20);
  for(const side of [-1,1]){box(spec.accent,side*7.82,.27,0,.12,.54,19.7);box("#263b37",side*1.45,1.55,9.8,.13,3.1,.18)}
  box(spec.accent,0,.28,-9.82,15.6,.56,.14);
- box("#25473e",0,.015,.8,4.2,.022,13);
+ box(style.runner,0,.015,.8,4.2,.022,13);
  for(const side of [-1,1])box("#d3be82",side*2.04,.029,.8,.055,.008,12.9);
+ root.userData.roomLayout=layout;
+ // All furniture is confined to existing tested collision footprints.
+ const wood="#9e764d",darkWood="#70543a",linen="#ded1b5",metal="#435759";
  for(const [i,o] of interiorObstacles.entries()){
-  const isMain=i===0,c=isMain?"#314b43":"#b99d75";
-  box(c,o.x,.48,o.z,o.w*.92,.96,o.d*.88);
-  box(isMain?"#d8bd89":"#d6c4a3",o.x,1.01,o.z,o.w,.09,o.d);
-  if(isMain){
-   for(const side of [-1,1])box(spec.accent,side*1.6,1.24,o.z,.58,.42,.13);
-   if(spec.kind==="cafe"){box("#91b2a0",0,1.24,o.z,.60,.38,.40);box("#ecdfc3",.8,1.17,o.z,.23,.23,.24);}
-   else {for(const side of [-1,0,1]){box("#3c5a53",side*.93,1.18,o.z-.04,.66,.31,.10);box("#c8c4a9",side*.93,1.02,o.z,.63,.035,.43)}}
-  }else if(i<3){for(let j=0;j<4;j++)box(j%2?"#526f65":spec.accent,o.x,1.15+.16*(j%2),o.z-.9+j*.54,.54,.24+.19*(j%2),.32)}
+  const main=i===0,side=Math.sign(o.x)||1;
+  if(main){
+   box(darkWood,o.x,.48,o.z,o.w*.92,.96,o.d*.88);
+   box("#d8bd89",o.x,1.01,o.z,o.w,.09,o.d);
+   if(layout==="home"){
+    // Dining and writing surface, a runner and books.
+    box(spec.accent,0,1.07,o.z,2.9,.025,.64);
+    for(const x of [-1.25,.95]){box("#cfaf79",x,1.12,o.z,.42,.09,.31);box(linen,x+.02,1.18,o.z,.33,.04,.24)}
+   }else if(layout==="cafe"||layout==="shop"){
+    // Service counter, in-world point of sale and ceramic cups.
+    box("#253d3b",-1.25,1.23,o.z,.65,.39,.15);
+    box(metal,-1.25,1.06,o.z,.30,.06,.26);
+    for(const x of [.4,.78,1.2,1.6])box(linen,x,1.15,o.z,.19,.2,.18);
+    box(spec.accent,0,.86,o.z+o.d*.45,o.w*.74,.22,.025);
+   }else{
+    // Landmark exhibit remains a physical interactive desk.
+    for(const x of [-.93,0,.93]){
+     box("#344f48",x,1.24,o.z-.05,.68,.38,.10);
+     box("#c8c4a9",x,1.04,o.z,.63,.035,.43);
+     box(spec.accent,x,1.27,o.z+.01,.54,.25,.018);
+    }
+   }
+  }else if(layout==="home"||layout==="contact"||layout==="cafe"){
+   // Upholstered seating faces the aisle. Fit within existing obstacle.
+   box(darkWood,o.x,.24,o.z,o.w*.91,.44,o.d*.88);
+   box(linen,o.x,.53,o.z,o.w*.76,.21,o.d*.86);
+   box(spec.accent,o.x+side*o.w*.35,.93,o.z,.34,.75,o.d*.90);
+   for(let end of [-1,1])box(spec.accent,o.x,.72,o.z+end*o.d*.39,o.w*.84,.30,.20);
+   for(let j=0;j<3;j++)box(j%2?spec.accent:"#c5b28d",o.x+side*.2,.70,o.z+(j-1)*o.d*.24,.32,.30,.42);
+  }else if(layout==="library"||layout==="shop"){
+   // Open shelving, narrow books/products with deliberately varied spines.
+   box(darkWood,o.x+side*o.w*.38,1.15,o.z,.17,2.3,o.d*.90);
+   for(const y of [.22,.8,1.38,1.96,2.32])box(wood,o.x,y,o.z,o.w*.9,.09,o.d*.92);
+   for(const z of [-.42,.42])box(wood,o.x,1.15,o.z+z*o.d,o.w*.9,2.3,.10);
+   for(let row=0;row<3;row++)for(let j=0;j<6;j++){
+    const h=.26+.11*((j+row+i)%3),colors=[spec.accent,"#ba8f62","#c9baa1","#47655f"];
+    box(colors[(j+row)%4],o.x-side*.18,.83+row*.58+h/2,o.z-o.d*.36+(j+.5)*o.d*.12,.34,h,o.d*.09);
+   }
+  }else{
+   // Classroom tables, studio benches and museum plinths are distinct.
+   const desk=layout==="school"||layout==="studio"||layout==="workshop";
+   if(desk){for(let x of [-1,1])for(let z of [-1,1])box(metal,o.x+x*o.w*.36,.47,o.z+z*o.d*.38,.10,.94,.10);
+    box(wood,o.x,.98,o.z,o.w,.10,o.d);
+    for(let j=0;j<3;j++){box(j%2?spec.accent:linen,o.x,.06+1.04,o.z-o.d*.31+j*o.d*.31,.52,.035,.33);if(layout==="workshop")box(metal,o.x,.18+1.04,o.z-o.d*.31+j*o.d*.31,.22,.25,.21)}
+   }else{box("#ccb998",o.x,.48,o.z,o.w*.84,.96,o.d*.88);
+    box(linen,o.x,1.0,o.z,o.w*.88,.1,o.d*.9);
+    for(let j=0;j<3;j++)box(spec.accent,o.x,1.25,o.z-o.d*.29+j*o.d*.29,.47,.39,.39);
+   }
+  }
  }
+ // Layered wall trim, frosted decorative window niches and contextual signs.
+ // All wall details stay within the existing inaccessible wall margin.
+ for(const side of [-1,1]){
+  for(const z of [-6,0,6]){
+   box(style.trim,side*7.80,2.54,z,.10,2.14,2.68);
+   box("#314a49",side*7.72,2.54,z,.06,1.91,2.45);
+   box("#bacbc5",side*7.68,2.54,z,.025,1.75,2.29);
+   box("#e8ddbd",side*7.65,2.54,z,.03,1.72,.055);
+   box("#e8ddbd",side*7.65,2.54,z,.03,.065,2.27);
+   box(style.trim,side*7.72,1.52,z,.22,.15,2.76);
+  }
+  box(style.trim,side*7.79,3.91,0,.11,.12,19.7);
+ }
+ const panel=document.createElement("canvas");panel.width=512;panel.height=256;const pc=panel.getContext("2d")!;
+ pc.fillStyle="#233e39";pc.fillRect(0,0,512,256);pc.strokeStyle="#d1b77d";pc.lineWidth=6;pc.strokeRect(9,9,494,238);
+ pc.fillStyle="#e7d8b5";pc.textAlign="center";pc.textBaseline="middle";pc.font="bold 42px Arial";pc.direction="rtl";pc.fillText(style.title,256,86,470);pc.direction="ltr";pc.font="bold 26px Arial";pc.fillText(style.en,256,173,470);
+ const pt=new T.CanvasTexture(panel);pt.colorSpace=T.SRGBColorSpace;textures.push(pt);const pm=new T.MeshBasicMaterial({map:pt});unique.push(pm);const pg=new T.PlaneGeometry(2.4,1.2);
+ for(const side of [-1,1]){const p=new T.Mesh(pg,pm);p.rotation.y=-side*Math.PI/2;p.position.set(side*7.64,2.38,-3);root.add(p)}
  // Reusable local sign atlas: true station identity, not fabricated project screenshots.
  const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d")!;
  ctx.fillStyle="#1d3931";ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle="#e8cd93";ctx.lineWidth=8;ctx.strokeRect(12,12,1000,488);
@@ -40,12 +106,12 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
  const signGeo=new T.PlaneGeometry(8.4,4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,2.49,-9.82);root.add(sign);
  // Ceiling lights use emissive panels, not extra global illumination.
- for(const z of [5,0,-5]){const lamp=new T.Mesh(geo,new T.MeshBasicMaterial({color:"#fff1c7"}));unique.push(lamp.material);lamp.scale.set(3.3,.06,.32);lamp.position.set(0,4.40,z);root.add(lamp)}
+ const ceilingPanels:T.MeshBasicMaterial[]=[];for(const z of [5,0,-5]){const lamp=new T.Mesh(geo,new T.MeshBasicMaterial({color:"#fff1c7"}));unique.push(lamp.material);ceilingPanels.push(lamp.material);lamp.scale.set(3.3,.06,.32);lamp.position.set(0,4.40,z);root.add(lamp)}
  const illumination=new T.PointLight("#fff2d6",40,20,2);illumination.position.set(0,3.9,0);root.add(illumination);
  // A room fixture changes actual lighting, purely local and reversible.
  const fixture=box("#896c3e",1.92,1.22,-5.65,.18,.40,.18),shade=box("#e2c791",1.92,1.47,-5.65,.35,.19,.35);
  const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72});shade.material=lampMaterial;unique.push(lampMaterial);
- let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;return lightOn}
+ let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanels.forEach(m=>m.color.set(lightOn?"#fff1c7":"#716957"));return lightOn}
  
- return {root,id,toggleLight,dispose(){scene.remove(root);geo.dispose();signGeo.dispose();for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,id,toggleLight,dispose(){scene.remove(root);geo.dispose();signGeo.dispose();pg.dispose();for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
