@@ -1,0 +1,4 @@
+.city-mouse-look{margin-top:7px;max-width:205px;font-size:12px;line-height:1.5;color:#ffe1a0}
+.city-location .city-mouse-look button{pointer-events:auto;cursor:pointer;background:#ffda90;color:#143a35;border:0;border-radius:7px;padding:7px 10px;font:inherit;font-weight:700}
+.city-mouse-look button:focus-visible{outline:2px solid white;outline-offset:3px}
+@media (hover:none) and (pointer:coarse){.city-mouse-look:not(:has([data-look-locked])){display:none}}
