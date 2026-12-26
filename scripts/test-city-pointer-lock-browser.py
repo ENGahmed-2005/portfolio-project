@@ -35,7 +35,7 @@ with sync_playwright() as p:
   # explicitly synthetic MouseEvent tests the relative-delta handler wiring.
   page.wait_for_timeout(180)
   cv.evaluate('(c,arg)=>c.dispatchEvent(new MouseEvent("mousemove",{bubbles:true,movementX:arg[0],movementY:arg[1]}))',[72,22 if float(before[1])<3 else -22])
-  page.wait_for_timeout(600)
+  page.wait_for_function("before=>{const d=document.querySelector('canvas[data-city-canvas]').dataset;return d.cameraYaw!==before[0]&&d.cameraPitch!==before[1]}",arg=before,timeout=30000)
   after=pose();print('synthetic delta UNDER REAL LOCK',before,after,flush=True)
   assert before[0]!=after[0] and before[1]!=after[1] and before[2:]==after[2:]
   assert xp==page.locator('.city-level').text_content()
@@ -58,8 +58,15 @@ with sync_playwright() as p:
  page.locator('.city-detail .city-panel-head button').click()
  print('M P aerial E passed')
  lock();page.keyboard.press('ControlRight');unlocked()
- page.mouse.move(650,470);page.mouse.down();old=pose();page.mouse.move(710,500,steps=5);page.mouse.up();page.wait_for_timeout(1100)
- assert old[0]!=pose()[0]
+ # After close and native lock release, use the actual visible canvas
+ # rather than relying on viewport coordinates from the old layout.
+ expect(page.locator('.city-detail')).to_have_count(0)
+ stage.scroll_into_view_if_needed();expect(stage).to_be_focused();page.wait_for_timeout(400)
+ r=cv.bounding_box();point=page.evaluate("""r=>{const c=document.querySelector('canvas[data-city-canvas]');for(const yf of [.47,.60,.37,.70])for(const xf of [.50,.38,.62,.28]){const x=r.x+r.width*xf,y=r.y+r.height*yf;if(document.elementFromPoint(x,y)===c&&document.elementFromPoint(x+60,y+20)===c)return [x,y]}return null}""",r)
+ assert point,"No unobstructed canvas drag path"
+ cx,cy=point
+ old=pose();page.mouse.move(cx,cy);page.mouse.down();page.mouse.move(cx+60,cy+20,steps=6);page.mouse.up()
+ page.wait_for_function("yaw=>Math.abs(+document.querySelector('canvas[data-city-canvas]').dataset.cameraYaw-yaw)>.04",arg=float(old[0]),timeout=30000)
  assert not errors,errors
  print('PASS: real browser lock, Ctrl, E, F, Escape, modal, drag; relative delta handler synthetic only');page.close()
  b.close()

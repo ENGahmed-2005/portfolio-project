@@ -11,3 +11,6 @@ export {default as CityPhotoAlbum} from "./CityPhotoAlbum";
 export {writeCityAlbum} from "@/lib/cityPhotoAlbum";
 
 export {default as CityFollowOptions} from "./CityFollowOptions";
+
+export {default as CityMouseLook} from "./CityMouseLook";
+export {default as CityRouteHUD} from "./CityRouteHUD";
