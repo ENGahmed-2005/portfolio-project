@@ -233,20 +233,20 @@
   ],
   "derived_model": {
     "path": "public/models/amk-real-avatar.glb",
-    "sha256": "7c9523528041acfb6c596223cc4dff952111a1a5642fe3666aec31763039bb42",
-    "bytes": 831336,
+    "sha256": "b7e9302b94f19febcf9bfcce354c8feeba97cf7b61fbb2fd8c51defd191a9a73",
+    "bytes": 826440,
     "texture_max": 1024,
-    "revision": "V116",
-    "generator": "scripts/avatar/refined-v116"
+    "revision": "V120",
+    "generator": "scripts/avatar/refined-v120"
   },
   "user_photo_bundled": false,
   "derived_balanced_model": {
     "path": "public/models/amk-real-avatar-balanced.glb",
-    "sha256": "ac1c97a6ade1796e602e297defa378aaa4390aeb4351c355f53070f4e71ad1cd",
-    "bytes": 547456,
+    "sha256": "08d870051b874e5b94749235e2b5d37675f6e484a7848cc29231faf35ced112a",
+    "bytes": 542236,
     "texture_max": 256,
-    "revision": "V116",
-    "generator": "scripts/avatar/refined-v116"
+    "revision": "V120",
+    "generator": "scripts/avatar/refined-v120"
   },
   "derived_resident_model": {
     "path": "public/models/amk-resident.glb",

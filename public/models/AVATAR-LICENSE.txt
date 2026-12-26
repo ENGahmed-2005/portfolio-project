@@ -38,3 +38,8 @@ sources; the original photograph is not packaged or projected onto the mesh.
 The personal character remains an interpretation rather than an exact likeness.
 HD uses WebP textures up to 1024px; Balanced uses up to 256px for lower transfer.
 The generic resident remains the independently generated V109 asset.
+
+V120 player-only anatomical cleanup: lower specular original hair, thickened
+CC0 eyebrow proxy texture and geometry, removed detached-looking extra brow
+bristles, extended anatomical neck with gentle chest/neck rig blending.
+Same licensed CC0 inputs and credited CC-BY rig, no user photo or scan.
