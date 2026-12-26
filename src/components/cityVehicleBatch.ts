@@ -43,7 +43,7 @@ function meshStats(root: T.Object3D) {
  */
 export function batchCityVehicle(
   root: T.Object3D,
-  opts: { wheelNames?: readonly string[]; disposeUnused?: boolean } = {},
+  opts: { wheelNames?: readonly string[]; protectedNames?: readonly string[]; disposeUnused?: boolean } = {},
 ): CityVehicleBatchResult {
   const names = new Set(opts.wheelNames ?? roadsterWheelNames);
   const wheels: T.Object3D[] = [];
@@ -61,6 +61,8 @@ export function batchCityVehicle(
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert();
   const protectedWheels = new Set(wheels);
+  const extra=new Set(opts.protectedNames??[]);
+  root.traverse(o=>{if(extra.has(o.userData.name??o.name)||extra.has(o.name))protectedWheels.add(o)});
   const batches = new Map<string, Mesh[]>();
 
   function visit(o: T.Object3D) {

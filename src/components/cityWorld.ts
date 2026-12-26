@@ -60,6 +60,8 @@ import {coastalOverlookObstacles} from "@/lib/cityCoastalOverlookData";
 import {entryCameraObstacles,garageEntryCameraObstacles,plazaEntryCameraObstacles} from "@/lib/cityEntryCameraData";
 import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
+import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAngle,type SteeringPivot,type RoadsterSteeringRig} from "./cityVehicleSteering";
+import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
@@ -391,9 +393,23 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   box("#394b4d",side*.88,.63,.13,.024,.052,.38,car);
  }
  box("#b93432",0,.64,1.65,.75,.055,.05,car);
- const wheels:T.Object3D[]=[];let modelWheels:T.Object3D[]=[];let modelRoot:T.Group|null=null;
+ const wheels:T.Object3D[]=[],localSteering:SteeringPivot[]=[];
+ let modelWheels:T.Object3D[]=[],modelSteering:RoadsterSteeringRig|null=null,modelRoot:T.Group|null=null;
+ let steering:CitySteering=straightSteering,wheelPhase=0;
+ function applyPlayerSteering(next:CitySteering){steering=next;applySteering(localSteering,next);if(modelSteering)applySteering(modelSteering.front,next);}
+ function resetSteering(){if(steering.left||steering.right){applyPlayerSteering(straightSteering);shadowDirty=true;forceDraw=true;}}
+ function recordSteering(){
+  const detailed=Boolean(modelRoot?.visible),pivots=detailed?modelSteering?.front??[]:localSteering;
+  canvas.dataset.wheelRig=detailed?(modelSteering?"roadster":"unavailable"):"local";
+  canvas.dataset.wheelSteeringPivots=String(pivots.length);canvas.dataset.wheelBrakePivots=String(detailed?(modelSteering?.brakes??0):0);
+  for(const side of ["left","right"] as const){const pivot=pivots.find(p=>p.side===side);const a=pivot?steeringAngle(pivot)*180/Math.PI:0;canvas.dataset[side==="left"?"wheelSteerLeft":"wheelSteerRight"]=a.toFixed(2);}
+  canvas.dataset.wheelSpin=wheelPhase.toFixed(4);
+ }
+
  for(const side of [-1,1])for(const z of [-1.05,1.05]){
-  const wheel=new T.Group();wheel.position.set(side*.91,.38,z);car.add(wheel);
+  const wheel=new T.Group();
+  if(z<0){const pivot=new T.Group();pivot.name="AMK local front steering";pivot.position.set(side*.91,.38,z);car.add(pivot);pivot.add(wheel);localSteering.push({pivot,axis:new T.Vector3(0,1,0),side:side<0?"left":"right"});}
+  else{wheel.position.set(side*.91,.38,z);car.add(wheel);}
   const tyre=cyl("#171d20",0,0,0,.381,.30,wheel);tyre.rotation.z=Math.PI/2;
   const rim=new T.Mesh(new T.CylinderGeometry(.29,.29,.31,24),trim);rim.rotation.z=Math.PI/2;wheel.add(rim);
   const hub=new T.Mesh(new T.CylinderGeometry(.10,.10,.33,16),gold);hub.rotation.z=Math.PI/2;wheel.add(hub);
@@ -444,7 +460,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(open&&(disposed||paused||arena.state.status!=="idle"))return false;
    if(open&&photoPose)return true;
    if(!open&&!photoPose)return true;
-   clear();top=false;inspect=false;framingCache=null;
+   clear(open);top=false;inspect=false;framingCache=null;
    photoPose=open?normalizeCityPhotoPose(CITY_PHOTO_DEFAULT):null;
    if(!open){cancelPhotoCapture();camera.fov=54;camera.updateProjectionMatrix()}
    canvas.dataset.photoMode=open?"yes":"no";forceDraw=true;forceCameraSnap=true;publish();return true
@@ -461,7 +477,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  let motion=idleCityMotion;
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
- function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion}
+ function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetSteering()}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
  const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false;const neighbours:{root:T.Group;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;motion:"Idle"|"Walk"}[]=[];const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let prepareNeighbours:(()=>void)|null=null;
  function avatarMotion(name:string,dt:number){
@@ -567,7 +583,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function draw(){
-  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();refreshHDProps();
+  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();refreshHDProps();recordSteering();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:neighbours.filter(n=>n.root.visible).map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
@@ -682,7 +698,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(turn&&Math.abs(speed)>.03){yaw-=turn*dt*1.65*Math.sign(speed);changed=true}
    if(Math.abs(speed)>.02){const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.40));let hit=false;for(let i=0;i<steps;i++){const nx=x-Math.sin(yaw)*speed*dt/steps,nz=z-Math.cos(yaw)*speed*dt/steps;if(!collides(nx,z,1.02)&&!traffic.blocked(nx,z,1.02))x=nx;else hit=true;if(!collides(x,nz,1.02)&&!traffic.blocked(x,nz,1.02))z=nz;else hit=true;if(hit)break}if(hit)speed*=.25;changed=true}
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
-   for(const w of wheels)w.rotation.x+=motion.speed*dt*2.6;for(const w of modelWheels)w.rotateX(motion.speed*dt*2.6);if(canvas.dataset.playerMotion!=="Driving")canvas.dataset.playerMotion="Driving";
+   const spin=wheelSpinDelta(motion.speed,dt);
+   if(spin){wheelPhase=(wheelPhase+spin)%(Math.PI*2);for(const w of wheels)w.rotateX(spin);if(modelSteering){for(const w of modelSteering.spin)w.wheel.rotateX(spin*w.sign)}else for(const w of modelWheels)w.rotateX(-spin)}
+   const nextSteer=advanceSteering(steering,turn,motion.speed,dt);
+   if(nextSteer.left!==steering.left||nextSteer.right!==steering.right){applyPlayerSteering(nextSteer);shadowDirty=true;changed=true;}
+   if(canvas.dataset.playerMotion!=="Driving")canvas.dataset.playerMotion="Driving";
    car.position.set(x,heightAt(x,z)+.14,z);car.rotation.y=yaw;parked={x,z,yaw};
   }
   travelDistance+=Math.hypot(x-beforeMoveX,z-beforeMoveZ);
@@ -759,7 +779,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  function reset(){setPhotoOpen(false);clearGuide();invalidateTravel();arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
  function toggleWalk(){
-  if(photoPose||arena.state.status==="playing")return;jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;inspect=false;top=false;
+  if(photoPose||arena.state.status==="playing")return;jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;resetSteering();inspect=false;top=false;
   if(!walking){parked={x,z,yaw};const nx=x+1.7;if(!collides(nx,z,.36))x=nx;else if(!collides(x-1.7,z,.36))x-=1.7;else return;walking=true;walkAngle=yaw;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);}
   else if(!canEnter()){car.visible=true;for(const [dx,dz] of [[2.8,0],[-2.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw};car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=yaw;break}}}
   else{x=parked.x;z=parked.z;yaw=parked.yaw;carOrbit=0;walking=false;person.visible=false}
@@ -783,7 +803,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const wheelNames=new Set(["TR.DEF-Wheel.Ft.R","TR.DEF-Wheel.Ft.L","TR.DEF-Wheel.Bk.R","TR.DEF-Wheel.Bk.L"]);
    modelWheels=[];gltf.scene.traverse(o=>{if(wheelNames.has(o.userData.name??o.name))modelWheels.push(o);if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&m.name.includes("car_main_paint")){m.color.set(garageColor);realPaints.add(m);m.metalness=.42;m.roughness=.25;}}});
    canvas.dataset.garagePaintMaterials=String(realPaints.size);if(realPaints.size)canvas.dataset.garageHDColor=[...realPaints][0].color.getHexString();
-   const batch=batchCityVehicle(root);modelWheels=batch.wheels;canvas.dataset.modelWheels=String(modelWheels.length);canvas.dataset.vehicleMeshesBefore=String(batch.beforeMeshes);canvas.dataset.vehicleMeshesAfter=String(batch.afterMeshes);canvas.dataset.vehicleTriangles=String(batch.afterTriangles);
+   const batch=batchCityVehicle(root,{protectedNames:roadsterFrontBrakeNames});modelWheels=batch.wheels;
+   modelSteering=makeRoadsterSteeringRig(root,modelWheels);
+   if(modelSteering){applySteering(modelSteering.front,steering);for(const w of modelSteering.spin)w.wheel.rotateX(wheelPhase*w.sign)}
+   canvas.dataset.modelWheels=String(modelWheels.length);canvas.dataset.vehicleMeshesBefore=String(batch.beforeMeshes);canvas.dataset.vehicleMeshesAfter=String(batch.afterMeshes);canvas.dataset.vehicleTriangles=String(batch.afterTriangles);
    modelRoot=root;shadowDirty=true;car.add(root);const detailed=qualityTier!=="lite";root.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite");requestRender();
   }catch{if(!disposed)canvas.setAttribute("data-car-model","fallback")}finally{modelLoading=false}
  }
@@ -794,7 +817,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function pulseArena(){if(paused)return false;const did=arena.pulse(x,z);if(did){persistArenaResult();startBurst({x,z});callbacks.onArenaCue?.("burst");publish()}return did}
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}
  function jump(){if(!photoPose&&walking&&jumpY===0&&!paused){jumpV=4.85;jumpY=.015}}
- function clear(){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion}
+ function clear(preserveSteering=false){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion;if(!preserveSteering)resetSteering()}
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
   qualityTier=tier;highQuality=tier==="hd";const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
