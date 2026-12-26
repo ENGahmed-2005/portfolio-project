@@ -8,7 +8,7 @@ const ids = [...projectSlugs,...milestones];
 const showcase = "https://taqat.academy/showcase/cmqqm72sv0001js04n8mkyqbz";
 const read = ()=>readCards(localStorage.getItem(evidenceKey),ids);
 
-export default function EvidenceBoard({lang,initialView="all"}:{lang:Language;initialView?:"all"|"education"}){
+export default function EvidenceBoard({lang,initialView="all"}:{lang:Language;initialView?:"all"|"education"|"mine"}){
   const [saved,setSaved]=useState<string[]>([]);
   const [view,setView]=useState<"all"|"education"|"mine">(initialView);const mine=view==="mine";
   const [temporary,setTemporary]=useState(false);
@@ -40,7 +40,7 @@ export default function EvidenceBoard({lang,initialView="all"}:{lang:Language;in
       return {id,name,description,kind:id==="advanced"?t("In progress","قيد الإكمال"):t("Education & training","الدراسة والتدريب"),href:cvPath};
     })
   ];
-  return <aside className={styles.board} id="evidence" tabIndex={-1} aria-labelledby="board-heading">
+  return <aside className={styles.board} dir={lang==="ar"?"rtl":"ltr"} id="evidence" tabIndex={-1} aria-labelledby="board-heading">
     <h2 id="board-heading">{t("Ahmed’s achievement board","مجلس إنجازات أحمد")}</h2>
     <p>{t("Save cards on this device to revisit projects and training. Your collection is separate from game points and photos.","احفظ البطاقات على هذا الجهاز للرجوع إلى المشاريع والتدريب. مجموعتك مستقلة عن نقاط اللعبة والصور.")}</p>
     <div className={styles.controls}>
