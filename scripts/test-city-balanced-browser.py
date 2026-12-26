@@ -13,12 +13,12 @@ with sync_playwright() as p:
  req={};by={};cdp.on('Network.requestWillBeSent',lambda e:req.update({e['requestId']:e['request']['url']}));cdp.on('Network.loadingFinished',lambda e:by.update({e['requestId']:e.get('encodedDataLength',0)}))
  def models():return {u.rsplit('/',1)[-1]:by.get(k,0) for k,u in req.items() if '/models/' in u}
  def assert_balanced(roadster=False):
-  m=models();allowed={'gaza-avatar.glb','amk-roadster.glb'} if roadster else {'gaza-avatar.glb'};assert set(m)==allowed,m;return m
+  m=models();allowed={'amk-real-avatar-balanced.glb','amk-roadster.glb'} if roadster else {'amk-real-avatar-balanced.glb'};assert set(m)==allowed,m;return m
  page.goto(base+'/ar/',wait_until='domcontentloaded');expect(page.locator('[data-city-start="balanced"]')).to_be_enabled(timeout=90000);assert not models()
- shot(page,'quality-choices.png',page.locator('.city-start-screen'))
+ shot(page,'quality-choices.png',page.locator('[data-city-start="balanced"]'))
  page.locator('[data-city-start="balanced"]').click();board=page.locator('.city-stage');expect(board).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]')
- expect(cv).to_have_attribute('data-quality-tier','balanced');expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-car-model','lite');page.wait_for_timeout(500)
- before=assert_balanced(False);assert cv.get_attribute('data-pbr-materials') is None;shot(page,'balanced-before-car.png',board)
+ expect(cv).to_have_attribute('data-quality-tier','balanced');expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-balanced',timeout=120000);expect(cv).to_have_attribute('data-car-model','lite');page.wait_for_timeout(500)
+ before=assert_balanced(False);assert 0<before['amk-real-avatar-balanced.glb']<437000,before;assert cv.get_attribute('data-pbr-materials') is None;shot(page,'balanced-before-car.png',board)
  # F enters stylized car immediately; actual requested mesh upgrades in place.
  board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');expect(cv).to_have_attribute('data-car-model','tesla-roadster',timeout=120000);expect(cv).to_have_attribute('data-model-wheels','4')
  after=assert_balanced(True);shot(page,'balanced-car-ready.png',board)
@@ -27,9 +27,9 @@ with sync_playwright() as p:
  finally:page.keyboard.up('w')
  assert_balanced(True);board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','walking')
  # Explicit upgrade allows HDR and textures; downgrade uses cached fallback/no new model fetch.
- page.locator('[data-city-quality-toggle="balanced"]').click();expect(cv).to_have_attribute('data-quality-tier','hd');expect(cv).to_have_attribute('data-pbr-materials','4',timeout=120000)
+ page.locator('[data-city-quality-toggle="balanced"]').click();expect(cv).to_have_attribute('data-quality-tier','hd');expect(cv).to_have_attribute('data-pbr-materials','4',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-hd',timeout=120000);assert 'amk-real-avatar.glb' in models()
  page.locator('[data-city-quality-toggle="hd"]').click();expect(cv).to_have_attribute('data-quality-tier','lite');expect(cv).to_have_attribute('data-avatar-model','lite');expect(cv).to_have_attribute('data-car-model','lite')
- page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute('data-quality-tier','balanced');expect(cv).to_have_attribute('data-avatar-model','animated-human');expect(cv).to_have_attribute('data-car-model','tesla-roadster')
+ page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute('data-quality-tier','balanced');expect(cv).to_have_attribute('data-avatar-model','animated-human');expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-balanced');expect(cv).to_have_attribute('data-car-model','tesla-roadster')
  assert not errors,errors;data={'balanced_initial_models':before,'balanced_after_car_demand_models':after,'hd_models_after_explicit_upgrade':models()};(out/'balanced-network.json').write_text(json.dumps(data,indent=2));print(json.dumps(data),flush=True);page.close()
  # Cold portrait mobile should retain all four choices, Lite uses no models.
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');mr=[];mobile.on('request',lambda r:mr.append(r.url))

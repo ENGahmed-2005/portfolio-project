@@ -17,5 +17,11 @@ with sync_playwright() as p:
  try:page.wait_for_function("(s)=>{const b=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.physicsBodies)[0];return Math.hypot(b.x-s.x,b.z-s.z)>.35}",arg=start,timeout=50000)
  finally:c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  c.detach();expect(cv).to_have_attribute('data-player-speed','0.000',timeout=20000);shot(page,'mobile-physics.png')
+ hud=page.locator('[data-city-physics-zone]').bounding_box()
+ for selector in ['.host-talk','.city-joystick','.city-action']:
+  target=page.locator(selector).first
+  if target.is_visible():
+   other=target.bounding_box()
+   assert not (hud['x']<other['x']+other['width'] and hud['x']+hud['width']>other['x'] and hud['y']<other['y']+other['height'] and hud['y']+hud['height']>other['y']),(selector,hud,other)
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==before;assert not errs,errs;assert not any('/models/' in u for u in req),req
  print('390 mobile emulation: actual touch joystick displaces cube, no XP or model requests',flush=True);b.close()

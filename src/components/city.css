@@ -36,4 +36,4 @@
 @media(max-width:650px){.city-sea-hud{inset-block-start:5.3rem;max-width:57%;padding:.45rem .6rem}.city-sea-hud small{font-size:.68rem}}
 
 .city-physics-hud{position:absolute;z-index:4;inset-block-end:5.6rem;left:50%;right:auto;transform:translateX(-50%);display:grid;gap:.28rem;padding:.6rem .85rem;background:#173a37e8;color:#f0ebd8;border:1px solid #8fbcaa70;border-radius:10px;text-align:center;max-width:min(45%,25rem)}.city-physics-hud small{font-size:.73rem;line-height:1.45}.city-physics-hud span{color:#efd18a;font-size:.8rem;font-weight:700}
-@media(max-width:650px){.city-physics-hud{inset-block-end:9.3rem;max-width:57%;padding:.45rem .55rem}.city-physics-hud small{font-size:.67rem}}
+@media(max-width:650px){.city-physics-hud{inset-block-start:8.7rem;inset-block-end:auto;max-width:72%;padding:.35rem .55rem}.city-physics-hud small{font-size:.67rem}}

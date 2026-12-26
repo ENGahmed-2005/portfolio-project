@@ -23,3 +23,6 @@ gltf-transform optimize output/amk-real-avatar.glb \
 ```
 
 The script emits actual neutral-light front, three-quarter, side and clay renders and an animated GLB. It does not infer unseen facial details from a single reference, and the result is an approximated character, not a scan. Verify foot placement and clean animation/pose transitions in the real game before releasing a new avatar.
+
+
+For the Balanced tier, regenerate from the same unoptimized animated GLB with identical options except `--texture-size 384` and output `amk-real-avatar-balanced.glb`. The 16 meshes, 34 nodes, 25,711 vertices, 17 skin joints and Idle/Run/Walk clips are unchanged. This texture-only lower-resolution variant is 557456 bytes, SHA256 `222e4ea341d9d76c82400e657e38b9092357e9e9627c38b94555fda0a8dbd3e2`. HD retains its original 1024px asset; the higher-resolution replacement is loaded only when requested. No user photograph is included in either variant.

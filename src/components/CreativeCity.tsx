@@ -186,8 +186,8 @@ export function CreativeCity({lang}:{lang:Language}){
  const [soundEnabled,setSoundEnabled]=useState(false),[music,setMusic]=useState(true),[nature,setNature]=useState(true),[effects,setEffects]=useState(true),[soundControl,setSoundControl]=useState(false),[qualityTier,setQualityTier]=useState<CityQualityTier>("lite"),[inspection,setInspection]=useState(false),[sceneVisible,setSceneVisible]=useState(true),[reply,setReply]=useState<"good"|"bad"|null>(null),[toast,setToast]=useState("");
  const [graphicsStatus,setGraphicsStatus]=useState<"lite"|"loading"|"ready"|"partial">("lite");
  useEffect(()=>{if(mode!=="world")return;const check=()=>{const d=host.current?.querySelector<HTMLCanvasElement>("canvas[data-city-canvas]")?.dataset;if(!d)return;
-  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||qualityTier==="hd"&&(d.realAvatarModel==="fallback"||d.environmentAssets==="fallback"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
-  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.avatarModel==="animated-human"&&d.realAvatarModel==="ready"&&d.carModel==="tesla-roadster";
+  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||d.realAvatarModel==="fallback"&&(qualityTier==="hd"||!d.realAvatarQuality)||qualityTier==="hd"&&(d.residentModel==="fallback"||d.environmentAssets==="fallback"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
+  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&Boolean(d.realAvatarQuality)&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.residentModel==="ready"&&d.avatarModel==="animated-human"&&d.realAvatarModel==="ready"&&d.realAvatarQuality==="hd"&&d.carModel==="tesla-roadster";
   setGraphicsStatus(qualityTier==="lite"?"lite":partial?"partial":ready?"ready":"loading")};
   check();const timer=setInterval(check,650);return()=>clearInterval(timer);
  },[mode,qualityTier]);

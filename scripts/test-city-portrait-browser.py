@@ -19,7 +19,7 @@ with sync_playwright() as p:
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=120000)
   expect(cv).to_have_attribute('data-local-avatar-rig','portrait-jointed-v99')
   if tier=='balanced':
-   expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-rig',timeout=30000)
+   expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-balanced',timeout=30000)
   else:expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-local')
   page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00')
   front(page,cv,tier+'-portrait-front.png')

@@ -236,5 +236,11 @@
     "sha256": "a469d25086cce71f8a0adc76f287b158bc31b6d95db68e95cd6dea94d3b45cdc",
     "bytes": 774980
   },
-  "user_photo_bundled": false
+  "user_photo_bundled": false,
+  "derived_balanced_model": {
+    "path": "public/models/amk-real-avatar-balanced.glb",
+    "sha256": "222e4ea341d9d76c82400e657e38b9092357e9e9627c38b94555fda0a8dbd3e2",
+    "bytes": 557456,
+    "texture_max": 384
+  }
 }

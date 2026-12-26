@@ -18,3 +18,8 @@ eyelashes01, male_casualsuit01. Authored facial shape/skin details, hair
 fitting, cloth weights and game rig mapping; no user photograph is in the
 GLB or used as an albedo projection. Original V99 CC-BY rig, Idle/Walk/Run
 clips and sneaker geometry/materials are retained; see attribution above.
+
+V106 Balanced player: amk-real-avatar-balanced.glb is the same derivative
+rig/geometry and animations, using lower-resolution WebP textures (384px).
+The same attribution and CC0/CC-BY notices above apply. No authored face
+photo, decal or new external asset is included.

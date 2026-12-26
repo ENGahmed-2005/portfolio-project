@@ -37,7 +37,7 @@ with sync_playwright() as p:
    expect(cv).to_have_attribute('data-player-motion','Idle',timeout=40000);shot(page,'stop.png')
    page.keyboard.press('Space');expect(cv).to_have_attribute('data-player-motion','Jump',timeout=40000);shot(page,'jump.png');expect(cv).to_have_attribute('data-player-motion','Idle',timeout=40000);expect(cv).to_have_attribute('data-jump-height','0.00',timeout=40000);shot(page,'land.png')
    page.locator('[data-city-quality-toggle="hd"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-local',timeout=40000)
-   page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-rig',timeout=40000)
+   page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-balanced',timeout=40000)
    page.locator('[data-city-quality-toggle="balanced"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-hd',timeout=40000)
   assert not errs,errs;print(kind,'actual in-game front/quarter/profile/follow; detailed rig loaded',flush=True);page.close()
  b.close()
