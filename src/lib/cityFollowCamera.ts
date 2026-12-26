@@ -13,7 +13,14 @@ const finite=(n:number,fallback=0)=>Number.isFinite(n)?n:fallback;
 const clamp=(n:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,n));
 /** Requested arm and eye height go through the existing camera collision
  * solver. This is not a promise that a wide arm fits a narrow street. */
-export function followCameraRequest(preset:FollowCameraPreset,walking:boolean,studioFocus:number,constrainedFocus:number,pitch:number,jump:number){
+export const FOLLOW_ZOOM_MIN=.72,FOLLOW_ZOOM_MAX=1.45;
+export function normalizeFollowZoom(value:number){return clamp(finite(value,1),FOLLOW_ZOOM_MIN,FOLLOW_ZOOM_MAX)}
+/** Wheel deltas are normalized across pixel, line and page wheel modes. */
+export function advanceFollowZoom(value:number,deltaY:number,deltaMode=0){
+ const pixels=clamp(finite(deltaY)*(deltaMode===1?16:deltaMode===2?160:1),-450,450);
+ return normalizeFollowZoom(normalizeFollowZoom(value)*Math.exp(pixels*.0015));
+}
+export function followCameraRequest(preset:FollowCameraPreset,walking:boolean,studioFocus:number,constrainedFocus:number,pitch:number,jump:number,zoom=1){
  const f=clamp(finite(studioFocus),0,1),c=clamp(finite(constrainedFocus),0,1),p=finite(pitch),j=Math.max(0,finite(jump));
  let distance=walking?9.2+f*4:16.2;
  let height=walking?3.9+f*.9:7;
@@ -22,5 +29,6 @@ export function followCameraRequest(preset:FollowCameraPreset,walking:boolean,st
   case "near":distance=walking?6.5+f*3:11.2;height=walking?3.0+f*.8:5.0;ahead=walking?1.55:3.2;break;
   case "wide":distance=walking?14+f*3:22;height=walking?5.8+f*.9:9.3;ahead=walking?2.8:5.7;break;
  }
- return {distance,height:Math.max(1.8,height+p+j*.7),ahead,lookHeight:(walking?1.4+f*.9+c:1.15)+j*.6};
+ const z=normalizeFollowZoom(zoom);
+ return {distance:distance*z,height:Math.max(1.8,height*(1+(z-1)*.65)+p+j*.7),ahead:ahead*(1+(z-1)*.4),lookHeight:(walking?1.4+f*.9+c:1.15)+j*.6};
 }

@@ -25,3 +25,14 @@ for(const walking of [true,false])for(const preset of ['near','standard','wide']
  const denied=chooseCityCameraFraming({...options,clear:()=>false});assert(!denied.confirmed&&denied.checks<=24);
 }
 console.log('PASS exact original defaults, bounded follow requests, invalid preference, near/wide cycle, and existing collision fallback for all six modes.');
+const {advanceFollowZoom,normalizeFollowZoom,FOLLOW_ZOOM_MIN,FOLLOW_ZOOM_MAX}=await import('../src/lib/cityFollowCamera.ts');
+assert.equal(normalizeFollowZoom(NaN),1);
+assert(advanceFollowZoom(1,120)>1&&advanceFollowZoom(1,-120)<1);
+assert.equal(advanceFollowZoom(FOLLOW_ZOOM_MAX,9999),FOLLOW_ZOOM_MAX);
+assert.equal(advanceFollowZoom(FOLLOW_ZOOM_MIN,-9999),FOLLOW_ZOOM_MIN);
+assert.equal(advanceFollowZoom(1,1,1),advanceFollowZoom(1,16,0));
+for(const walking of [true,false])for(const preset of ['near','standard','wide']){
+ const a=followCameraRequest(preset,walking,0,0,0,0,.72),b=followCameraRequest(preset,walking,0,0,0,0,1.45);
+ assert(a.distance<b.distance&&a.height<b.height&&a.ahead<b.ahead&&a.lookHeight===b.lookHeight);
+}
+console.log('PASS bounded mouse-wheel normalization and existing default-preset identity');
