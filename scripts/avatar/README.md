@@ -41,3 +41,6 @@ gltf-transform optimize /path/to/resident-workspace/output/amk-real-avatar.glb /
 ```
 
 Output 542084 B; SHA256 `4df60eb88e9cf9be5e74916fb9506e4f283146f771bca837cebdec870ef5468a`. Runtime uses deterministic stature, shirt, skin and hair colors for generic variants, not copies of Ahmed's player. Only HD requests this model; no extra model in Balanced/Lite.
+
+## V116 separate refined player generator
+The earlier sources remain untouched to reproduce V103/V106 and V109 independently. V116 uses `refined-v116/prepare_textures.py` in the same asset-workspace layout and `refined-v116/build_full_character.py` with `AMK_ASSET_DIR` and explicit `AMK_BASE_RIG` pointing to the existing licensed game rig. These scripts generate all details from anatomical geometry and generic CC0 maps, with no input photograph. Compress outputs as above at 1024px HD or 256px Balanced; both preserve the same 17 skin joints and Idle/Run/Walk clips, plus runtime Jump/Swimming. See `asset-sources.json` for exact current binary checksums. This is a visual approximation, not a scan or exact resemblance claim.

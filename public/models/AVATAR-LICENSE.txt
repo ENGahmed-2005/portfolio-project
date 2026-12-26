@@ -5,7 +5,7 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://cre
 Original model and Idle, Walk, Run animations authored by vinish.dev. No asset changes; file renamed gaza-avatar.glb for this project.
 Generic walking avatar, not a likeness or scan of Ahmed Kahlout.
 
-Runtime customization in AMK Creative City: the player-only head/hair replacement and procedural Jump animation are original stylized additions. The licensed original body, skeleton and Idle/Walk/Run clips remain credited above; generic NPC clones retain their original face. The portrait is an interpretation of Ahmed's public portfolio photo, not an exact scan or biometric reconstruction.
+Runtime customization in AMK Creative City: the player-only head/hair replacement and procedural Jump animation are original stylized additions. The licensed original body, skeleton and Idle/Walk/Run clips remain credited above; generic NPC clones retain their original face. The portrait is an interpretation of an approved visual reference, not an exact scan or biometric reconstruction.
 
 V103 detailed player: an anatomical, clothed AMK player built in Blender
 4.3.2 from MakeHuman's official CC0 basemesh and morph/weight data (commit
@@ -30,3 +30,11 @@ UV skin, distinct generic shape weights, no facial hair customization,
 recolored garment; same CC0 source files and credited original CC-BY
 rig/sneaker/actions as above. It does not represent an actual person.
 The personal AMK player and generic resident are separate runtime assets.
+
+V116 independently modeled player refinement: adjusted anatomical geometry,
+original full hair ribbons, brows and generic UV stubble/skin tints. Uses the
+same credited CC0 MakeHuman input assets and V99 CC-BY rig and animation
+sources; the original photograph is not packaged or projected onto the mesh.
+The personal character remains an interpretation rather than an exact likeness.
+HD uses WebP textures up to 1024px; Balanced uses up to 256px for lower transfer.
+The generic resident remains the independently generated V109 asset.
