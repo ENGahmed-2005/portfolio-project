@@ -20,7 +20,7 @@ export default function CityQualityChoices({lang, hydrated, mode, slow, onChoose
   const recommended: Tier = slow ? "lite" : "balanced";
   const cards = [
     { id:"lite" as const, name:t("Lightweight 3D","ثلاثي الأبعاد خفيف"), description:t("Stylized local models; no detailed model downloads.","مجسّمات مبسّطة محلية؛ بلا تنزيل نماذج تفصيلية."), tag:t("LITE","خفيف"), icon:"◇" },
-    { id:"balanced" as const, name:t("Balanced 3D","ثلاثي الأبعاد متوازن"), description:t("Animated person (~0.9 MB); detailed car on entry or inspection (~1.2 MB). No HD world textures or shadows.","شخصية متحركة (~0.9 م.ب) وسيارة تفصيلية عند الركوب أو المعاينة (~1.2 م.ب). بلا خامات أو ظلال عالم HD."),tag:t("BALANCED","متوازن"),icon:"◎" },
+    { id:"balanced" as const, name:t("Balanced 3D","ثلاثي الأبعاد متوازن"), description:t("Animated character model (~0.54 MB file); detailed car when entering or inspecting (~1.2 MB), plus engine. No HD textures or shadows.","ملف نموذج الشخصية المتحركة (~0.54 م.ب)، والسيارة عند الركوب أو المعاينة (~1.2 م.ب)، إضافة للمحرك. بلا خامات HD أو ظلال."),tag:t("BALANCED","متوازن"),icon:"◎" },
     { id:"hd" as const, name:t("Full graphics HD","رسومات عالية HD"),description:t("Full detailed world assets, textures and shadows. Higher data and device demands.","عالم مفصّل بخامات وظلال عالية؛ يتطلب بيانات وقدرة جهاز أكبر."),tag:t("HD","HD"),icon:"✦" },
   ];
   return (

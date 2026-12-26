@@ -85,6 +85,7 @@ import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAn
 import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
 import {createLocalAvatar,createLocalResident} from "./cityLocalAvatar";
+import {cityIdlePose} from "@/lib/cityIdlePose";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
@@ -560,6 +561,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const person=new T.Group();scene.add(person);person.visible=true;
  const localAvatar=createLocalAvatar();person.add(localAvatar.root);
  const arms=localAvatar.arms,legs=localAvatar.legs,elbows=localAvatar.elbows,knees=localAvatar.knees;
+ const localTorso=localAvatar.root.getObjectByName("clothes-and-face")!,localPortrait=localAvatar.root.getObjectByName("amk-portrait-head")!;
+ const idleTorsoDepth=localTorso.scale.z,idleHeadYaw=localPortrait.rotation.y,idleHeadTilt=localPortrait.rotation.z;
  const backTexture=texture("AMK","","#d7bb81");textures.push(backTexture);const back=new T.Mesh(new T.PlaneGeometry(.35,.135),new T.MeshBasicMaterial({map:backTexture}));back.position.set(0,1.21,.195);person.add(back);
  canvas.dataset.localAvatarRig="portrait-jointed-v99";canvas.dataset.avatarPortrait="amk-stylized-local";
  const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=true,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,disposed=false,forceDraw=false,forceCameraSnap=false;
@@ -825,6 +828,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
   for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
   const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top&&!inside,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);
+  // Only sample on frames already requested by the world. The same visual
+  // clock freezes during photo/pause; primary pose and movement still own limbs.
+  const idle=cityIdlePose(waterClock.seconds,!reduced&&walking&&!boatRide&&!top&&person.visible&&localAvatar.root.visible&&Math.abs(motion.speed)<.12&&jumpY<=.001);
+  localTorso.scale.z=idleTorsoDepth*(1+idle.breath);localPortrait.rotation.y=idleHeadYaw+idle.look;localPortrait.rotation.z=idleHeadTilt+idle.tilt;
+  canvas.dataset.localIdlePose=[idle.breath,idle.look,idle.tilt].map(v=>v.toFixed(4)).join(",");
   palmWindTime.value=waterClock.seconds;palmWindStrength.value=palmWindAmplitude(weatherMode,reduced);
   let activePalms=0,maxPalmAngle=0,samplePalm="";
   for(const slot of detailedProps){const foliage=slot.foliage;if(slot.kind!=="palm"||!foliage||!slot.model?.visible)continue;
