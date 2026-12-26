@@ -1,0 +1,13 @@
+.tree{margin-top:48px;border-top:1px solid #567169;padding-top:18px;scroll-margin-top:12px}
+.tree h3{font-size:20px;color:#efc785}
+.tree ul{list-style:none;padding:0;margin:0 0 22px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.tree li{position:relative;background:#21443d;border-radius:12px;padding:20px;margin-top:16px;display:flex;flex-direction:column;align-items:flex-start}
+.tree li:before{content:"";position:absolute;inset-inline-start:0;top:-16px;height:15px;width:28px;border-inline-start:2px solid #efc785;border-bottom:2px solid #efc785;border-end-start-radius:10px}
+.tree li strong{font-size:21px}
+.tree li a{color:#ffdda4;padding-block:6px}
+.tree li p{margin:10px 0 20px}
+.tree li button,.bar button{margin-top:auto;background:#efc785;color:#132f2a;padding:11px 14px;border:0;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+.preview{margin:auto;width:min(930px,97vw);max-width:97vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:0 clamp(10px,2vw,24px) 20px;background:#132f2a;color:#faf4e6;border:1px solid #567169;border-radius:15px;scroll-padding-top:80px}
+.preview::backdrop{background:#061715dc}
+.bar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;background:#132f2a;padding:10px 0;border-bottom:1px solid #567169;margin-bottom:12px}
+.tree button:focus-visible,.preview :focus-visible{outline:3px solid #ffbd55;outline-offset:3px}
