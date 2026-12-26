@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {marketBounds,marketStalls} from "@/lib/cityCoastalMarketData";
+import {marketBounds,marketStalls} from "../lib/cityCoastalMarketData";
+import {marketGoodsPixels,goodsTileUv,foldedClothMesh,textileFolds,textileRolls,GOODS_TILES} from "../lib/cityMarketGoods";
 
 /** Small hand-authored scene, all original geometry/textures. Batched by
  * material; canvas atlas has Arabic/English labels, no external image. */
@@ -31,27 +32,42 @@ function paving(){
 }
 export function addCityCoastalMarket(scene:T.Object3D){
  const group=new T.Group();group.name="Coastal market / original artisan promenade";scene.add(group);
- const labels=atlas(),floor=paving(),r=random(13845);
+ const labels=atlas(),floor=paving(),r=random(13845);let colorRand=r;
+ const goodsPixels=marketGoodsPixels(),goodsMap=new T.DataTexture(goodsPixels.rgba,goodsPixels.width,goodsPixels.height);
+ goodsMap.colorSpace=T.SRGBColorSpace;goodsMap.magFilter=T.LinearFilter;goodsMap.minFilter=T.LinearMipmapLinearFilter;goodsMap.generateMipmaps=true;goodsMap.needsUpdate=true;
  const material:Record<Batch,T.MeshStandardMaterial>={
   ground:new T.MeshStandardMaterial({vertexColors:true,map:floor,roughness:.98}),
   frame:new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),
-  goods:new T.MeshStandardMaterial({vertexColors:true,roughness:.86}),
+  goods:new T.MeshStandardMaterial({vertexColors:true,map:goodsMap,roughness:.86}),
   cloth:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}),
   sign:new T.MeshStandardMaterial({vertexColors:true,map:labels,side:T.FrontSide,roughness:.9}),
  };
  const batches:Record<Batch,T.BufferGeometry[]>={ground:[],frame:[],goods:[],cloth:[],sign:[]};
- const raw=[new T.BoxGeometry(1,1,1),new T.PlaneGeometry(1,1),new T.CylinderGeometry(.5,.46,1,8),new T.IcosahedronGeometry(.5,0),new T.LatheGeometry([new T.Vector2(0,0),new T.Vector2(.31,0),new T.Vector2(.42,.15),new T.Vector2(.45,.55),new T.Vector2(.32,.83),new T.Vector2(.24,.9),new T.Vector2(.26,1),new T.Vector2(.15,1),new T.Vector2(.15,.87)],10)];
- const [cube,plane,cylinder,fruit,pot]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
+ const raw:T.BufferGeometry[]=[new T.BoxGeometry(1,1,1),new T.PlaneGeometry(1,1),new T.CylinderGeometry(.5,.46,1,8),new T.IcosahedronGeometry(.5,0),new T.LatheGeometry([new T.Vector2(0,0),new T.Vector2(.31,0),new T.Vector2(.42,.15),new T.Vector2(.45,.55),new T.Vector2(.32,.83),new T.Vector2(.24,.9),new T.Vector2(.26,1),new T.Vector2(.15,1),new T.Vector2(.15,.87)],10)];
+ // Distinct shallow bowls and tall storage jars reuse the original ten-segment
+ // lathe budget; woven cloth is a chamfered, gently tapered folded solid.
+ const profile=(points:number[][])=>new T.LatheGeometry(points.map(p=>new T.Vector2(p[0],p[1])),10);
+ raw.push(profile([[0,0],[.27,0],[.34,.22],[.43,.55],[.48,.82],[.48,.96],[.42,1],[.365,.94],[.30,.61]]),
+  profile([[0,0],[.28,0],[.35,.12],[.39,.54],[.24,.78],[.19,.91],[.23,1],[.14,1],[.14,.81]]),
+  new T.CircleGeometry(.5,10));
+ const [cube,plane,cylinder,fruit,pot,bowl,jar,disc]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
+ const foldData=foldedClothMesh(),fold=new T.BufferGeometry();
+ fold.setAttribute("position",new T.BufferAttribute(foldData.position,3));fold.setAttribute("uv",new T.BufferAttribute(foldData.uv,2));fold.computeVertexNormals();
  const m=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),rgb=new T.Color();
  function addColor(g:T.BufferGeometry,b:Batch,hex:string,variance=0){rgb.set(hex);const n=g.getAttribute("position").count,a=new Float32Array(n*3);
-  for(let i=0;i<n;i+=3){const v=1+(r()-.5)*variance;for(let k=i;k<Math.min(i+3,n);k++){a[k*3]=rgb.r*v;a[k*3+1]=rgb.g*v;a[k*3+2]=rgb.b*v;}}
+  for(let i=0;i<n;i+=3){const v=1+(colorRand()-.5)*variance;for(let k=i;k<Math.min(i+3,n);k++){a[k*3]=rgb.r*v;a[k*3+1]=rgb.g*v;a[k*3+2]=rgb.b*v;}}
   g.setAttribute("color",new T.BufferAttribute(a,3));batches[b].push(g);
  }
- function shape(g:T.BufferGeometry,b:Batch,hex:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0,variance=0,row?:number){
+ function shape(g:T.BufferGeometry,b:Batch,hex:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0,variance=0,row?:number,goodsTile=0,glazed=false){
   m.compose(p.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),s.set(w,h,d));const k=g.clone().applyMatrix4(m),uv=k.getAttribute("uv");
   if(b==="ground"){const pos=k.getAttribute("position");for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)/2.6,pos.getZ(i)/2.6);}
   if(row!==undefined)for(let i=0;i<uv.count;i++)uv.setY(i,(3-row+.016+uv.getY(i)*.968)/4);
+  if(b==="goods")for(let i=0;i<uv.count;i++){const [u,v]=goodsTileUv(goodsTile,uv.getX(i),uv.getY(i));uv.setXY(i,u,v)}
   addColor(k,b,hex,variance);
+  if(glazed){const src=g.attributes.position,colors=k.attributes.color;for(let i=0;i<src.count;i++){
+   const height=src.getY(i),tint=height>=.90?.73:height>=.50&&height<=.60?1.10:1;
+   colors.setXYZ(i,colors.getX(i)*tint,colors.getY(i)*tint,colors.getZ(i)*tint);
+  }}
  }
  const box=(b:Batch,hex:string,x:number,y:number,z:number,w:number,h:number,d:number)=>shape(cube,b,hex,x,y,z,w,h,d);
  const flat=(b:Batch,hex:string,x:number,y:number,z:number,w:number,d:number)=>shape(plane,b,hex,x,y,z,w,d,1,-Math.PI/2);
@@ -120,17 +136,23 @@ export function addCityCoastalMarket(scene:T.Object3D){
   }else if(o.kind==="pottery"){
    for(let j=0;j<7;j++){
     const xx=j%2?x+.41:x-.19,zz=z-1.27+j*.40,k=.40+(j%3)*.1;
-    shape(pot,"goods",["#b97755","#c9ac7f","#6e8b83","#a76348"][j%4],xx,1.045,zz,k,.31+(j%4)*.06,k,0,j*.3,0,.075);
+    const vessel=[bowl,jar,pot][j%3],height=j%3===0?.22+(j%2)*.025:j%3===1?.47+(j%2)*.04:.31+(j%4)*.045;
+    shape(vessel,"goods",["#b97755","#c9ac7f","#6e8b83","#a76348"][j%4],xx,1.045,zz,k,height,k,0,j*.3,0,.075,undefined,0,true);
    }
-   for(let j=0;j<5;j++)shape(pot,"goods",j%2?"#bd835d":"#bfbaa0",back+.23,1.525,z-1.28+j*.64,.36,.31,.36,0,j*.25,0,.075);
-   for(let j=0;j<4;j++)shape(pot,"goods",j%2?"#748e84":"#d8b787",back+.25,2.04,z-1.06+j*.71,.33,.24,.33);
+   for(let j=0;j<5;j++)shape(j%2?jar:bowl,"goods",j%2?"#bd835d":"#bfbaa0",back+.23,1.525,z-1.28+j*.64,.36,j%2?.34:.19,.36,0,j*.25,0,.075,undefined,0,true);
+   for(let j=0;j<4;j++)shape(j%2?bowl:pot,"goods",j%2?"#748e84":"#d8b787",back+.25,2.04,z-1.06+j*.71,.33,j%2?.16:.24,.33,0,0,0,.03,undefined,0,true);
   }else{
-   for(let j=0;j<7;j++){
-    const zz=z-1.19+j*.39;
-    for(let k=0;k<3;k++)box("goods",["#5c817c","#b77960","#d8bc88","#b2b8a3","#808eae"][(j+k)%5],x+.28,1.08+k*.075,zz,.72,.077,.32);
-    box("goods","#e4cc9d",x+.28,1.24,zz,.72,.15,.035);
+   // New folds vary their placement and thickness. A separate colour stream
+   // keeps all pre-existing stall/awning/sign colours exactly deterministic.
+   colorRand=random(94173);
+   for(const f of textileFolds(x,z))shape(fold,"goods",f.color,f.x,f.y,f.z,f.w,f.h,f.d,0,f.rotation,0,.026,undefined,f.tile);
+   for(const roll of textileRolls(back,z)){
+    shape(cylinder,"goods",roll.color,roll.x,roll.y,roll.z,roll.diameter,roll.length,roll.diameter,0,0,Math.PI/2,.025,undefined,roll.tile);
+    shape(disc,"goods","#d3bf9e",roll.x+roll.length/2+.002,roll.y,roll.z,roll.diameter*.91,roll.diameter*.91,1,0,Math.PI/2,0,0,undefined,7);
    }
-   for(let j=0;j<4;j++)shape(cylinder,"goods",["#6f8b98","#af6650","#d6b37e","#749282"][j],back+.23,1.66,z-.94+j*.61,.31,.63,.31,Math.PI/2,0,0);
+   colorRand=r;
+   const oldFaces=28*cube.attributes.position.count/3+4*cylinder.attributes.position.count/3;
+   for(let n=0;n<oldFaces;n++)r();
   }
  }
  // Entrance blade sign is attached to the final stall (within footprint);
@@ -144,6 +166,6 @@ export function addCityCoastalMarket(scene:T.Object3D){
   const geo=mergeGeometries(list,false);list.forEach(g=>g.dispose());if(!geo)continue;
   triangles+=geo.getAttribute("position").count/3;const mesh=new T.Mesh(geo,material[b]);mesh.castShadow=b!=="ground"&&b!=="sign";mesh.receiveShadow=true;group.add(mesh);drawBatches++;
  }
- [...raw,cube,plane,cylinder,fruit,pot].forEach(g=>g.dispose());
- return {group,textures:[labels,floor],stats:{triangles,batches:drawBatches,stalls:marketStalls.length}};
+ [...raw,cube,plane,cylinder,fruit,pot,bowl,jar,disc,fold].forEach(g=>g.dispose());
+ return {group,textures:[labels,floor,goodsMap],stats:{triangles,batches:drawBatches,stalls:marketStalls.length,goodsAtlas:GOODS_TILES}};
 }

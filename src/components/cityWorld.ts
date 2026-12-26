@@ -189,7 +189,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
  const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
- const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);
+ const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);canvas.dataset.marketGoodsAtlas=String(market.stats.goodsAtlas);canvas.dataset.marketDrawBatches=String(market.stats.batches);
  const streetTreeMaterials=makeStreetTreeMaterials();if(streetTreeMaterials.texture)surfaceTextures.push(streetTreeMaterials.texture);
  let streetTreeCount=0,streetTreeTriangles=0,streetTreeCards=0,streetTreeOliveSlots=0;
  function tree(x:number,z:number){if(librarySightlineClear(x,z))return;const start=scene.children.length;
