@@ -131,6 +131,29 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
    }
   }
  }
+ if(id==="skills"){
+  // Three original practice display panels on the existing physical desk.
+  // No screenshots of live accounts or real credentials, no backend request.
+  const atlas=document.createElement("canvas");atlas.width=768;atlas.height=192;
+  const d=atlas.getContext("2d");
+  if(d){
+   const screens=[["REACT UI","GET /products","Render JSON"],["EXPRESS / NODE","200 OK","Return JSON"],["POSTGRESQL","SELECT id, name","FROM products"]];
+   for(let i=0;i<3;i++){
+    const x=i*256;d.fillStyle="#18352c";d.fillRect(x,0,256,192);d.fillStyle="#c6aa70";d.fillRect(x+3,3,250,3);
+    d.textAlign="left";d.textBaseline="middle";d.direction="ltr";
+    d.fillStyle="#e1cb92";d.font="bold 21px Arial";d.fillText(screens[i][0],x+12,27,232);
+    d.fillStyle="#e0f1cf";d.font="bold 20px monospace";d.fillText(screens[i][1],x+12,80,232);d.fillText(screens[i][2],x+12,116,232);
+    d.fillStyle="#8cb9a5";d.font="bold 18px Arial";d.fillText("FICTIONAL LAB",x+12,166,232);
+   }
+   const tex=new T.CanvasTexture(atlas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;textures.push(tex);
+   const mat=new T.MeshBasicMaterial({map:tex});unique.push(mat);
+   const desk=interiorObstacles[0];
+   for(const [i,x] of [-.93,0,.93].entries()){
+    const geom=new T.PlaneGeometry(.54,.25);const uv=geom.getAttribute("uv");for(let j=0;j<uv.count;j++)uv.setX(j,(i*256+2+uv.getX(j)*252)/768);
+    decorGeometries.push(geom);const screen=new T.Mesh(geom,mat);screen.position.set(x,1.27,desk.z+.022);root.add(screen);
+   }
+  }
+ }
  if(stockTexture&&stockPos.length){const labels=new T.BufferGeometry();labels.setAttribute("position",new T.Float32BufferAttribute(stockPos,3));labels.setAttribute("uv",new T.Float32BufferAttribute(stockUv,2));labels.setIndex(stockIdx);labels.computeVertexNormals();decorGeometries.push(labels);const material=new T.MeshStandardMaterial({map:stockTexture,roughness:.89});unique.push(material);const mesh=new T.Mesh(labels,material);mesh.receiveShadow=true;root.add(mesh)}
  // Layered wall trim, frosted decorative window niches and contextual signs.
  // All wall details stay within the existing inaccessible wall margin.
@@ -149,14 +172,16 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  }
  const panel=document.createElement("canvas");panel.width=512;panel.height=256;const pc=panel.getContext("2d")!;
  pc.fillStyle="#233e39";pc.fillRect(0,0,512,256);pc.strokeStyle="#d1b77d";pc.lineWidth=6;pc.strokeRect(9,9,494,238);
- pc.fillStyle="#e7d8b5";pc.textAlign="center";pc.textBaseline="middle";pc.font="bold 42px Arial";pc.direction="rtl";pc.fillText(style.title,256,86,470);pc.direction="ltr";pc.font="bold 26px Arial";pc.fillText(style.en,256,173,470);
+ pc.fillStyle="#e7d8b5";pc.textAlign="center";pc.textBaseline="middle";pc.font="bold 42px Arial";pc.direction="rtl";pc.fillText(id==="skills"?"PERN":style.title,256,86,470);pc.direction="ltr";pc.font="bold 26px Arial";pc.fillText(id==="skills"?"WEB · API · DATA":style.en,256,173,470);
  const pt=new T.CanvasTexture(panel);pt.colorSpace=T.SRGBColorSpace;textures.push(pt);const pm=new T.MeshBasicMaterial({map:pt});unique.push(pm);const pg=new T.PlaneGeometry(2.4,1.2);
  for(const side of [-1,1]){const p=new T.Mesh(pg,pm);p.rotation.y=-side*Math.PI/2;p.position.set(side*7.64,2.38,-3);root.add(p)}
  // Reusable local sign atlas: true station identity, not fabricated project screenshots.
  const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d")!;
  ctx.fillStyle="#1d3931";ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle="#e8cd93";ctx.lineWidth=8;ctx.strokeRect(12,12,1000,488);
  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e3c58b";ctx.font="bold 34px Arial";ctx.fillText(id==="skills"?"PERN / DEVELOPMENT":"AMK / INTERIOR",512,72);
- ctx.fillStyle="#fff2d0";ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420);
+ ctx.fillStyle="#fff2d0";
+ if(id==="skills"){ctx.direction="rtl";ctx.font="bold 70px Arial";ctx.fillText(spec.ar,512,174,960);ctx.direction="ltr";ctx.font="bold 86px Arial";ctx.fillText("PERN STACK",512,282,960);ctx.fillStyle="#e3c58b";ctx.font="bold 39px Arial";ctx.fillText("REACT  ·  EXPRESS / NODE  ·  POSTGRESQL",512,420,960)}
+ else{ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
  const signGeo=new T.PlaneGeometry(ordinaryHome||ordinaryShop?3.5:8.4,ordinaryHome||ordinaryShop?1.75:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome||ordinaryShop?3.15:2.49,-9.82);root.add(sign);
  if(decor&&textileMaterial){
