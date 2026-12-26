@@ -42,4 +42,3 @@
 
 .city-sea-touch{display:none}@media(pointer:coarse){.city-sea-keyboard{display:none}.city-sea-touch{display:inline}}
 
-.city-look-sensitivity{display:flex;align-items:center;gap:.7rem;color:#ece8d7;font-size:.84rem}.city-look-sensitivity select{background:#263f35;color:#f5eed9;border:1px solid #9ba88f;border-radius:.45rem;padding:.35rem .55rem;min-height:2.5rem;font:inherit}

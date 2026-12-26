@@ -9,3 +9,5 @@ export {default as CityTrainingHUD} from "./CityTrainingHUD";
 
 export {default as CityPhotoAlbum} from "./CityPhotoAlbum";
 export {writeCityAlbum} from "@/lib/cityPhotoAlbum";
+
+export {default as CityFollowOptions} from "./CityFollowOptions";
