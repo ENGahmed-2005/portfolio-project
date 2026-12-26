@@ -29,7 +29,7 @@ with sync_playwright() as p:
   page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00');expect(cv).to_have_attribute('data-player-z','44.00')
   back=photo(page,cv,tier+'-back.png',0,4,2,35);front=photo(page,cv,tier+'-front.png',180,4,2,35)
   if not os.environ.get('CITY_AVATAR_BASELINE'):
-   assert back['rig']=='tailored-local-v70' and front['rig']=='tailored-local-v70'
+   assert back['rig']=='portrait-jointed-v99' and front['rig']=='portrait-jointed-v99'
    if tier=='hd':
     page.locator('[data-city-quality-toggle="hd"]').click(timeout=90000);expect(cv).to_have_attribute('data-avatar-model','lite',timeout=90000)
     downgrade=photo(page,cv,'hd-downgrade-back.png',0,4,2,35)

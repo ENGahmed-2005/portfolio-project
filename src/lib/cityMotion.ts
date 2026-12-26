@@ -10,6 +10,6 @@ export function measureCityMotion(previous:CityMotion,dx:number,dz:number,dt:num
  return {speed,blockedSeconds,blocked:blockedSeconds>=.4};
 }
 export const citySpeedKmh=(metresPerSecond:number)=>Math.round(Math.abs(metresPerSecond)*3.6);
-export const cityWalkAnimation=(speed:number,jumpHeight:number)=>jumpHeight>0||Math.abs(speed)<.12?"Idle":speed>4.1?"Run":"Walk";
+export const cityWalkAnimation=(speed:number,jumpHeight:number)=>jumpHeight>0?"Jump":Math.abs(speed)<.12?"Idle":speed>4.1?"Run":"Walk";
 /** Route recovery must still recognize a held direction when collision makes measured speed zero. */
 export const hasCityMotionIntent=(speed:number,blocked?:boolean)=>Boolean(blocked)||Math.abs(speed)>=.3;

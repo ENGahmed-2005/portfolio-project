@@ -1,14 +1,15 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {createPortraitHead} from "./cityPortraitAvatar";
 type Ring={y:number;rx:number;rz:number;z?:number};
 type Part={group:T.Group;geometries:Map<number,T.BufferGeometry[]>};
-const palette=["#245357","#37696a","#173b40","#273a3c","#35484a","#20282a","#77807a","#bf8d65","#a87551","#272d2a","#352d2a","#dfc58e"];
-/** Original fictional, low-data pedestrian. No imported model or real-person likeness.
+const palette=["#263c58","#3d5775","#182a40","#30445d","#3b526b","#dad8d1","#eeece4","#bb8761","#a87551","#171514","#332720","#dfc58e"];
+/** Original low-data player, stylized around the published portfolio portrait.
  * Keep historical shoulder/hip pivots and neutral height so movement remains unchanged. */
 export function createLocalAvatar(){
  const root=new T.Group();root.name="amk-local-avatar";
  const mats=palette.map((color,i)=>{const material=new T.MeshStandardMaterial({color,roughness:i===6?.87:.83,metalness:0});material.name="local-clothing-"+i;return material});
- const part=(name:string,x=0,y=0,z=0):Part=>{const group=new T.Group();group.name=name;group.position.set(x,y,z);root.add(group);return {group,geometries:new Map()}};
+ const part=(name:string,x=0,y=0,z=0,parent:T.Group=root):Part=>{const group=new T.Group();group.name=name;group.position.set(x,y,z);parent.add(group);return {group,geometries:new Map()}};
  const body=part("clothes-and-face");
  function add(p:Part,m:number,g:T.BufferGeometry){
   const a=p.geometries.get(m)??[];if(g.index){const copy=g.toNonIndexed();g.dispose();g=copy}a.push(g);p.geometries.set(m,a)
@@ -29,50 +30,44 @@ export function createLocalAvatar(){
  loft(body,3,[{y:.69,rx:.265,rz:.135},{y:.78,rx:.285,rz:.155},{y:.88,rx:.265,rz:.145}]);
  loft(body,0,[{y:.83,rx:.265,rz:.164},{y:.91,rx:.282,rz:.177},{y:1.06,rx:.264,rz:.178},{y:1.25,rx:.288,rz:.193},{y:1.41,rx:.326,rz:.183},{y:1.50,rx:.255,rz:.142},{y:1.53,rx:.143,rz:.116}]);
  loft(body,2,[{y:.825,rx:.26,rz:.16},{y:.852,rx:.275,rz:.178},{y:.90,rx:.278,rz:.179}]);
- // Hoodie collar and fabric hood, not a floating rectangle; local -Z is forward.
- oval(body,1,0,1.49,.132,.193,.139,.115,12,8,-.22);
- oval(body,2,0,1.51,.173,.144,.090,.088,12,6,-.22);
- loft(body,7,[{y:1.49,rx:.088,rz:.081},{y:1.63,rx:.099,rz:.087}]);
- // Face, hair cap, ears and subtle facial features (not a portrait of Ahmed).
- oval(body,7,0,1.795,-.008,.170,.236,.160,16,10);
- const hair=new T.SphereGeometry(1,16,8,0,Math.PI*2,0,1.42).scale(.177,.198,.168).translate(0,1.875,.007);add(body,9,hair);
- oval(body,9,0,1.875,.074,.164,.151,.109,12,7);
- oval(body,9,-.052,1.932,-.102,.104,.064,.085,12,6,-.14);
- oval(body,9,.063,1.947,-.075,.087,.049,.075,10,5,-.16);
+ // A dark navy shirt collar and short, naturally proportioned portrait head.
+ loft(body,7,[{y:1.49,rx:.070,rz:.066},{y:1.63,rx:.066,rz:.062}]);
+ for(const side of [-1,1])add(body,1,new T.BoxGeometry(.12,.065,.04).rotateZ(side*.52).translate(side*.068,1.49,-.12));
+ const portrait=createPortraitHead();portrait.position.set(0,1.61,.008);portrait.rotation.y=Math.PI;portrait.scale.setScalar(1.16);root.add(portrait);
+ // Narrow button placket on the navy shirt.
+ oval(body,2,0,1.23,-.192,.008,.244,.009,6,4);
+ for(let i=0;i<5;i++)oval(body,1,0,1.00+i*.10,-.203,.011,.011,.005,8,4);
+ // Independently articulated elbows and knees; dimensions retain the
+ // established world-space shoulder/hip pivots and level sole height.
+ const arms:T.Group[]=[],legs:T.Group[]=[],elbows:T.Group[]=[],knees:T.Group[]=[];
  for(const side of [-1,1]){
-  oval(body,8,side*.165,1.779,0,.033,.066,.043,8,5);
-  oval(body,10,side*.067,1.841,-.147,.029,.010,.012,8,5);
-  oval(body,6,side*.061,1.818,-.156,.024,.014,.012,8,4);
-  oval(body,9,side*.061,1.818,-.165,.010,.012,.008,8,4);
+  const tag=side<0?"left":"right";
+  const arm=part(tag+"-arm",side*.36,1.43,0);
+  loft(arm,0,[{y:-.225,rx:.080,rz:.081},{y:-.16,rx:.086,rz:.090},{y:-.065,rx:.087,rz:.088},{y:.035,rx:.054,rz:.058}]);
+  oval(arm,0,-side*.025,-.025,0,.096,.107,.091,12,7);
+  const elbow=part(tag+"-elbow",0,-.22,0,arm.group);
+  oval(elbow,0,0,0,0,.082,.071,.080,10,6);
+  loft(elbow,0,[{y:-.215,rx:.057,rz:.060},{y:-.145,rx:.071,rz:.076},{y:-.045,rx:.080,rz:.081},{y:.02,rx:.078,rz:.079}]);
+  loft(elbow,2,[{y:-.226,rx:.057,rz:.061},{y:-.185,rx:.064,rz:.067}]);
+  oval(elbow,7,0,-.273,-.003,.055,.075,.055,10,7);
+  oval(elbow,8,-side*.042,-.262,-.032,.026,.045,.025,8,5);
+  arms.push(arm.group);elbows.push(elbow.group);
+  const leg=part(tag+"-leg",side*.17,.77,0);
+  loft(leg,3,[{y:-.35,rx:.103,rz:.105},{y:-.18,rx:.113,rz:.116},{y:.02,rx:.108,rz:.119}]);
+  const knee=part(tag+"-knee",0,-.34,0,leg.group);
+  oval(knee,3,0,0,0,.101,.075,.108,10,6);
+  loft(knee,3,[{y:-.29,rx:.079,rz:.085},{y:-.20,rx:.087,rz:.103},{y:.02,rx:.103,rz:.105}]);
+  loft(knee,4,[{y:-.31,rx:.080,rz:.086},{y:-.274,rx:.083,rz:.09}]);
+  loft(knee,5,[{y:-.412,rx:.105,rz:.157,z:-.057},{y:-.364,rx:.109,rz:.161,z:-.057},{y:-.313,rx:.100,rz:.143,z:-.05},{y:-.277,rx:.080,rz:.096,z:-.023}],0,12);
+  loft(knee,6,[{y:-.419,rx:.106,rz:.157,z:-.057},{y:-.395,rx:.108,rz:.161,z:-.057}],0,12);
+  oval(knee,4,0,-.31,-.111,.063,.024,.071,8,4,-.28);
+  legs.push(leg.group);knees.push(knee.group);
+  arm.group.position.x*=.78;arm.group.scale.set(.78,1,.82);leg.group.position.x*=.77;leg.group.scale.set(.78,1,.9);
+  for(const p of [arm,elbow,leg,knee])finish(p);
  }
- oval(body,7,0,1.775,-.157,.029,.048,.024,10,6,-.20);
- oval(body,8,0,1.713,-.143,.044,.012,.014,8,4);
- // Front placket/seam accent and pocket opening as small tapered stitched strips.
- oval(body,2,0,1.23,-.192,.012,.244,.012,6,4);
- for(const side of [-1,1])add(body,1,new T.BoxGeometry(.080,.012,.009).rotateZ(side*.65).translate(side*.124,1.025,-.159));
- // Each limb's geometry stays inside its independently animated historical pivot.
- const arms:T.Group[]=[],legs:T.Group[]=[];
- for(const side of [-1,1]){
-  const arm=part(side<0?"left-arm":"right-arm",side*.39,1.43,0);
-  loft(arm,0,[{y:-.435,rx:.057,rz:.060},{y:-.375,rx:.072,rz:.083},{y:-.225,rx:.085,rz:.087},{y:-.10,rx:.089,rz:.093},{y:-.035,rx:.087,rz:.087},{y:.035,rx:.054,rz:.058}]);
-  oval(arm,0,-side*.038,-.025,0,.119,.116,.106,12,7);
-  loft(arm,2,[{y:-.446,rx:.057,rz:.061},{y:-.405,rx:.069,rz:.073}]);
-  oval(arm,7,0,-.493,-.003,.061,.087,.060,10,7);
-  oval(arm,8,-side*.045,-.482,-.036,.029,.051,.029,8,5);
-  arms.push(arm.group);
-  const leg=part(side<0?"left-leg":"right-leg",side*.18,.77,0);
-  loft(leg,3,[{y:-.63,rx:.079,rz:.085},{y:-.54,rx:.087,rz:.103},{y:-.34,rx:.105,rz:.109},{y:-.17,rx:.115,rz:.118},{y:.02,rx:.108,rz:.119}]);
-  loft(leg,4,[{y:-.65,rx:.080,rz:.086},{y:-.614,rx:.083,rz:.09}]);
-  // Toe points forward; flat sole keeps the old floor height.
-  loft(leg,5,[{y:-.752,rx:.109,rz:.167,z:-.060},{y:-.704,rx:.112,rz:.169,z:-.060},{y:-.653,rx:.103,rz:.149,z:-.052},{y:-.617,rx:.083,rz:.10,z:-.026}],0,12);
-  loft(leg,6,[{y:-.759,rx:.108,rz:.167,z:-.060},{y:-.735,rx:.111,rz:.169,z:-.060}],0,12);
-  oval(leg,4,0,-.65,-.118,.066,.025,.075,8,4,-.28);
-  legs.push(leg.group);
-  for(const p of [arm,leg])finish(p);
- }
- finish(body);
+ body.group.scale.set(.76,1,.90);finish(body);
  function finish(p:Part){for(const [m,geos] of p.geometries){const g=mergeGeometries(geos);geos.forEach(x=>x.dispose());if(!g)throw Error("Local avatar geometry");const mesh=new T.Mesh(g,mats[m]);mesh.castShadow=true;mesh.receiveShadow=true;p.group.add(mesh)}}
- return {root,arms,legs};
+ return {root,arms,legs,elbows,knees};
 }
 
 /** Two resident slots share player geometry but own their colour materials and
@@ -80,6 +75,7 @@ export function createLocalAvatar(){
 export function createLocalResident(source:T.Group){
  const root=source.clone(true),materials=new Map<T.Material,T.MeshStandardMaterial>();
  root.name="ordinary-local-resident";root.scale.setScalar(.88);root.visible=false;
+ const original=root.getObjectByName("amk-portrait-head");if(original){const generic=createPortraitHead(true);generic.position.copy(original.position);generic.rotation.copy(original.rotation);generic.scale.copy(original.scale);original.removeFromParent();root.add(generic)}
  root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;const src=o.material as T.MeshStandardMaterial;let copy=materials.get(src);if(!copy){copy=src.clone();materials.set(src,copy)}o.material=copy}});
  function tint(color:string){for(const m of materials.values()){
   if(m.name==="local-clothing-0")m.color.set(color);
@@ -87,9 +83,10 @@ export function createLocalResident(source:T.Group){
   if(m.name==="local-clothing-2")m.color.set(color).multiplyScalar(.65);
  }}
  const arms=[root.getObjectByName("left-arm")!,root.getObjectByName("right-arm")!],legs=[root.getObjectByName("left-leg")!,root.getObjectByName("right-leg")!];
+ const elbows=[root.getObjectByName("left-elbow")!,root.getObjectByName("right-elbow")!],knees=[root.getObjectByName("left-knee")!,root.getObjectByName("right-knee")!];
  let phase=0;
  function animate(distance:number,speed:number){phase=(phase+Math.abs(distance)*5.4)%(Math.PI*2);const swing=speed>.085?Math.sin(phase)*Math.min(.31,speed*.26):0;
-  arms[0].rotation.x=swing*.75;arms[1].rotation.x=-swing*.75;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;
+  arms[0].rotation.x=swing*.75;arms[1].rotation.x=-swing*.75;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;for(let i=0;i<2;i++){elbows[i].rotation.x=speed>.085?.14+Math.max(0,(i?swing:-swing))*.5:0;knees[i].rotation.x=speed>.085?-Math.max(0,(i?-swing:swing))*.75:0}
  }
  function reset(){phase=0;animate(0,0)}
  return {root,tint,animate,reset};

@@ -4,3 +4,5 @@ Download: https://models.vinish.dev/people/casual-man.glb
 License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 Original model and Idle, Walk, Run animations authored by vinish.dev. No asset changes; file renamed gaza-avatar.glb for this project.
 Generic walking avatar, not a likeness or scan of Ahmed Kahlout.
+
+Runtime customization in AMK Creative City: the player-only head/hair replacement and procedural Jump animation are original stylized additions. The licensed original body, skeleton and Idle/Walk/Run clips remain credited above; generic NPC clones retain their original face. The portrait is an interpretation of Ahmed's public portfolio photo, not an exact scan or biometric reconstruction.
