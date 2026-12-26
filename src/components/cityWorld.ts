@@ -64,6 +64,7 @@ import {batchCityVehicle} from "./cityVehicleBatch";
 import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAngle,type SteeringPivot,type RoadsterSteeringRig} from "./cityVehicleSteering";
 import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
+import {createLocalAvatar} from "./cityLocalAvatar";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
@@ -441,16 +442,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  function destroyCrate(id?:string){if(photoPose)return false;const c=id?crates.find(q=>q.id===id&&!destroyed.has(q.id)):nearestCrate(x,z,destroyed);if(!c||Math.hypot(c.x-x,c.z-z)>4.5)return false;
   destroyed.add(c.id);const group=crateMeshes.get(c.id);if(group)group.visible=false;canvas.dataset.lastBurst=c.id;callbacks.onBreak(c.id);startBurst(c);publish();return true}
- // Animated stylized third-person avatar with articulated arms/legs, hoodie, shoes and original AMK back badge.
+
+ // Original local avatar: tailored low-poly geometry, same physical pivots and movement.
  const person=new T.Group();scene.add(person);person.visible=true;
- const torso=mesh(boxG,"#245357",0,1.17,0,.66,.64,.39,person);box("#345c5d",0,1.52,.015,.57,.13,.32,person);
- cyl("#a46e51",0,1.58,0,.12,.12,person);mesh(sphereG,"#bf8d65",0,1.78,0,.23,.27,.225,person);mesh(sphereG,"#292f2d",0,1.95,.034,.235,.135,.233,person);box("#23302d",0,1.56,.14,.36,.13,.21,person);
- const backTexture=texture("AMK","","#d7bb81");textures.push(backTexture);const back=new T.Mesh(new T.PlaneGeometry(.41,.15),new T.MeshBasicMaterial({map:backTexture}));back.position.set(0,1.21,.201);person.add(back);
- const arms:T.Group[]=[],legs:T.Group[]=[];
- for(const side of [-1,1]){
-  const arm=new T.Group();arm.position.set(side*.39,1.43,0);person.add(arm);box("#2e5b5d",0,-.22,0,.16,.46,.19,arm);mesh(sphereG,"#bf8d65",0,-.48,0,.092,.12,.095,arm);arms.push(arm);
-  const leg=new T.Group();leg.position.set(side*.18,.77,0);person.add(leg);box("#273a3c",0,-.33,0,.22,.66,.25,leg);box("#252d2e",0,-.69,-.062,.24,.15,.36,leg);legs.push(leg);
- }
+ const localAvatar=createLocalAvatar();person.add(localAvatar.root);
+ const arms=localAvatar.arms,legs=localAvatar.legs;
+ const backTexture=texture("AMK","","#d7bb81");textures.push(backTexture);const back=new T.Mesh(new T.PlaneGeometry(.35,.135),new T.MeshBasicMaterial({map:backTexture}));back.position.set(0,1.21,.195);person.add(back);
+ canvas.dataset.localAvatarRig="tailored-local-v70";
  const keys={up:false,down:false,left:false,right:false,boost:false};let x=spawn.x,z=spawn.z,yaw=spawn.yaw,speed=0,walking=true,active=true,paused=false,top=false,inspect=false,frame=0,last=0,lastPublish=0,disposed=false,forceDraw=false,forceCameraSnap=false;
  let lightMode:CityLightMode="morning";
  const dynamicSkies=new Map<CityLightMode,T.Texture>();
@@ -595,7 +593,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    residents:neighbours.filter(n=>n.root.visible).map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
-  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
   const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
   if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
    visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;
