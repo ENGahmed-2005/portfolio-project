@@ -72,7 +72,7 @@ with sync_playwright() as p:
     board.focus();page.keyboard.press('r');page.wait_for_timeout(200)
    if fallback:break
   assert fallback,f'no real fallback found in {tier}'
-  assert fallback['checks']<=24;shot(page,tier+'-wide-obstacle.png');print(tier,'actual constrained',fallback,flush=True)
+  assert fallback['checks']<=28;shot(page,tier+'-wide-obstacle.png');print(tier,'actual constrained',fallback,flush=True)
   # Real car, same exact parked state for all three requested distances.
   page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving')
   wait_preset(cv,'wide',22);carwide=state(cv);shot(page,tier+'-car-wide.png')

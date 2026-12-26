@@ -27,17 +27,21 @@ const standard={x:3,y:1,z:-2,view:0,distance:7.8,height:3.6,walking:true};
  assert.equal(r.kind,"closer");assert.ok(r.arm<7.8&&r.arm>5);assert.ok(r.confirmed&&r.wide);
 }
 {
+ const r=chooseCityCameraFraming({...standard,clear:(x,y,z,wide)=>wide&&Math.hypot(x-3,z+2)<2.6&&Math.abs(x-3)>1});
+ assert.equal(r.kind,"closer");assert.equal(r.arm,2.35);assert.ok(r.confirmed&&r.wide);assert.ok(r.checks<=28);
+}
+{
  const sequence=[];
  const r=chooseCityCameraFraming({...standard,clear:(x,y,z,wide)=>{sequence.push(wide);return !wide&&Math.abs(x-3)<.05&&z>5}});
  assert.equal(r.kind,"single-ray");assert.ok(r.confirmed&&!r.wide);
- assert.deepEqual(sequence.slice(0,-1),Array(19).fill(true));assert.equal(sequence.at(-1),false);
- assert.ok(r.checks<=24);
+ assert.deepEqual(sequence.slice(0,-1),Array(23).fill(true));assert.equal(sequence.at(-1),false);
+ assert.ok(r.checks<=28);
 }
 {
  let calls=0;
  const r=chooseCityCameraFraming({...standard,clear:()=>{calls++;return false}});
  assert.equal(r.kind,"unresolved");assert.equal(r.confirmed,false);assert.equal(r.wide,false);
- assert.equal(r.checks,calls);assert.equal(calls,24);
+ assert.equal(r.checks,calls);assert.equal(calls,28);
  assert.ok([r.x,r.y,r.z,r.arm,r.yawOffset].every(Number.isFinite));
  for(const invalid of [{distance:NaN},{height:0},{view:Infinity},{x:Infinity},{distance:-1}]){
   const result=chooseCityCameraFraming({...standard,...invalid,clear:()=>{throw Error("invalid input must not query")}});

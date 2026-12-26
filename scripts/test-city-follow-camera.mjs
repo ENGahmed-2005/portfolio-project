@@ -21,8 +21,8 @@ for(const walking of [true,false])for(const preset of ['near','standard','wide']
  const clear=chooseCityCameraFraming({...options,clear:()=>true});
  assert.equal(clear.arm,r.distance);assert.equal(clear.kind,'nominal');assert(clear.confirmed);
  const limited=chooseCityCameraFraming({...options,clear:(x,y,z)=>Math.hypot(x,z)<=r.distance*.8});
- assert(limited.arm<r.distance&&limited.confirmed&&limited.checks<=24);
- const denied=chooseCityCameraFraming({...options,clear:()=>false});assert(!denied.confirmed&&denied.checks<=24);
+ assert(limited.arm<r.distance&&limited.confirmed&&limited.checks<=28);
+ const denied=chooseCityCameraFraming({...options,clear:()=>false});assert(!denied.confirmed&&denied.checks<=28);
 }
 console.log('PASS exact original defaults, bounded follow requests, invalid preference, near/wide cycle, and existing collision fallback for all six modes.');
 const {advanceFollowZoom,normalizeFollowZoom,FOLLOW_ZOOM_MIN,FOLLOW_ZOOM_MAX}=await import('../src/lib/cityFollowCamera.ts');

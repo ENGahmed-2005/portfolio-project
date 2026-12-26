@@ -20,7 +20,7 @@ export type CityCameraFramingResult = {
   confirmed:boolean; wide:boolean;
 };
 type Candidate = {arm:number;offset:number;height:number;kind:CityCameraFramingKind};
-const MAX_CHECKS=24;
+const MAX_CHECKS=28;
 const finite=(v:number)=>Number.isFinite(v);
 const safe=(v:number)=>finite(v)?v:0;
 
@@ -35,6 +35,7 @@ export function chooseCityCameraFraming(o:CityCameraFramingOptions):CityCameraFr
   const slightLift=height+(walking?.48:.75);
   const high=Math.max(height+(walking?1.35:1.5),walking?4.6:7.2);
   const emergencyLift=high+(walking?1.15:1.35);
+  const tightArm=Math.min(shortArm,walking?2.35:3.5);const tightHeight=Math.min(height,walking?2.25:3.3);
   let checks=0;
   const tried=new Set<string>();
   function position(c:Candidate){
@@ -77,6 +78,12 @@ export function chooseCityCameraFraming(o:CityCameraFramingOptions):CityCameraFr
     // Last wide attempts: a shorter arm with a moderate elevated view.
     {arm:shortArm,offset:0,height:high,kind:"raised"},
     {arm:shortArm,offset:0,height:emergencyLift,kind:"raised"},
+    // Real poles and closely spaced trees can block even the normal short arm.
+    // A last close shoulder view retains visibility without hiding solid geometry.
+    {arm:tightArm,offset:.62,height:tightHeight,kind:"closer"},
+    {arm:tightArm,offset:-.62,height:tightHeight,kind:"closer"},
+    {arm:tightArm,offset:0,height:tightHeight,kind:"closer"},
+    {arm:tightArm,offset:0,height:low,kind:"closer"},
   ];
   for(const candidate of candidates){const candidateResult=check(candidate,true);if(candidateResult)return candidateResult}
 
