@@ -26,3 +26,18 @@ The script emits actual neutral-light front, three-quarter, side and clay render
 
 
 For the Balanced tier, regenerate from the same unoptimized animated GLB with identical options except `--texture-size 384` and output `amk-real-avatar-balanced.glb`. The 16 meshes, 34 nodes, 25,711 vertices, 17 skin joints and Idle/Run/Walk clips are unchanged. This texture-only lower-resolution variant is 557456 bytes, SHA256 `222e4ea341d9d76c82400e657e38b9092357e9e9627c38b94555fda0a8dbd3e2`. HD retains its original 1024px asset; the higher-resolution replacement is loaded only when requested. No user photograph is included in either variant.
+
+## Generic resident model (not the AMK player)
+Use the authorized asset workspace prepared above. This variation rebuilds
+from the same CC0 base and original generic skin, with alternate generic
+facial weights, no personal reference, removed custom facial-hair geometry,
+and a neutral recolored shirt. It is a fictional resident, not a portrait.
+The same CC-BY rig/sneakers/motion attribution applies.
+
+```bash
+python scripts/avatar/prepare_resident.py /path/to/asset-workspace /path/to/resident-workspace
+AMK_ASSET_DIR=/path/to/resident-workspace AMK_BASE_RIG="$PWD/public/models/gaza-avatar.glb" blender -b --threads 2 --python-exit-code 1 --python /path/to/resident-workspace/build_full_character.py -- /path/to/resident-workspace/output
+gltf-transform optimize /path/to/resident-workspace/output/amk-real-avatar.glb /path/to/resident-workspace/output/amk-resident-optimized.glb --compress meshopt --flatten false --join false --instance false --simplify false --palette false --texture-compress webp --texture-size 384
+```
+
+Output 542084 B; SHA256 `4df60eb88e9cf9be5e74916fb9506e4f283146f771bca837cebdec870ef5468a`. Runtime uses deterministic stature, shirt, skin and hair colors for generic variants, not copies of Ahmed's player. Only HD requests this model; no extra model in Balanced/Lite.

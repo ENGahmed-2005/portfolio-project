@@ -242,5 +242,12 @@
     "sha256": "222e4ea341d9d76c82400e657e38b9092357e9e9627c38b94555fda0a8dbd3e2",
     "bytes": 557456,
     "texture_max": 384
+  },
+  "derived_resident_model": {
+    "path": "public/models/amk-resident.glb",
+    "sha256": "4df60eb88e9cf9be5e74916fb9506e4f283146f771bca837cebdec870ef5468a",
+    "bytes": 542084,
+    "texture_max": 384,
+    "personal_reference": false
   }
 }

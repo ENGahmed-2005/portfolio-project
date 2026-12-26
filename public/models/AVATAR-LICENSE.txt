@@ -23,3 +23,10 @@ V106 Balanced player: amk-real-avatar-balanced.glb is the same derivative
 rig/geometry and animations, using lower-resolution WebP textures (384px).
 The same attribution and CC0/CC-BY notices above apply. No authored face
 photo, decal or new external asset is included.
+
+V109 fictional generic resident amk-resident.glb is a separately generated
+CC0 MakeHuman anatomical variant with generic color-adjusted
+UV skin, distinct generic shape weights, no facial hair customization,
+recolored garment; same CC0 source files and credited original CC-BY
+rig/sneaker/actions as above. It does not represent an actual person.
+The personal AMK player and generic resident are separate runtime assets.
