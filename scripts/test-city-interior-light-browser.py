@@ -1,0 +1,35 @@
+from playwright.sync_api import sync_playwright,expect
+from pathlib import Path
+from PIL import Image,ImageStat
+import os,base64,json
+BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(parents=True,exist_ok=True)
+ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']
+def wait_frame(page,cv,previous):
+ page.wait_for_function("n=>+document.querySelector('canvas[data-city-canvas]').dataset.renderCount>n",arg=previous,timeout=60000)
+ page.wait_for_timeout(350)
+def shot(page,name):
+ c=page.context.new_cdp_session(page);(OUT/name).write_bytes(base64.b64decode(c.send('Page.captureScreenshot',{'format':'png','fromSurface':True})['data']));c.detach()
+ # Furniture/wall only, avoid top UI or toast; physical render, same camera.
+ img=Image.open(OUT/name).convert('L');return ImageStat.Stat(img.crop((760,390,1100,700))).mean[0]
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS);results={}
+ for tier in ['lite','hd']:
+  page=b.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce');errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(BASE+'/ar/',wait_until='domcontentloaded')
+  page.locator('[data-city-start="'+tier+'"]').click(timeout=90000);stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
+  if tier=='hd':expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-hd',timeout=150000)
+  page.locator('[data-scenery="harborwalk"]').click();expect(stage).to_be_focused();page.keyboard.down('d')
+  try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=60000)
+  finally:page.keyboard.up('d')
+  expect(cv).to_have_attribute('data-player-speed','0.000');before=(cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'),page.evaluate("localStorage.getItem('amk-city-progress-v2')"));outside=+float(cv.get_attribute('data-render-exposure'))
+  stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','building-89');expect(cv).to_have_attribute('data-interior-exposure','1.00')
+  stage.focus();page.keyboard.down('w')
+  try:expect(cv).to_have_attribute('data-interior-near','exhibit',timeout=30000)
+  finally:page.keyboard.up('w')
+  expect(cv).to_have_attribute('data-player-speed','0.000');frame=int(cv.get_attribute('data-render-count'));wait_frame(page,cv,frame);lit=shot(page,tier+'-room-on.png')
+  frame=int(cv.get_attribute('data-render-count'));stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-interior-light','false');expect(cv).to_have_attribute('data-interior-exposure','0.62');wait_frame(page,cv,frame);dim=shot(page,tier+'-room-off.png')
+  assert dim<lit*.90 and dim>12,(tier,lit,dim)
+  frame=int(cv.get_attribute('data-render-count'));stage.focus();page.keyboard.press('e');expect(cv).to_have_attribute('data-interior-light','true');expect(cv).to_have_attribute('data-interior-exposure','1.00');wait_frame(page,cv,frame);relit=shot(page,tier+'-room-restored.png');assert abs(relit-lit)<lit*.08,(tier,lit,relit)
+  stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','');expect(cv).to_have_attribute('data-interior-exposure','');assert abs(float(cv.get_attribute('data-render-exposure'))-outside)<.002
+  assert (cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'),page.evaluate("localStorage.getItem('amk-city-progress-v2')"))==before
+  assert not errors,errors;results[tier]={'on':lit,'off':dim,'restored':relit};print(tier,results[tier],flush=True);page.close()
+ (OUT/'light-results.json').write_text(json.dumps(results));b.close()

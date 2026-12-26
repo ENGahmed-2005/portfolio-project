@@ -768,7 +768,15 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    followRenderClear=p=>clear(p.x,p.y,p.z,renderWide);
 
   }
-  if(!photoPose){renderer.toneMappingExposure=cityLightProfiles[lightMode].exposure;canvas.dataset.renderExposure=renderer.toneMappingExposure.toFixed(3)}if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
+  if(!photoPose){
+   // The world has a shared ambient/sun rig. Reduce exposure only while
+   // a room's real fixture is off; the outside scene and photo mode retain
+   // their own settings. Keep enough ambient visibility for navigation.
+   const roomExposure=inside&&!inside.light?.62:1;
+   renderer.toneMappingExposure=cityLightProfiles[lightMode].exposure*roomExposure;
+   canvas.dataset.renderExposure=renderer.toneMappingExposure.toFixed(3);
+   canvas.dataset.interiorExposure=inside?roomExposure.toFixed(2):"";
+  }if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
   if(scene.fog instanceof T.Fog){scene.fog.near=(top?450:highQuality?125:85)*weatherVisibility(weatherMode);scene.fog.far=(top?1100:highQuality?395:240)*weatherVisibility(weatherMode)}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}
   if(followRenderClear){
    const guard=guardCameraBlend(camera.position,camGoal,walking?3.5:5,lookSmooth.distanceTo(look),followRenderClear);
