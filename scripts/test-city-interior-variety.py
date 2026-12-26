@@ -33,6 +33,15 @@ with sync_playwright() as p:
   raise AssertionError(('shop path blocked',tx,tz,x,z))
  walk_to(-109.5,38.5);walk_to(-109,34)
  expect(cv).to_have_attribute('data-near-building-door','building-88',timeout=15000);expect(cv).to_have_attribute('data-player-speed','0.000');page.wait_for_timeout(350);x,z=cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z')
- page.locator('[data-city-ordinary-door="building-88"]').click();expect(cv).to_have_attribute('data-interior-layout','shop');shot(page,'ordinary-shop.png')
+ before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
+ page.locator('[data-city-ordinary-door="building-88"]').click();expect(cv).to_have_attribute('data-interior-layout','shop');expect(cv).to_have_attribute('data-interior-decor','shop-stock-v1');expect(cv).to_have_attribute('data-camera-mode','interior');page.wait_for_timeout(400);shot(page,'ordinary-shop.png')
+ # Approach the shelf from the aisle and change the camera using the actual keys.
+ stage.focus();page.keyboard.down('w')
+ try:expect(cv).to_have_attribute('data-interior-near','exhibit',timeout=30000)
+ finally:page.keyboard.up('w')
+ page.keyboard.press('r');page.keyboard.press('r');page.wait_for_timeout(400);shot(page,'ordinary-shop-shelf.png')
+ for _ in range(4):page.keyboard.press('r')
+ page.wait_for_timeout(400);shot(page,'ordinary-shop-shelf-opposite.png')
+ assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==before
  stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','');expect(cv).to_have_attribute('data-player-x',x);expect(cv).to_have_attribute('data-player-z',z)
  assert not any('/models/' in u for u in req),req;assert not errors,errors;print('Distinct school, cafe, library, workshop indoor geometry and actual entry/walk/exit restore, no XP or models',flush=True);b.close()

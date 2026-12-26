@@ -11,6 +11,33 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
+ if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
+ // Locally painted generic shelf labels; one atlas and batched label mesh.
+ const stockColors=["#9e6b3e","#42644a","#d2b476","#657f91"];
+ const stockArt=[["قهوة","COFFEE"],["شاي","TEA"],["أرز","RICE"],["صابون","SOAP"]];
+ const stockPos:number[]=[],stockUv:number[]=[],stockIdx:number[]=[];
+ let stockTexture:T.CanvasTexture|null=null;
+ if(ordinaryShop){
+  const atlas=document.createElement("canvas");atlas.width=512;atlas.height=192;
+  const g=atlas.getContext("2d");
+  if(g){for(let i=0;i<4;i++){
+   const x=i*128;g.fillStyle="#efe4c9";g.fillRect(x,0,128,192);
+   g.fillStyle=stockColors[i];g.fillRect(x+5,5,118,182);
+   g.fillStyle="#e9d8b1";g.fillRect(x+12,15,104,162);
+   g.strokeStyle=stockColors[i];g.lineWidth=2;g.strokeRect(x+17,20,94,152);
+   g.fillStyle=stockColors[i];g.textAlign="center";g.textBaseline="middle";
+   g.font="bold 29px Arial";g.direction="rtl";g.fillText(stockArt[i][0],x+64,64,94);
+   g.font="bold 14px Arial";g.direction="ltr";g.fillText(stockArt[i][1],x+64,93,94);
+   g.fillRect(x+33,115,62,3);g.fillRect(x+43,125,42,3);g.fillRect(x+23,147,82,10);
+  }stockTexture=new T.CanvasTexture(atlas);stockTexture.colorSpace=T.SRGBColorSpace;stockTexture.anisotropy=4;textures.push(stockTexture)}
+ }
+ const addStockLabel=(side:number,x:number,y:number,z:number,h:number,d:number,variant:number)=>{
+  const k=stockPos.length/3,halfD=d*.43,halfH=h*.40,x1=x-side*.174;
+  stockPos.push(x1,y-halfH,z-side*halfD,x1,y-halfH,z+side*halfD,x1,y+halfH,z+side*halfD,x1,y+halfH,z-side*halfD);
+  const u=(variant*128+1)/512,v=((variant+1)*128-1)/512;
+  stockUv.push(u,.014,v,.014,v,.986,u,.986);stockIdx.push(k,k+1,k+2,k,k+2,k+3);
+ };
+
 
  const styles:Record<string,{floor:string;wall:string;runner:string;trim:string;title:string;en:string}>={home:{floor:"#c8ae86",wall:"#e8d8ba",runner:"#8b7260",trim:"#b2946f",title:"بيت المدينة",en:"HOME"},shop:{floor:"#c4c4b9",wall:"#efebe1",runner:"#5d6e62",trim:"#9d8d6f",title:"سوق المدينة",en:"MARKET"},cafe:{floor:"#b49b78",wall:"#f1e0c9",runner:"#825c49",trim:"#ac805f",title:"القائمة",en:"MENU"},library:{floor:"#bdab8d",wall:"#e5d9c2",runner:"#405765",trim:"#78929d",title:"اقرأ · ركّز",en:"READ · FOCUS"},school:{floor:"#d4c3a5",wall:"#f4ead5",runner:"#557b6a",trim:"#86a38b",title:"أ · ب · ت",en:"LEARN · PRACTICE"},workshop:{floor:"#b6b5a9",wall:"#e3dfd3",runner:"#40524d",trim:"#7b8c79",title:"ابنِ · جرّب",en:"BUILD · TEST"},studio:{floor:"#cdb99b",wall:"#eee4d0",runner:"#75694e",trim:"#9f8f73",title:"فكرة · تصميم",en:"DESIGN · ITERATE"},gallery:{floor:"#d6c5a7",wall:"#eee3d0",runner:"#534e46",trim:"#ba9d7a",title:"رحلة AMK",en:"AMK / JOURNEY"},contact:{floor:"#d3c7ab",wall:"#eee2d0",runner:"#4c7770",trim:"#8bafa2",title:"تواصل",en:"CONTACT"}};
  const style=styles[layout]??styles.gallery;
@@ -88,7 +115,9 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
    for(const z of [-.42,.42])box(wood,o.x,1.15,o.z+z*o.d,o.w*.9,2.3,.10);
    for(let row=0;row<3;row++)for(let j=0;j<6;j++){
     const h=.26+.11*((j+row+i)%3),colors=[spec.accent,"#ba8f62","#c9baa1","#47655f"];
-    box(colors[(j+row)%4],o.x-side*.18,.83+row*.58+h/2,o.z-o.d*.36+(j+.5)*o.d*.12,.34,h,o.d*.09);
+    const variant=(j+row+i)%4,x=o.x-side*.18,y=.83+row*.58+h/2,z=o.z-o.d*.36+(j+.5)*o.d*.12,d=o.d*.09;
+    if(ordinaryShop){box(stockColors[variant],x,y,z,.34,h,d);addStockLabel(side,x,y,z,h,d,variant)}
+    else box(colors[(j+row)%4],x,y,z,.34,h,d);
    }
   }else{
    // Classroom tables, studio benches and museum plinths are distinct.
@@ -102,6 +131,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
    }
   }
  }
+ if(stockTexture&&stockPos.length){const labels=new T.BufferGeometry();labels.setAttribute("position",new T.Float32BufferAttribute(stockPos,3));labels.setAttribute("uv",new T.Float32BufferAttribute(stockUv,2));labels.setIndex(stockIdx);labels.computeVertexNormals();decorGeometries.push(labels);const material=new T.MeshStandardMaterial({map:stockTexture,roughness:.89});unique.push(material);const mesh=new T.Mesh(labels,material);mesh.receiveShadow=true;root.add(mesh)}
  // Layered wall trim, frosted decorative window niches and contextual signs.
  // All wall details stay within the existing inaccessible wall margin.
  for(const side of [-1,1]){
@@ -128,7 +158,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e3c58b";ctx.font="bold 34px Arial";ctx.fillText("AMK / INTERIOR",512,72);
  ctx.fillStyle="#fff2d0";ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
- const signGeo=new T.PlaneGeometry(ordinaryHome?3.5:8.4,ordinaryHome?1.75:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome?3.15:2.49,-9.82);root.add(sign);
+ const signGeo=new T.PlaneGeometry(ordinaryHome||ordinaryShop?3.5:8.4,ordinaryHome||ordinaryShop?1.75:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome||ordinaryShop?3.15:2.49,-9.82);root.add(sign);
  if(decor&&textileMaterial){
   const panelGeo=new T.PlaneGeometry(1.4,2.12);decorGeometries.push(panelGeo);
   for(const x of [-3.5,3.5]){box(darkWood,x,2.72,-9.78,1.62,2.34,.11);const art=new T.Mesh(panelGeo,textileMaterial);art.position.set(x,2.72,-9.708);root.add(art)}
