@@ -40,3 +40,9 @@
 
 .city-detail[data-lab="archive"]>.city-project-evidence{margin:.5rem 0;padding:.6rem .8rem;border:1px solid #c7bca1;border-radius:9px;background:#eae2cf;font-size:.83rem}
 .city-detail[data-lab="archive"]>.city-project-evidence summary{color:#294f41;cursor:pointer;font-weight:700;min-height:24px}
+.ca-arcade{min-width:0;display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:.75rem;background:#25483b;border:1px solid #9eaa75;border-radius:12px;padding:.8rem}
+.ca-arcade-mark{font-weight:800;font-size:2rem;color:#173329;background:#e6c985;border-radius:10px;display:grid;place-items:center;min-height:56px}
+.ca-arcade small{color:#e6c985;font-size:.72rem;font-weight:700}
+.ca-arcade div p{font-size:.82rem;line-height:1.65;color:#e1e8cd}
+.archive-lab .ca-arcade button{background:#e6c985;color:#173329;border-color:#f5dca5;font-weight:700}
+@media(max-width:620px){.ca-arcade{grid-template-columns:45px minmax(0,1fr);gap:.6rem}.ca-arcade-mark{min-height:45px;font-size:1.55rem}.ca-arcade button{grid-column:1/-1;width:100%}}

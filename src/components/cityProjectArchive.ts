@@ -11,7 +11,7 @@ function banners(){
  function strip(row:number,color:string,en:string,ar:string,sub:string){
   const y=row*256;g.fillStyle=color;g.fillRect(0,y,1024,256);g.fillStyle="#e8c993";g.fillRect(14,y+15,996,4);g.fillRect(14,y+237,996,4);g.textAlign="center";g.textBaseline="middle";g.direction="ltr";g.fillStyle="#fff0d3";g.font="bold 58px Arial,sans-serif";g.fillText(en,512,y+60,970);g.direction="rtl";g.font="bold 60px Arial,sans-serif";g.fillText(ar,512,y+135,970);g.direction="ltr";g.fillStyle="#d7d9c4";g.font="bold 31px Arial,sans-serif";g.fillText(sub,512,y+200,965);
  }
- strip(0,"#203c35","AMK · PROJECT ARCHIVE","معرض المشاريع","ACTUAL CASE STUDIES · 3 EXHIBITS");
+ strip(0,"#203c35","AMK · PROJECT ARCHIVE","معرض المشاريع","3 CASE STUDIES · PLAYABLE ARCHIVE");
  strip(1,"#754435","MENUPILOT","قائمة المطعم ولوحة الموظفين","QR MENU / STAFF UI");
  strip(2,"#355a51","KHOTWA","خطوة · التقييم والدعم","ARABIC EDUCATION PROTOTYPE");
  strip(3,"#203c52","RUKZA","رُكزة · التركيز والدراسة","STUDY WORKSPACE / POPUP DESIGN");

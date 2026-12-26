@@ -3,8 +3,8 @@ import {useRef,useState} from "react";
 import {projects,pagePath,type Language} from "@/lib/portfolio";
 import {archiveProjects,archiveEvidence,initialArchive,viewArchiveEvidence,evaluateArchive,archiveComplete,type ArchiveProject} from "@/lib/cityArchiveLab";
 import "./cityArchiveLab.css";
-type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void;onVisitProject:(id:ArchiveProject)=>void};
-export default function CityArchiveLab({lang,rewardEligible,alreadyCompleted,onComplete,onVisitProject}:Props){
+type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void;onVisitProject:(id:ArchiveProject)=>void;onTryEarlier:()=>void};
+export default function CityArchiveLab({lang,rewardEligible,alreadyCompleted,onComplete,onVisitProject,onTryEarlier}:Props){
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
  const [project,setProject]=useState<ArchiveProject>("menupilot"),[index,setIndex]=useState(0),[state,setState]=useState(initialArchive);
  const [choice,setChoice]=useState<number|null>(null),[feedback,setFeedback]=useState<"correct"|"wrong"|"unseen"|"invalid"|null>(null),[loadError,setLoadError]=useState(false),[imageRevision,setImageRevision]=useState(0);
@@ -17,6 +17,7 @@ export default function CityArchiveLab({lang,rewardEligible,alreadyCompleted,onC
  return <section className="archive-lab" data-archive-project={project} data-archive-complete={complete?"yes":"no"} data-archive-checked={state.cleared.length}>
   <div className="ca-head"><div><span>{t("PROJECT EVIDENCE","أدلّة المشاريع")}</span><h3>{t("The portfolio curator","أمين معرض الأعمال")}</h3></div><strong className="ca-score">{state.cleared.length}/3 {t("verified","موثّق")} {rewardEligible&&!alreadyCompleted? "· +100 XP":""}</strong></div>
   <p className="ca-intro">{t("Inspect the actual case-study images, then select the claim they support. No screenshot alone proves deployment, sales, or a learning outcome.","اطّلع على صور دراسات الحالة الفعلية ثم اختر الادّعاء الذي تدعمه. الصورة وحدها لا تثبت النشر أو المبيعات أو نتيجة تعليمية.")}</p>
+  <div className="ca-arcade"><span className="ca-arcade-mark" aria-hidden="true">هـ</span><div><small>{t("EARLIER WORK · PLAYABLE","من الأرشيف · قابل للعب")}</small><h4>{t("Super Haa Adventure","مغامرة الهاء الخارقة")}</h4><p>{t("Try an earlier Arabic game. Your exhibit answers stay here; this practice earns no city XP.","جرّب لعبة عربية من أعمال أحمد السابقة. تبقى إجابات المعرض محفوظة هنا، والتمرين لا يمنح نقاط المدينة.")}</p></div><button type="button" data-archive-try-haa aria-haspopup="dialog" onClick={onTryEarlier}>{t("Play the earlier project","العب المشروع السابق")}</button></div>
   <nav className="ca-tabs" aria-label={t("Project exhibits","معروضات المشاريع")}>{archiveProjects.map(id=><button key={id} type="button" data-archive-tab={id} aria-pressed={project===id} onClick={()=>chooseProject(id)}><span>{projects[id][lang].name}</span>{state.cleared.includes(id)&&<span aria-label={t("Verified","موثّق")}>✓</span>}</button>)}</nav>
   <div className="ca-project"><div><span className="ca-field">{pText.field}</span><h4>{pText.name}</h4><p>{pText.summary}</p></div><div className="ca-links"><a href={pagePath(lang,project)}>{t("Full case study","دراسة الحالة كاملة")} ↗</a><button type="button" onClick={()=>onVisitProject(project)}>{t("Quick visit to project station","انتقال سريع لمحطة المشروع")} ↗</button></div></div>
   <div className="ca-evidence">
