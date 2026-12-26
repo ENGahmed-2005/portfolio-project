@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {registerHooks} from "node:module";
 import {createCityCameraQuery} from "../src/lib/cityCameraQuery.ts";
-import {chooseCityCameraFraming} from "../src/lib/cityCameraFraming.ts";
+import {chooseCityCameraFraming,guardCameraBlend} from "../src/lib/cityCameraFraming.ts";
 import {entryCameraObstacles,garageScenicYaw,plazaEntryCameraObstacles,garageEntryCameraObstacles} from "../src/lib/cityEntryCameraData.ts";
 registerHooks({resolve(s,c,n){try{return n(s,c)}catch(e){if(e.code==="ERR_MODULE_NOT_FOUND"&&s.startsWith("."))return n(s+".ts",c);throw e}}});
 const {places,secondaryBuildings,heightAt,bounds,canals,collides}=await import("../src/lib/city.ts");
@@ -54,3 +54,14 @@ const plazaQ=createCityCameraQuery({buildings:plazaEntryCameraObstacles,building
 assert(plazaQ.blocked(-96.35,1.5,56.65));assert(!plazaQ.blocked(-98.15,1.3,56.65));
 assert(plazaQ.blocked(-94.22,3.75,56.26));
 console.log("PASS camera-only tall props, open arch passages remain clear");
+
+// A camera goal under the beam can be safe, while its interpolated render
+// point physically intersects the overhead sign. Preserve the goal only
+// after exact line validation (no ground obstacle added).
+const player={x:0,y:1.65,z:80},goal={x:0,y:2.6,z:89.2},inBeam={x:0,y:3.9,z:83.1};
+const clear=p=>exact.clearLine(player,p,{startFraction:0});
+assert(clear(goal));assert(!clear(inBeam));assert.deepEqual(guardCameraBlend(inBeam,goal,3.5,0,clear),{kind:"snap-obstacle",safe:true});
+assert.deepEqual(guardCameraBlend({x:0,y:2.6,z:90},goal,3.5,0,clear),{kind:"smooth",safe:true});
+assert.deepEqual(guardCameraBlend({x:0,y:2.6,z:95},goal,3.5,0,clear),{kind:"snap-lag",safe:true});
+assert.deepEqual(guardCameraBlend(inBeam,inBeam,3.5,0,clear),{kind:"unresolved",safe:false});
+console.log("Actual entry geometry blend obstruction and bounded lag guard passed");

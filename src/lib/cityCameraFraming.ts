@@ -103,3 +103,16 @@ export function chooseCityCameraFraming(o:CityCameraFramingOptions):CityCameraFr
   return {...position({arm:shortArm,offset:0,height:low,kind:"unresolved"}),
     kind:"unresolved",checks,confirmed:false,wide:false};
 }
+
+/** A valid goal is not enough: a lerped rendered camera may be inside a
+ * beam/facade, or trail far behind when frames are skipped. Check the actual
+ * blend using the same sightline query, and snap only to a verified goal. */
+export type GuardCameraPoint={x:number;y:number;z:number};
+export type CameraBlendKind="smooth"|"snap-obstacle"|"snap-lag"|"unresolved";
+export function guardCameraBlend(candidate:GuardCameraPoint,goal:GuardCameraPoint,maxLag:number,lookLag:number,clear:(p:GuardCameraPoint)=>boolean):{kind:CameraBlendKind;safe:boolean}{
+ const valid=clear(candidate);
+ const lag=Math.hypot(candidate.x-goal.x,candidate.y-goal.y,candidate.z-goal.z)>maxLag||lookLag>maxLag*.6;
+ if(valid&&!lag)return {kind:"smooth",safe:true};
+ if(clear(goal))return {kind:valid?"snap-lag":"snap-obstacle",safe:true};
+ return {kind:"unresolved",safe:valid};
+}
