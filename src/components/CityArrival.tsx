@@ -76,6 +76,7 @@ export default function CityArrival({lang,mode,stage,slow,hydrated,onChoose,onMa
     <ol className="arrival-steps" aria-label={t("Actual loading stages","مراحل التحميل الفعلية")}>{labels.map((s,i)=><li key={i} data-step={i+1<step?"done":i+1===step?"active":"waiting"}><span aria-hidden="true"/><span>{s}</span></li>)}</ol>
     <button className="city-cancel-load arrival-cancel" type="button" onClick={onCancel}>{t("Cancel and play on map","إلغاء واستخدام الخريطة")}</button>
    </div>:<CityQualityChoices lang={lang} hydrated={hydrated} mode="ready" slow={slow} onChoose={onChoose} onMap={onMap}/>}
+   {mode==="ready"&&<div><a className="arrival-profile" style={{fontSize:15,fontWeight:600,minHeight:36}} href={pagePath(lang)+"recruiter/"}>{t("Recruiter Mode · 2 min","وضع التوظيف · دقيقتان")} ↗</a></div>}
    <a className="arrival-profile" href={pagePath(lang,"profile")}>{t("Skip the game · traditional portfolio","تجاوز اللعبة · معرض الأعمال التقليدي")} <span aria-hidden="true">↗</span></a>
   </div>
  </div>
