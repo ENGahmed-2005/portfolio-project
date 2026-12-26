@@ -717,7 +717,7 @@
 @media(max-width:520px){.city-graphics-status{font-size:9px;max-width:74px}}
 /* Fullscreen is the actual game: no below-canvas quest/directory cards.
    Keep the controls and optional open settings reachable. */
-.city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"])>:not(.city-topbar):not(.city-progression):not(.city-stage):not(.city-mixer):not(.city-follow-options){display:none!important}
+.city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"])>:not(.city-topbar):not(.city-progression):not(.city-stage):not(.city-mixer):not(.city-follow-options):not(.city-pause-dialog){display:none!important}
 @media(max-width:520px){
  .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-brand,
  .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-count,
@@ -734,3 +734,4 @@
 /* The selected asset tier is still visible; the optional ↓ scale refers to
    the internal rendering resolution, not network or actual device FPS. */
 .city-tools .city-quality-tag:not([data-adaptive-scale="100"]){font-variant-numeric:tabular-nums;white-space:nowrap;outline:1px solid #e3be7c}
+

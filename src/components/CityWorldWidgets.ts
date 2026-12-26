@@ -16,3 +16,5 @@ export {default as CityMouseLook} from "./CityMouseLook";
 export {default as CityRouteHUD} from "./CityRouteHUD";
 
 export {default as CityRoomMap} from "./CityRoomMap";
+
+export {default as CityPauseDialog} from "./CityPauseDialog";
