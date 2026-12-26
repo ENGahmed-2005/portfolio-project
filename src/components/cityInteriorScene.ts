@@ -1,10 +1,9 @@
 import * as T from "three";
-import type {CityId} from "@/lib/city";
-import {INTERIOR_ORIGIN,interiorProfiles,interiorObstacles} from "@/lib/cityInterior";
+import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
-export function createInteriorScene(scene:T.Scene,id:CityId){
- const spec=interiorProfiles[id],root=new T.Group();root.name="AMK interior / "+id;root.position.set(INTERIOR_ORIGIN.x,0,INTERIOR_ORIGIN.z);scene.add(root);
+export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRoomKind){
+ const spec=roomProfile(id,kind),root=new T.Group();root.name="AMK interior / "+id;root.position.set(INTERIOR_ORIGIN.x,0,INTERIOR_ORIGIN.z);scene.add(root);
  const geo=new T.BoxGeometry(1,1,1),mats=new Map<string,T.MeshStandardMaterial>(),unique:T.Material[]=[],textures:T.Texture[]=[];
  const mat=(c:string)=>{let m=mats.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.78});mats.set(c,m)}return m};
  const box=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;root.add(m);return m};
@@ -37,11 +36,16 @@ export function createInteriorScene(scene:T.Scene,id:CityId){
  const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d")!;
  ctx.fillStyle="#1d3931";ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle="#e8cd93";ctx.lineWidth=8;ctx.strokeRect(12,12,1000,488);
  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e3c58b";ctx.font="bold 34px Arial";ctx.fillText("AMK / INTERIOR",512,72);
- ctx.fillStyle="#fff2d0";ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText("E · INTERACT AT DESK",512,420);
+ ctx.fillStyle="#fff2d0";ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
  const signGeo=new T.PlaneGeometry(8.4,4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,2.49,-9.82);root.add(sign);
  // Ceiling lights use emissive panels, not extra global illumination.
  for(const z of [5,0,-5]){const lamp=new T.Mesh(geo,new T.MeshBasicMaterial({color:"#fff1c7"}));unique.push(lamp.material);lamp.scale.set(3.3,.06,.32);lamp.position.set(0,4.40,z);root.add(lamp)}
  const illumination=new T.PointLight("#fff2d6",40,20,2);illumination.position.set(0,3.9,0);root.add(illumination);
- return {root,id,dispose(){scene.remove(root);geo.dispose();signGeo.dispose();for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ // A room fixture changes actual lighting, purely local and reversible.
+ const fixture=box("#896c3e",1.92,1.22,-5.65,.18,.40,.18),shade=box("#e2c791",1.92,1.47,-5.65,.35,.19,.35);
+ const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72});shade.material=lampMaterial;unique.push(lampMaterial);
+ let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;return lightOn}
+ 
+ return {root,id,toggleLight,dispose(){scene.remove(root);geo.dispose();signGeo.dispose();for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

@@ -1,4 +1,8 @@
 import type {CityId} from "./city";
+import type {BuildingRoomId} from "./cityBuildingDoors";
+export type InteriorId=CityId|BuildingRoomId;
+export type OrdinaryRoomKind="home"|"shop";
+export type InteriorDescriptor={id:InteriorId;near:InteriorZone;kind?:OrdinaryRoomKind;light?:boolean};
 export const INTERIOR_ORIGIN={x:900,z:900} as const;
 export const INTERIOR_ENTRY={x:0,z:5.7} as const;
 export const INTERIOR_EXIT={x:0,z:7.8} as const;
@@ -30,3 +34,6 @@ export function interiorNear(x:number,z:number):InteriorZone{
  return Math.hypot(a-INTERIOR_EXIT.x,b-INTERIOR_EXIT.z)<2.20?"exit":Math.hypot(a-INTERIOR_EXHIBIT.x,b-INTERIOR_EXHIBIT.z)<2.6?"exhibit":null;
 }
 export function interiorCameraPoint(x:number,y:number,z:number){return {x:Math.max(INTERIOR_ORIGIN.x-7.25,Math.min(INTERIOR_ORIGIN.x+7.25,x)),y:Math.max(1.65,Math.min(3.95,y)),z:Math.max(INTERIOR_ORIGIN.z-9.25,Math.min(INTERIOR_ORIGIN.z+9.25,z))}}
+
+export function isLandmarkInterior(id:InteriorId):id is CityId{return Object.prototype.hasOwnProperty.call(interiorProfiles,id)}
+export function roomProfile(id:InteriorId,kind?:OrdinaryRoomKind):InteriorProfile{if(isLandmarkInterior(id))return interiorProfiles[id];const number=id.slice("building-".length);return kind==="shop"?{ar:"متجر المدينة "+number,en:"City shop "+number,accent:"#b48d59",kind:"cafe"}:{ar:"بيت المدينة "+number,en:"City home "+number,accent:"#81978c",kind:"gallery"}}
