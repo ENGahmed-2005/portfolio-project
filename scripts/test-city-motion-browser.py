@@ -43,8 +43,8 @@ with sync_playwright() as p:
   page.close()
  mobile=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',device_scale_factor=1);errors=[];mobile.on('pageerror',lambda e:errors.append(str(e)))
  mobile.goto(BASE+'/ar/',wait_until='domcontentloaded');mobile.locator('[data-city-start="lite"]').tap();board=mobile.locator('.city-stage');cv=mobile.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=90000)
- mobile.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').tap();expect(cv).to_have_attribute('data-player-x','50.00');j=mobile.locator('.city-joystick');r=j.bounding_box();cx=r['x']+r['width']/2;cy=r['y']+r['height']/2;cdp=mobile.context.new_cdp_session(mobile)
- cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':cx,'y':cy-35,'id':1}]})
+ mobile.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').tap();expect(cv).to_have_attribute('data-player-x','50.00');j=mobile.locator('.city-joystick');expect(j).to_be_visible();mobile.wait_for_function("()=>{const e=document.querySelector('.city-joystick'),r=e?.getBoundingClientRect();return r&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*.24))}",timeout=30000);r=j.bounding_box();cx=r['x']+r['width']/2;cy=r['y']+r['height']*.24;cdp=mobile.context.new_cdp_session(mobile)
+ cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':cx,'y':cy,'id':1}]})
  try:
   expect(cv).to_have_attribute('data-path-blocked','true',timeout=60000);expect(cv).to_have_attribute('data-player-speed','0.000');expect(mobile.locator('.city-blocked-hint')).to_be_visible();assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
   hint=mobile.locator('.city-blocked-hint');story=mobile.locator('.city-next-story');r=hint.bounding_box();q=story.bounding_box();assert r['y']+r['height']+4<=q['y'],(r,q)
