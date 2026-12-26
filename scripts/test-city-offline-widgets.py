@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
+from PIL import Image
 import os,json,base64
 BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(parents=True,exist_ok=True)
 STRICT=os.environ.get('WIDGET_STRICT','1')=='1'
@@ -28,6 +29,8 @@ with sync_playwright() as p:
     expect(cv).to_have_attribute('data-photo-mode','yes');page.locator('[data-photo-subject="car"]').tap();expect(cv).to_have_attribute('data-photo-subject','car')
     with page.expect_download(timeout=30000) as d:page.locator('[data-photo-capture]').tap()
     path=OUT/'offline-camera.png';d.value.save_as(path);assert path.stat().st_size>1000
+    with page.expect_download(timeout=30000) as story:page.locator('[data-photo-story]').tap()
+    card=OUT/'offline-story.png';story.value.save_as(card);assert Image.open(card).size==(1080,1920);result['storyCardOffline']=True
     page.locator('[data-photo-close]').tap();expect(cv).to_have_attribute('data-photo-mode','no');expect(page.locator('.city-joystick')).to_be_visible()
    elif name=='garage':
     expect(page.locator('[data-garage-paint="crimson"]')).to_have_attribute('data-selected','yes');expect(page.locator('[data-garage-paint="olive"]')).to_be_disabled();page.get_by_role('button',name='أغلق ورشة الألوان').tap();expect(page.locator(selector)).to_have_count(0)

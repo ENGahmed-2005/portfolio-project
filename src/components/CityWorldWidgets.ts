@@ -22,3 +22,11 @@ export {default as CityPauseDialog} from "./CityPauseDialog";
 export {default as CityArenaHUD} from "./CityArenaHUD";
 
 export {renderCityStoryCard} from "./cityPhotoStory";
+
+// These local-only tools are also available after an intentional disconnect
+// once Lite/Balanced/HD has become playable. Map-only visitors still load
+// their optional versions on demand and do not import the world bundle.
+export {default as CityProjectCard} from "./CityProjectCard";
+export {default as CityStationShare} from "./CityStationShare";
+export {default as CityPassportBackup} from "./CityPassportBackup";
+export {default as EvidenceBoard} from "./EvidenceBoard";
