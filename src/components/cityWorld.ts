@@ -10,6 +10,7 @@ import {paintCoastalClouds} from "@/lib/citySkyClouds";
 import {createCityDynamicSky} from "./cityDynamicSky";
 import {addCityRain,createWeatherSky} from "./cityRain";
 import {addCityWetRoad} from "./cityWetRoad";
+import {addCityEntryArch} from "./cityEntryArch";
 import {addCityExhibit} from "./cityExhibits";
 import {CITY_EXHIBIT_RANGE,isCityExhibit,type CityExhibitId} from "@/lib/cityExhibits";
 import {normalizeWeather,weatherVisibility,type CityWeatherMode} from "@/lib/cityWeather";
@@ -321,10 +322,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const cafeTerrace=addCityCafeTerrace(scene);surfaceTextures.push(...cafeTerrace.textures);canvas.dataset.cafeTerraceTriangles=String(cafeTerrace.stats.triangles);
  const windowsMat=new T.MeshStandardMaterial({color:"#567c77",roughness:.8,emissive:"#ffc267",emissiveIntensity:0});
  nightWindows.forEach(x=>x.material=windowsMat);
- // plaza & starting arch
- for(const x of [-4.1,4.1])box("#b99c6e",x,1.85,83,.65,3.7,.66);
- box("#334b44",0,3.7,83,8.9,.8,.8); const archCanvas=document.createElement("canvas");archCanvas.width=1536;archCanvas.height=160;const ac=archCanvas.getContext("2d")!;ac.fillStyle="#334b44";ac.fillRect(0,0,1536,160);ac.fillStyle="#d7ab65";ac.fillRect(18,10,10,140);ac.textAlign="center";ac.font="bold 96px sans-serif";ac.fillStyle="#ffe4a4";ac.fillText("AMK  /  FROM GAZA TO THE WORLD",768,112,1450);const archTex=new T.CanvasTexture(archCanvas);archTex.colorSpace=T.SRGBColorSpace;textures.push(archTex);
- const arch=new T.Mesh(new T.PlaneGeometry(7.8,.7),new T.MeshBasicMaterial({map:archTex,side:T.DoubleSide}));arch.position.set(0,3.7,83.42);scene.add(arch);
+ // Original bilingual AMK gateway retains the existing traversal envelope.
+ const entryArch=addCityEntryArch(scene);surfaceTextures.push(...entryArch.textures);canvas.dataset.entryArchTriangles=String(entryArch.stats.triangles);canvas.dataset.entryArchStyle="limestone-bilingual";
  // Original non-solid station docents, batched with the scenery.
  for(const {id,x,z,color} of hosts){
   const wave=id==="wave",ink="#132e35",ivory="#fff1b9";const direction=x<0?1:-1;
@@ -853,7 +852,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  const lost=(e:Event)=>{e.preventDefault();callbacks.onError();dispose()};canvas.addEventListener("webglcontextlost",lost);
  function applyLightEnvironment(){
-  const profile=cityLightProfiles[lightMode];facadeLights.setLightMode(lightMode);canvas.dataset.facadeLampGlow=lightMode==="morning"?"off":lightMode==="sunset"?"soft":"warm";let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
+  const profile=cityLightProfiles[lightMode];entryArch.signMaterial.emissiveIntensity=.23+profile.windows*.38;entryArch.warmMaterial.emissiveIntensity=.2+profile.windows*.72;facadeLights.setLightMode(lightMode);canvas.dataset.facadeLampGlow=lightMode==="morning"?"off":lightMode==="sunset"?"soft":"warm";let lightSky:T.Texture|undefined=lightMode==="morning"?(highQuality&&hdrSky?hdrSky:sky):dynamicSkies.get(lightMode);
   if(!lightSky&&lightMode!=="morning"){try{lightSky=createCityDynamicSky(lightMode);dynamicSkies.set(lightMode,lightSky);surfaceTextures.push(lightSky)}catch{/* gradient fallback */}}
   scene.background=lightSky??new T.Color(profile.fog);canvas.dataset.skySource=lightSky===hdrSky&&hdrSky?"licensed-hdr":lightSky?lightMode==="night"?"local-night":"local-clouds":"fallback";
   scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
