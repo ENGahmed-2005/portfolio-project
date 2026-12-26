@@ -1,4 +1,4 @@
-export type AvatarMotion="Idle"|"Walk"|"Run"|"Jump";
+export type AvatarMotion="Idle"|"Walk"|"Run"|"Jump"|"Sail";
 export function avatarCadence(name:AvatarMotion,speed:number){
  if(!Number.isFinite(speed))return 1;
  const v=Math.abs(speed);

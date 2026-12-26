@@ -12,3 +12,11 @@ export function makeAvatarJumpClip(idle?:T.AnimationClip){
  });
  return new T.AnimationClip("Jump",.72,tracks)
 }
+
+/** Original standing helm pose on the same game rig. No real-world control instructions. */
+export function makeAvatarHelmClip(idle?:T.AnimationClip){
+ const offsets:Record<string,number>={UpperArm_L:-.58,UpperArm_R:-.58,LowerArm_L:-.30,LowerArm_R:-.30,Spine:-.035};
+ const tracks=(idle?.tracks??[]).map(t=>{const name=t.name.split(".quaternion")[0],angle=offsets[name];if(angle===undefined||!t.name.endsWith(".quaternion"))return t.clone();
+ const q=new T.Quaternion().fromArray(Array.from(t.values)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),angle));return new T.QuaternionKeyframeTrack(t.name,[0,1.2],[q.x,q.y,q.z,q.w,q.x,q.y,q.z,q.w])});
+ return new T.AnimationClip("Sail",Math.max(1.2,idle?.duration??1.2),tracks);
+}
