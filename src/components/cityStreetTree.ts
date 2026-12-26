@@ -53,7 +53,10 @@ export function makeStreetTreeMaterials(){
 export function addStreetTree(scene:T.Object3D,x:number,z:number,quality:boolean,materials:ReturnType<typeof makeStreetTreeMaterials>){
  const geometry=buildStreetTreeGeometry(x,z,quality);
  const solid=new T.Mesh(geometry.solid,materials.solid);solid.position.set(x,0,z);solid.castShadow=true;solid.receiveShadow=true;solid.userData.ownedStreetTreeGeometry=true;scene.add(solid);
- if(materials.leaves){const leaves=new T.Mesh(geometry.leaves,materials.leaves);leaves.position.set(x,0,z);leaves.castShadow=false;leaves.receiveShadow=true;leaves.userData.ownedStreetTreeGeometry=true;scene.add(leaves)}
+ let leafMesh:T.Mesh|undefined;
+ if(materials.leaves){const leaves=new T.Mesh(geometry.leaves,materials.leaves);leaves.position.set(x,0,z);leaves.castShadow=false;leaves.receiveShadow=true;leaves.userData.ownedStreetTreeGeometry=true;scene.add(leaves);leafMesh=leaves}
  else geometry.leaves.dispose();
- return {scale:geometry.scale,licensedSlot:geometry.licensedSlot,cards:materials.leaves?geometry.cards:0,triangles:materials.leaves?geometry.triangles:geometry.triangles-geometry.cards*2};
+ const b=geometry.canopy.translate(new T.Vector3(x,0,z));
+ const foliage={node:solid,leafMesh,full:geometry.solid,trunk:geometry.trunk,bounds:{min:{x:b.min.x,y:b.min.y,z:b.min.z},max:{x:b.max.x,y:b.max.y,z:b.max.z}},hidden:false};
+ return {foliage,scale:geometry.scale,licensedSlot:geometry.licensedSlot,cards:materials.leaves?geometry.cards:0,triangles:materials.leaves?geometry.triangles:geometry.triangles-geometry.cards*2};
 }

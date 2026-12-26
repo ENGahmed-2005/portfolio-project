@@ -21,6 +21,7 @@ export function buildStreetTreeGeometry(x:number,z:number,quality:boolean){
   assignColor(g,(vx,_vy,vz)=>dark.clone().lerp(light,.24+.48*(Math.sin(Math.atan2(vz,vx)*3.7)+1)*.5));
   rotation.setFromUnitVectors(up,dir.normalize());matrix.compose(a.add(t).multiplyScalar(.5),rotation,new T.Vector3(1,1,1));g.applyMatrix4(matrix);opaque.push(g);
  }
+ const trunk=mergeGeometries(opaque,false);const branchCount=opaque.length;
  const template=new T.IcosahedronGeometry(1,quality?1:0);
  for(const [i,cluster] of s.clusters.entries()){
   const g=template.clone(),p=g.getAttribute("position");
@@ -40,9 +41,10 @@ export function buildStreetTreeGeometry(x:number,z:number,quality:boolean){
   assignColor(g,()=>tint);
   rotation.setFromEuler(euler.set(...card.rotation));matrix.compose(vector(card.center),rotation,new T.Vector3(card.size[0],card.size[1],1));g.applyMatrix4(matrix);cards.push(g);
  }
- const solid=mergeGeometries(opaque,false),leaves=mergeGeometries(cards,false);
+ const solid=mergeGeometries(opaque,false),leaves=mergeGeometries(cards,false),crown=mergeGeometries(opaque.slice(branchCount),false);
  opaque.forEach(g=>g.dispose());cards.forEach(g=>g.dispose());
- if(!solid||!leaves)throw new Error("Invalid street tree geometry");
- for(const g of [solid,leaves]){g.scale(s.scale,s.scale,s.scale);g.computeBoundingBox();g.computeBoundingSphere()}
- return {solid,leaves,scale:s.scale,licensedSlot:s.licensedSlot,cards:s.cards.length,triangles:(solid.getAttribute("position").count+leaves.getAttribute("position").count)/3};
+ if(!solid||!leaves||!trunk||!crown)throw new Error("Invalid street tree geometry");
+ for(const g of [solid,leaves,trunk,crown]){g.scale(s.scale,s.scale,s.scale);g.computeBoundingBox();g.computeBoundingSphere()}
+ const canopy=crown.boundingBox!.clone().union(leaves.boundingBox!);crown.dispose();
+ return {solid,leaves,trunk,canopy,scale:s.scale,licensedSlot:s.licensedSlot,cards:s.cards.length,triangles:(solid.getAttribute("position").count+leaves.getAttribute("position").count)/3};
 }

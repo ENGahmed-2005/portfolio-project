@@ -19,7 +19,8 @@ try{
   for(const q of [false,true]){
    const s=streetTreeSpec(x,z,q);assert.deepEqual(s,streetTreeSpec(x,z,q));assert.equal(s.scale,oldScale);
    const g=buildStreetTreeGeometry(x,z,q);const key=q?"hd":"lite",oldTriangles=192+9*(q?80:20);assert(g.triangles<=oldTriangles,[x,z,q,g.triangles,oldTriangles]);assert.equal(g.cards,q?56:42);totals[key]+=g.triangles;cardTotals[key]+=g.cards;
-   for(const geom of [g.solid,g.leaves]){
+   assert(g.trunk.getAttribute("position").count<g.solid.getAttribute("position").count);assert(!g.canopy.isEmpty());
+   for(const geom of [g.solid,g.leaves,g.trunk]){
     assert(!geom.index);const p=geom.getAttribute("position"),uv=geom.getAttribute("uv"),colors=geom.getAttribute("color");
     assert.equal(p.count,uv.count);assert.equal(p.count,colors.count);assert.equal(p.count%3,0);
     for(let i=0;i<p.count;i++){
