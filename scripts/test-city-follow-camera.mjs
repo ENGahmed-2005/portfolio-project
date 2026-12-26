@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {followCameraRequest,normalizeFollowCamera,nextFollowCamera} from '../src/lib/cityFollowCamera.ts';
+import {followCameraRequest,normalizeFollowCamera,nextFollowCamera,normalizeLookSensitivity,lookSensitivityScale} from '../src/lib/cityFollowCamera.ts';
 import {chooseCityCameraFraming} from '../src/lib/cityCameraFraming.ts';
 for(const walking of [false,true])for(const f of [0,.2,1])for(const c of [0,.7,1])for(const p of [-2.1,0,2,6])for(const j of [0,.4,1.5]){
  const standard=followCameraRequest('standard',walking,f,c,p,j);
@@ -36,3 +36,5 @@ for(const walking of [true,false])for(const preset of ['near','standard','wide']
  assert(a.distance<b.distance&&a.height<b.height&&a.ahead<b.ahead&&a.lookHeight===b.lookHeight);
 }
 console.log('PASS bounded mouse-wheel normalization and existing default-preset identity');
+
+assert.equal(normalizeLookSensitivity(null),"standard");assert.equal(normalizeLookSensitivity("bogus"),"standard");assert.equal(lookSensitivityScale("standard"),1);assert.ok(lookSensitivityScale("slow")<1&&lookSensitivityScale("fast")>1);

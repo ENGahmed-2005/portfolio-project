@@ -32,3 +32,8 @@ export function followCameraRequest(preset:FollowCameraPreset,walking:boolean,st
  const z=normalizeFollowZoom(zoom);
  return {distance:distance*z,height:Math.max(1.8,height*(1+(z-1)*.65)+p+j*.7),ahead:ahead*(1+(z-1)*.4),lookHeight:(walking?1.4+f*.9+c:1.15)+j*.6};
 }
+
+export const LOOK_SENSITIVITY_KEY="amk-city-look-sensitivity-v1";
+export type LookSensitivity="slow"|"standard"|"fast";
+export function normalizeLookSensitivity(v:unknown):LookSensitivity{return v==="slow"||v==="fast"?v:"standard";}
+export function lookSensitivityScale(v:LookSensitivity){return v==="slow"?.55:v==="fast"?1.55:1;}
