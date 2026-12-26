@@ -567,12 +567,41 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const state=stateFor(path);placeResident(n.visual.root,path,state);n.visual.root.visible=true;n.visual.animate(0,state.speed)
   }
  }
- const avatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let portraitRig=false;let prepareNeighbours:(()=>void)|null=null;
+ const avatarActions=new Map<string,T.AnimationAction>();let realAvatarRoot:T.Group|null=null,realAvatarMixer:T.AnimationMixer|null=null,realHumanLoading=false,realCurrentAction:T.AnimationAction|null=null;const realAvatarActions=new Map<string,T.AnimationAction>();let currentAction:T.AnimationAction|null=null;let portraitRig=false;let prepareNeighbours:(()=>void)|null=null;
  function avatarMotion(name:"Idle"|"Walk"|"Run"|"Jump",dt:number,achievedSpeed=0){
-  if(!avatarMixer||!avatarRoot?.visible)return;const action=avatarActions.get(name);
-  if(action&&action!==currentAction){if(currentAction){if(reduced)currentAction.stop();else currentAction.fadeOut(name==="Jump"?.06:.18)}if(reduced){action.reset().setEffectiveWeight(1).play();avatarMixer.update(.22)}else action.reset().fadeIn(name==="Jump"?.05:.18).play();currentAction=action}
-  if(currentAction)currentAction.timeScale=avatarCadence(name,achievedSpeed);canvas.dataset.avatarCadence=avatarCadence(name,achievedSpeed).toFixed(3);
-  if(!reduced)avatarMixer.update(dt);else avatarMixer.update(0);
+  const real=Boolean(realAvatarRoot?.visible),mixer=real?realAvatarMixer:avatarMixer,actions=real?realAvatarActions:avatarActions;
+  if(!mixer||(!real&&!avatarRoot?.visible))return;
+  let current=real?realCurrentAction:currentAction;const action=actions.get(name);
+  if(action&&action!==current){if(current){if(reduced)current.stop();else current.fadeOut(name==="Jump"?.06:.18)}if(reduced){action.reset().setEffectiveWeight(1).play();mixer.update(.22)}else action.reset().fadeIn(name==="Jump"?.06:.18).play();current=action;}
+  if(real)realCurrentAction=current;else currentAction=current;
+  if(current)current.timeScale=avatarCadence(name,achievedSpeed);canvas.dataset.avatarCadence=avatarCadence(name,achievedSpeed).toFixed(3);
+  if(!reduced)mixer.update(dt);else mixer.update(0);
+ }
+ function chooseHumanVisibility(){
+  const useReal=qualityTier==="hd"&&Boolean(realAvatarRoot);
+  if(realAvatarRoot)realAvatarRoot.visible=useReal;
+  if(avatarRoot)avatarRoot.visible=qualityTier!=="lite"&&!useReal;
+  const detailed=Boolean(realAvatarRoot?.visible||avatarRoot?.visible);
+  personFallback.forEach(o=>o.visible=!detailed);
+  if(detailed){canvas.dataset.avatarModel="animated-human";canvas.dataset.avatarPortrait=useReal?"amk-anatomical-hd":portraitRig?"amk-stylized-rig":"generic-rig"}else if(qualityTier==="lite"){canvas.dataset.avatarModel="lite";canvas.dataset.avatarPortrait="amk-stylized-local"}
+  if(useReal){avatarMixer?.stopAllAction();currentAction=null;realAvatarMixer?.stopAllAction();realCurrentAction=null;}
+  else{realAvatarMixer?.stopAllAction();realCurrentAction=null;avatarMixer?.stopAllAction();currentAction=null;}
+  avatarMotion(cityWalkAnimation(motion.speed,jumpY),.01,motion.speed);shadowDirty=true;requestRender(true)
+ }
+ async function loadRealHuman(){
+  if(realHumanLoading||realAvatarRoot||disposed||qualityTier!=="hd")return;realHumanLoading=true;canvas.dataset.realAvatarModel="loading";
+  try{
+   const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import("three/addons/loaders/GLTFLoader.js"),import("three/addons/libs/meshopt_decoder.module.js")]);
+   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const gltf=await loader.loadAsync("/models/amk-real-avatar.glb");
+   if(disposed){gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])tex?.dispose();m.dispose()}}});return}
+   if(!["Idle","Walk","Run"].every(name=>gltf.animations.some(a=>a.name===name)))throw Error("Detailed avatar animation missing");
+   const root=new T.Group();gltf.scene.rotation.y=Math.PI;root.add(gltf.scene);root.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(root),size=bb.getSize(new T.Vector3());
+   if(!Number.isFinite(size.y)||size.y<=0)throw Error("Invalid detailed avatar");root.scale.setScalar(1.85/size.y);root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),c=bounds.getCenter(new T.Vector3());root.position.set(-c.x,-bounds.min.y,-c.z);
+   gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex)textures.push(tex)}});
+   realAvatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)realAvatarActions.set(clip.name,realAvatarMixer.clipAction(clip));
+   const ja=realAvatarMixer.clipAction(makeAvatarJumpClip(gltf.animations.find(a=>a.name==="Idle")));ja.setLoop(T.LoopOnce,1);ja.clampWhenFinished=true;realAvatarActions.set("Jump",ja);
+   realAvatarRoot=root;person.add(root);canvas.dataset.realAvatarModel="ready";chooseHumanVisibility();publish();
+  }catch{if(!disposed)canvas.dataset.realAvatarModel="fallback"}finally{realHumanLoading=false}
  }
  async function loadAvatar(){
   if(avatarLoading||avatarRoot||disposed)return;avatarLoading=true;canvas.dataset.avatarModel="loading";
@@ -616,8 +645,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
      setTimeout(()=>{queued.delete(path.id);createNeighbour(path)},0);
     }
    };
-   const detailed=qualityTier!=="lite";root.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite";avatarMotion("Idle",.01);requestRender();
-  }catch{if(!disposed)canvas.dataset.avatarModel="fallback"}finally{avatarLoading=false}
+   chooseHumanVisibility();if(qualityTier==="hd")void loadRealHuman();
+  }catch{if(!disposed){canvas.dataset.avatarModel="fallback";if(qualityTier==="hd")void loadRealHuman()}}finally{avatarLoading=false}
  }
  let parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
@@ -803,7 +832,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    else{speed=0}
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,moving>.01);
    personPhase+=Math.abs(motion.speed)*dt*2.2;const air=airbornePose(jumpY,jumpV);for(let i=0;i<2;i++){const angle=!reduced&&motion.speed>.12?Math.sin(personPhase+i*Math.PI)*Math.min(.52,.15+motion.speed*.085):0;legs[i].rotation.x=jumpY>0?(i?air.leg*.65:-air.leg):angle;arms[i].rotation.x=jumpY>0?-air.arm:-angle*.75;elbows[i].rotation.x=jumpY>0?.40:!reduced&&motion.speed>.12?.15+Math.max(0,-angle)*.55:0;knees[i].rotation.x=jumpY>0?-air.knee:!reduced&&motion.speed>.12?-Math.max(0,-angle)*.92:0}
-   person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!avatarRoot?.visible?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const animation=cityWalkAnimation(motion.speed,jumpY);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
+   person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!(avatarRoot?.visible||realAvatarRoot?.visible)?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const animation=cityWalkAnimation(motion.speed,jumpY);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
   }else{
    const max=keys.boost&&boostUnlocked?25:16;
    if(throttle!==0){speed=clamp(speed+throttle*12*dt,-max*.55,max);changed=true}else{speed*=Math.exp(-dt*3.3);if(Math.abs(speed)<.04)speed=0}
@@ -855,7 +884,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
 
   for(const item of fragments){if(!collected.has(item.id)&&Math.hypot(x-item.x,z-item.z)<1.35){collected.add(item.id);fragmentMeshes.get(item.id)!.visible=false;callbacks.onPickup(item.id);changed=true}}
   let burstActive=false;if(ringLife>0){ringLife-=dt*1.7;burstRing.scale.setScalar(1+(1-Math.max(0,ringLife))*13);burstRing.material.opacity=Math.max(0,ringLife)*.85;burstRing.visible=ringLife>0;burstActive=true}for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.sprite.visible=false;changed=true;continue}burstActive=true;if(!reduced){p.v.y-=5.8*dt;p.sprite.position.addScaledVector(p.v,dt)}p.sprite.material.opacity=Math.max(0,p.life/p.max);}
-  const movingCam=camera.position.distanceTo(camGoal)>.045,ambientMotion=highQuality&&!reduced&&!top&&(nearWater(x,z)||walking&&avatarRoot?.visible)&&now-lastWaterDraw>(nearWater(x,z)?130:220);
+  const movingCam=camera.position.distanceTo(camGoal)>.045,ambientMotion=highQuality&&!reduced&&!top&&(nearWater(x,z)||walking&&(avatarRoot?.visible||realAvatarRoot?.visible))&&now-lastWaterDraw>(nearWater(x,z)?130:220);
   const shoreMotion=!reduced&&coastalBirdsVisible(x,z,lightMode==="night",top)&&now-lastWaterDraw>280;
   const localWaterMotion=!highQuality&&!reduced&&!top&&nearWater(x,z)&&now-lastWaterDraw>260;
   let exhibitMotion=false;if(!reduced)for(const [id,exhibit] of exhibits){if(Math.abs(exhibit.fraction()-(openExhibit===id?1:0))>.009){exhibitMotion=true;break}}
@@ -984,13 +1013,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials()}
   waterSurfaces.forEach(w=>w.setQuality(highQuality));
   if(detailed&&!avatarRoot)void loadAvatar();
-  if(avatarRoot){avatarRoot.visible=detailed;personFallback.forEach(o=>o.visible=!detailed);canvas.dataset.avatarModel=detailed?"animated-human":"lite";canvas.dataset.avatarPortrait=detailed?(portraitRig?"amk-stylized-rig":"generic-rig"):"amk-stylized-local"}
+  if(avatarRoot||realAvatarRoot)chooseHumanVisibility();if(highQuality&&avatarRoot)void loadRealHuman();
   applyLightEnvironment();
   if((highQuality||tier==="balanced"&&(!walking||inspect))&&!modelRoot&&!modelLoading)void loadRealRoadster();
   if(modelRoot){modelRoot.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite")}
   renderer.setPixelRatio(qualityPixelRatio(highQuality));renderer.shadowMap.enabled=highQuality;resize();
  }
- function dispose(){if(disposed)return;if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();renderer.dispose();canvas.remove()}
+ function dispose(){if(disposed)return;if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();renderer.dispose();canvas.remove()}
  canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();applyPendingViewport();setCamera(true);forceDraw=false;forceCameraSnap=false;draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadAvatar();void loadHDMaterials()}else if(qualityTier==="balanced")void loadAvatar();else canvas.dataset.avatarModel="lite";
  return {keys,enterInterior,exitInterior,interactInterior,waypoint,scenery,reset,jump,setGuideRoute,setGaragePaint,setPhotoOpen,setPhotoPose,capturePhoto,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setLightMode,setWeather,toggleExhibit,setTop(v){if(inside)return;top=v;inspect=false;requestRender(true)},setFollowPreset(v){if(disposed||photoPose)return;followPreset=normalizeFollowCamera(v);followZoom=1;framingCache=null;top=false;inspect=false;requestRender(true)},resetFollowView,setInspect(v){if(inside)return;inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true},setPaused(v){if(v)releaseLook();paused=v;canvas.dataset.simulationPaused=String(v);clear();if(!v)requestRender()},setActive(v){if(!v)releaseLook();if(active===v)return;active=v;canvas.dataset.simulationActive=String(v);if(!v)clear();else requestRender(true)},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);requestRender()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);requestRender();publish()},breakCrate(id){return destroyCrate(id)},orbit(delta){if(photoPose)return;if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
 }

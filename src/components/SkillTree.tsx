@@ -41,7 +41,7 @@ export default function SkillTree({lang}: {lang: Language}) {
   return <aside className={styles.tree} id="skills" tabIndex={-1} aria-labelledby="skill-title">
     <h2 id="skill-title">{t("Skill tree","شجرة المهارات")}</h2>
     <p>{t("Open a project for evidence or try a local simulation. No XP required or awarded.","افتح المشروع للاطلاع على التطبيق الفعلي أو جرّب محاكاة محلية. التجربة لا تتطلب نقاطًا ولا تمنحها.")}</p>
-    <h3>{t("Used in projects","استخدمتها في المشاريع")}</h3>
+    <h3>{t("PERN stack","تقنيات PERN")}</h3><ul><li><strong>PostgreSQL · Express.js · React · Node.js</strong><p>{t("Relational data, REST endpoints, responsive interfaces and the server-side JavaScript runtime. Next.js complements the stack for web product interfaces.","قواعد بيانات علائقية، ونقاط REST، وواجهات متجاوبة، وبيئة JavaScript على الخادم. ويكمل Next.js المجموعة لبناء واجهات المنتجات.")}</p></li></ul><h3>{t("Used in projects","استخدمتها في المشاريع")}</h3>
     <ul>{branch("rest")}{branch("rtl")}{branch("react")}</ul>
     <h3>{t("Learning & practice","التعلّم والتدريب")}</h3>
     <ul>{branch("auth")}<li><strong>{copy[lang].milestones[3][0]}</strong><p>{copy[lang].milestones[3][1]}</p></li></ul>

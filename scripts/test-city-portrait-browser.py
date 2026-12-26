@@ -13,12 +13,12 @@ def front(page,cv,name):
  page.locator('[data-photo-close]').click();expect(cv).to_have_attribute('data-photo-mode','no')
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS)
- for tier in ['lite','hd']:
+ for tier in ['lite','balanced']:
   page=b.new_page(viewport={'width':1280,'height':900},screen={'width':1280,'height':900},reduced_motion='no-preference')
   errs=[];req=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('request',lambda r:req.append(r.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=120000)
   expect(cv).to_have_attribute('data-local-avatar-rig','portrait-jointed-v99')
-  if tier=='hd':
+  if tier=='balanced':
    expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-rig',timeout=30000)
   else:expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-local')
   page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00')
@@ -42,14 +42,12 @@ with sync_playwright() as p:
   # Jump animation now comes from an authored rig clip or articulated local pose.
   if tier=='lite':page.wait_for_function("()=>{let d=document.querySelector('canvas[data-city-canvas]').dataset;return d.playerMotion==='Jump'&&d.localAvatarJoints.split(',').some(x=>Math.abs(+x)>.15)}",timeout=10000)
   observed=cv.get_attribute('data-local-avatar-joints')
-  if tier=='hd':assert float(cv.get_attribute('data-avatar-cadence'))==1
+  if tier=='balanced':assert float(cv.get_attribute('data-avatar-cadence'))==1
   else:assert any(abs(float(x))>.15 for x in observed.split(',')),observed
   expect(cv).to_have_attribute('data-player-motion','Idle',timeout=30000)
   expect(cv).to_have_attribute('data-jump-height','0.00',timeout=30000)
   print(tier,'portrait confirmed, Walk/Run/Jump/Idle and actual local joints',observed,flush=True)
   if tier=='lite':assert not any('/models/' in u for u in req),req
-  else:
-   page.locator('[data-city-quality-toggle="hd"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-local')
-   page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute('data-avatar-portrait','amk-stylized-rig')
+  # Full HD anatomy and quality cycling are covered by test-city-real-human-browser.py.
   assert not errs,errs;page.close()
  b.close()

@@ -6,3 +6,15 @@ Original model and Idle, Walk, Run animations authored by vinish.dev. No asset c
 Generic walking avatar, not a likeness or scan of Ahmed Kahlout.
 
 Runtime customization in AMK Creative City: the player-only head/hair replacement and procedural Jump animation are original stylized additions. The licensed original body, skeleton and Idle/Walk/Run clips remain credited above; generic NPC clones retain their original face. The portrait is an interpretation of Ahmed's public portfolio photo, not an exact scan or biometric reconstruction.
+
+V103 detailed player: an anatomical, clothed AMK player built in Blender
+4.3.2 from MakeHuman's official CC0 basemesh and morph/weight data (commit
+a8bc2d54ff0ac92e78ff71431b1023eda42bf482):
+https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md
+MakeHuman system pack (catalog LICENSE CC0 for the selected assets):
+https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+Assets: young_caucasian_male2 generic UV skin, short01 hair, eyebrow001,
+eyelashes01, male_casualsuit01. Authored facial shape/skin details, hair
+fitting, cloth weights and game rig mapping; no user photograph is in the
+GLB or used as an albedo projection. Original V99 CC-BY rig, Idle/Walk/Run
+clips and sneaker geometry/materials are retained; see attribution above.

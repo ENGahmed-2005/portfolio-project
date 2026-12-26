@@ -1,0 +1,25 @@
+# AMK anatomical avatar build
+
+This player is an independently modeled 3D character, not an image cutout or photo projection. The reference was used visually. No user photograph or reference is packaged. The body has anatomical mesh geometry, generic licensed UV skin, real hair/eyebrow/lash meshes, a collared shirt and jeans, official MakeHuman skin weights mapped to the existing 17-bone licensed AMK rig, and the original Idle/Walk/Run animations and sneakers. The separately credited runtime jump animation is retained.
+
+## Inputs
+- MakeHuman project commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`, bundled graphical assets CC0 as declared in [LICENSE.md](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md). The script names exact base mesh, target and rig files. They are data, not MakeHuman program source.
+- Official system CC0 asset pack directory layout from [MakeHuman system assets](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip). Selected paths: `skins/young_caucasian_male2` (generic material catalog name; not a classification of the user), `hair/short01`, `eyebrows/eyebrow001`, `eyelashes/eyelashes01`, `clothes/male_casualsuit01`. Each is marked CC0 in the official pack catalog. Place them below `system/` in the asset workspace.
+- Original `public/models/gaza-avatar.glb`, CC-BY attribution in `public/models/AVATAR-LICENSE.txt`.
+
+All sources stay local to the asset workspace. The only runtime data packaged is the derived, compressed GLB. Blender 4.3.2 used. The texture preparation script uses Pillow and NumPy on the generic asset textures only.
+
+## Reproduction
+From your asset workspace containing `makehuman/data/` and `system/`:
+
+```bash
+python /path/to/repo/scripts/avatar/prepare_textures.py
+AMK_ASSET_DIR="$PWD" blender -b --threads 4 --python-exit-code 1 \
+  --python /path/to/repo/scripts/avatar/build_full_character.py -- "$PWD/output"
+gltf-transform optimize output/amk-real-avatar.glb \
+  output/amk-real-avatar-optimized.glb --compress meshopt --flatten false \
+  --join false --instance false --simplify false --palette false \
+  --texture-compress webp --texture-size 1024
+```
+
+The script emits actual neutral-light front, three-quarter, side and clay renders and an animated GLB. It does not infer unseen facial details from a single reference, and the result is an approximated character, not a scan. Verify foot placement and clean animation/pose transitions in the real game before releasing a new avatar.

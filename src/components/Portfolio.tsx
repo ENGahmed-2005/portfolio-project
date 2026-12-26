@@ -190,7 +190,7 @@ function About({ lang }: { lang: Language }) {
       <div className="about-links">{(["experience", "process"] as const).map(id => <a key={id} href={pagePath(lang, id)}>{sections[id][lang].name}<Icon name="forward" /></a>)}</div>
     </div>
     <div className="credentials">
-      <div id="skills"><h3>{c.skills}</h3><ul className="tags">{["React", "Next.js", "JavaScript (ECMAScript)", "TypeScript", "REST APIs", "Axios", "Tailwind CSS", "Zustand", "Zod", "React Hook Form", "React Icons", "SweetAlert2", "HTML & CSS", "Git"].map((skill) => <li key={skill} lang="en" dir="ltr">{skill}</li>)}</ul></div>
+      <div id="skills"><h3>{c.skills}</h3><ul className="tags">{["PostgreSQL", "Express.js", "React", "Node.js", "Next.js", "JavaScript (ECMAScript)", "TypeScript", "REST APIs", "Axios", "Tailwind CSS", "Zustand", "Zod", "React Hook Form", "React Icons", "SweetAlert2", "HTML & CSS", "Git"].map((skill) => <li key={skill} lang="en" dir="ltr">{skill}</li>)}</ul></div>
       <div id="journey"><h3>{c.journey}</h3><dl className="milestones">{c.milestones.map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}</dl></div>
     </div>
   </section>;

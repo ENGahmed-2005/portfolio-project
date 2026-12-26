@@ -34,7 +34,7 @@ export function stopName(lang: Language, id: StopId) {
 export const walkCopy = {
   en: {
     nav: "3D City", play: "Explore the city", back: "Return to the city",
-    intro: "A visual journey through the decisions, people and projects shaping my work as a frontend developer. Explore five chapters, from engineering studies to real product challenges.",
+    intro: "A visual journey through the decisions, people and projects shaping my work as a PERN Stack developer. Explore five chapters, from engineering studies to real product challenges.",
     board: "Walking map", help: "Tap a building to walk there, or focus the map and use the arrow keys. Press Enter at a stop to open its page.",
     basic: "Select a building or a destination to open its page.", pad: "Movement controls",
     up: "Move up", left: "Move left", down: "Move down", right: "Move right",

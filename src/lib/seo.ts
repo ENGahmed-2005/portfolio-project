@@ -78,7 +78,7 @@ export function pageMetadata(lang: Language, slug?: PageSlug): Metadata {
   const title = seoTitle(lang, slug);
   const description = seoDescription(lang, slug);
   const url = absolute(pagePath(lang, canonicalSlug(slug)));
-  const siteName = lang === "en" ? "Ahmed Kahlout · React & Next.js Portfolio" : "أحمد الكحلوت · معرض أعمال React وNext.js";
+  const siteName = lang === "en" ? "Ahmed Kahlout · PERN Stack Portfolio" : "أحمد الكحلوت · معرض أعمال PERN Stack";
   const image = {
     url: absolute("/social/" + (slug === "profile" ? "home" : slug || "explore") + "-" + lang + ".jpg"),
     width: 1200, height: 630, type: "image/jpeg",
@@ -135,7 +135,7 @@ export function structuredData(lang: Language, slug?: PageSlug) {
     description: c.description,
     sameAs: Object.values(profiles),
     image: absolute("/media/ahmed.webp"),
-    knowsAbout: ["React", "Next.js", "TypeScript", "JavaScript", "Frontend Development", "REST APIs", "Zustand", "Zod", "React Hook Form", "Responsive Web Design", "Dashboards", "Landing Pages", "RTL Interfaces"],
+    knowsAbout: ["PostgreSQL", "Express.js", "React", "Node.js", "Next.js", "TypeScript", "JavaScript", "Full-Stack Web Development", "Frontend Development", "REST APIs", "Zustand", "Zod", "React Hook Form", "Responsive Web Design", "Dashboards", "Landing Pages", "RTL Interfaces"],
     knowsLanguage: ["Arabic", "English"],
     affiliation: {
       "@type": "Organization",
@@ -143,8 +143,8 @@ export function structuredData(lang: Language, slug?: PageSlug) {
     },
     hasOccupation: {
       "@type": "Occupation",
-      name: "Frontend Developer",
-      skills: "React, Next.js, TypeScript, JavaScript, responsive dashboards, landing pages, bilingual Arabic/English interfaces, RTL UI",
+      name: "PERN Stack Developer",
+      skills: "PostgreSQL, Express.js, React, Node.js, Next.js, TypeScript, JavaScript, REST APIs, responsive dashboards, landing pages, bilingual Arabic/English interfaces, RTL UI",
       occupationLocation: {
         "@type": "Country",
         name: "Palestine",

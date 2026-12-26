@@ -71,9 +71,9 @@ const story={
   menupilot:["A better table experience","I led frontend work on MenuPilot during the TAQAT training program: QR menus, ordering flows and Arabic staff interfaces.","Explore the case study"],
   rukza:["Make room for focus","A study and productivity prototype that helps users return to a meaningful task when they get distracted.","Explore the case study"],
   process:["A studio for useful interfaces","React, Next.js, REST APIs and the details of bilingual design. Walk into the lab and try the actual RTL interface example.","Open interface lab"],
-  contact:["The next chapter","I’m open to frontend opportunities and practical collaborations. Let’s turn a good idea into a useful interface.","Get in touch"],
+  contact:["The next chapter","I’m open to PERN full-stack and frontend opportunities, building useful web applications and data-backed products.","Get in touch"],
   archive:["Project archive","Explore real project screens, prototype decisions and the work I contributed to the teams.","Browse project catalogue"],
-  skills:["Skills academy","My frontend toolkit spans React, Next.js, TypeScript, modern JavaScript, CSS and REST APIs. Practice the authentication request lifecycle in a fictional local lab.","View skills and education"],
+  skills:["Skills academy","My PERN toolkit connects PostgreSQL, Express.js, React and Node.js, with Next.js, TypeScript and REST APIs. Practice the authentication request lifecycle in a fictional local lab.","View skills and education"],
   services:["Creative workshop","I design and build responsive landing pages, dashboards and accessible bilingual product interfaces. Try turning a fictional client need into a testable scope.","See frontend services"],
  },
  ar:{
@@ -82,9 +82,9 @@ const story={
   menupilot:["تجربة المطعم بصورة أفضل","قدت تطوير الواجهات في MenuPilot خلال تدريب طاقات: قوائم QR وتدفقات الطلب وواجهات عربية للطاقم.","استكشف دراسة الحالة"],
   rukza:["مساحة للتركيز","نموذج للدراسة والإنتاجية يساعد المستخدم على استعادة التركيز والرجوع إلى مهمته.","استكشف دراسة الحالة"],
   process:["استوديو لبناء واجهات مفيدة","React وNext.js وREST API وتفاصيل التصميم الثنائي اللغة. جرّب المثال التفاعلي الفعلي في مختبر الواجهات.","افتح مختبر الواجهات"],
-  contact:["الفصل القادم","متاح لفرص تطوير الواجهات والتعاون العملي. لنبنِ واجهة مفيدة من فكرة جيدة.","تواصل معي"],
+  contact:["الفصل القادم","متاح لفرص تطوير PERN Stack والواجهات والتعاون لبناء تطبيقات ويب مفيدة تعتمد على البيانات.","تواصل معي"],
   archive:["معرض المشاريع","استكشف شاشات المشاريع الحقيقية وقرارات النماذج الأولية والأعمال التي ساهمت بها.","استعرض سجل المشاريع"],
-  skills:["أكاديمية المهارات","أستخدم React وNext.js وTypeScript وJavaScript وتقنيات CSS وREST APIs. جرّب دورة طلبات المصادقة من خلال مختبر محلي افتراضي.","اعرض المهارات والتعليم"],
+  skills:["أكاديمية المهارات","أستخدم PostgreSQL وExpress.js وReact وNode.js ضمن PERN، إلى جانب Next.js وTypeScript وREST APIs. جرّب دورة طلبات المصادقة من خلال مختبر محلي افتراضي.","اعرض المهارات والتعليم"],
   services:["ورشة الخدمات","أصمّم وأطوّر صفحات الهبوط ولوحات التحكم والواجهات المتجاوبة ثنائية اللغة. جرّب تحويل حاجة عميل افتراضية إلى نطاق قابل للاختبار.","استكشف خدمات الواجهات"],
  }
 };
@@ -186,8 +186,8 @@ export function CreativeCity({lang}:{lang:Language}){
  const [soundEnabled,setSoundEnabled]=useState(false),[music,setMusic]=useState(true),[nature,setNature]=useState(true),[effects,setEffects]=useState(true),[soundControl,setSoundControl]=useState(false),[qualityTier,setQualityTier]=useState<CityQualityTier>("lite"),[inspection,setInspection]=useState(false),[sceneVisible,setSceneVisible]=useState(true),[reply,setReply]=useState<"good"|"bad"|null>(null),[toast,setToast]=useState("");
  const [graphicsStatus,setGraphicsStatus]=useState<"lite"|"loading"|"ready"|"partial">("lite");
  useEffect(()=>{if(mode!=="world")return;const check=()=>{const d=host.current?.querySelector<HTMLCanvasElement>("canvas[data-city-canvas]")?.dataset;if(!d)return;
-  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||qualityTier==="hd"&&(d.environmentAssets==="fallback"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
-  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.avatarModel==="animated-human"&&d.carModel==="tesla-roadster";
+  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||qualityTier==="hd"&&(d.realAvatarModel==="fallback"||d.environmentAssets==="fallback"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
+  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.avatarModel==="animated-human"&&d.realAvatarModel==="ready"&&d.carModel==="tesla-roadster";
   setGraphicsStatus(qualityTier==="lite"?"lite":partial?"partial":ready?"ready":"loading")};
   check();const timer=setInterval(check,650);return()=>clearInterval(timer);
  },[mode,qualityTier]);
