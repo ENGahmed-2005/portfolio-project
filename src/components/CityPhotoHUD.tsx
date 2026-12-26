@@ -6,9 +6,9 @@ import "./cityPhotoHUD.css";
 
 type Props={
  lang:"ar"|"en";pose:CityPhotoPose;lightMode:CityLightMode;busy:boolean;message:string;
- onPose:(pose:CityPhotoPose)=>void;onTime:()=>void;onCapture:()=>void;onClose:()=>void;
+ onPose:(pose:CityPhotoPose)=>void;onTime:()=>void;onCapture:()=>void;onSaveAlbum:()=>void;onOpenAlbum:()=>void;onClose:()=>void;
 };
-export default function CityPhotoHUD({lang,pose,lightMode,busy,message,onPose,onTime,onCapture,onClose}:Props){
+export default function CityPhotoHUD({lang,pose,lightMode,busy,message,onPose,onTime,onCapture,onSaveAlbum,onOpenAlbum,onClose}:Props){
  const [panel,setPanel]=useState(true);
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;const light=cityLightModes.find(m=>m.id===lightMode)!;
  const labels:Record<CityPhotoAxis,[string,string,string]>={yaw:["Orbit","الزاوية","°"],distance:["Distance","المسافة","m"],height:["Height","الارتفاع","m"],fov:["Lens","العدسة","°"]};
@@ -20,7 +20,7 @@ export default function CityPhotoHUD({lang,pose,lightMode,busy,message,onPose,on
      const l=labels[axis],limits=PHOTO_LIMITS[axis];
      return <label key={axis} className="cph-range"><span>{ar?l[1]:l[0]} <bdi>{pose[axis]}{l[2]}</bdi></span><input type="range" data-photo-axis={axis} aria-label={ar?l[1]:l[0]} value={pose[axis]} min={limits.min} max={limits.max} step={limits.step} onChange={e=>onPose({...pose,[axis]:Number(e.currentTarget.value)})}/></label>
     })}</div><p>{t("Camera adjusts around obstacles. Exports the real rendered scene, without UI.","تتكيّف الكاميرا حول العوائق. تُحفظ اللقطة الحقيقية من المشهد دون الواجهة.")}</p></div>}
-   <div className="cph-actions"><button type="button" data-photo-panel aria-expanded={panel} onClick={()=>setPanel(v=>!v)}>{panel?t("Hide controls","إخفاء التحكم"):t("Show controls","إظهار التحكم")}</button><button type="button" data-photo-capture disabled={busy} onClick={onCapture}><span aria-hidden="true">◎</span> {busy?t("Saving…","جارٍ الحفظ…"):t("Download PNG","حفظ PNG")}</button></div>
+   <div className="cph-actions"><button type="button" data-photo-panel aria-expanded={panel} onClick={()=>setPanel(v=>!v)}>{panel?t("Hide controls","إخفاء التحكم"):t("Show controls","إظهار التحكم")}</button><button type="button" data-photo-capture disabled={busy} onClick={onCapture}><span aria-hidden="true">◎</span> {busy?t("Saving…","جارٍ الحفظ…"):t("Download PNG","حفظ PNG")}</button><button type="button" data-photo-save-album disabled={busy} onClick={onSaveAlbum}>{t("Save to album","حفظ في الألبوم")}</button><button type="button" data-photo-album-open disabled={busy} onClick={onOpenAlbum}>{t("Open album","فتح الألبوم")}</button></div>
    {message&&<p className="cph-message" role="status">{message}</p>}
   </div>
  </section>

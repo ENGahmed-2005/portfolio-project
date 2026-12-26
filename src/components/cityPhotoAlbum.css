@@ -1,0 +1,25 @@
+.city-photo-album{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#18352b;color:#f7eedb;border:1px solid #bbcaad8a;border-radius:15px;padding:clamp(13px,3vw,25px);box-shadow:0 18px 80px #081c15a0;line-height:1.5;overscroll-behavior:contain}
+.city-photo-album::backdrop{background:#071b16b8;backdrop-filter:blur(3px)}
+.city-photo-album header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #acbd9c46;padding-bottom:12px}
+.city-photo-album h2{font-size:clamp(23px,4vw,36px);line-height:1.15;margin:3px 0;color:#f9ead0}
+.city-photo-album header p{font-size:12px;margin:5px 0;color:#c8d8c6}
+.city-album-eyebrow{font-size:10px;color:#dec18b;font-weight:700;letter-spacing:.07em}
+.city-photo-album button,.city-photo-album a[data-album-download]{min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;line-height:1.2;border-radius:7px;border:1px solid #adc2a774;color:#f7edd6;background:#315449;text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
+.city-photo-album button[data-album-close]{min-width:44px;font-size:24px}
+.city-photo-album a[data-album-download]{background:#e5c584;color:#1d362c;border-color:#ead19c;font-weight:700}
+.city-photo-album button:hover,.city-photo-album a[data-album-download]:hover{filter:brightness(1.13)}
+.city-photo-album button:focus-visible,.city-photo-album a:focus-visible{outline:3px solid #eacc92;outline-offset:2px}
+.city-photo-album .album-danger{background:#7c4238;border-color:#e3b4a4}
+.city-photo-album button:disabled{opacity:.55;cursor:wait}
+.city-album-count{font-size:12px;color:#d9c79d;margin:12px 0}.city-album-count bdi{color:#f6dfa6;font-weight:800}
+.city-album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.city-album-card{min-width:0;background:#25483b;border:1px solid #93ad9870;border-radius:9px;overflow:hidden}
+.city-album-figure{aspect-ratio:16/10;background:#142c23;overflow:hidden;display:grid;place-items:center}
+.city-album-figure img{object-fit:contain;width:100%;height:100%;display:block}
+.city-album-meta{display:grid;gap:3px;padding:9px 10px;color:#f3e8d3;font-size:13px}.city-album-meta span,.city-album-meta small{font-size:11px;color:#bcd0be}
+.city-album-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}
+.city-album-empty{padding:30px 10px;text-align:center;color:#d2e0ce;background:#26473b;border-radius:9px}.city-album-empty strong{font-size:20px;color:#f6e5c6}.city-album-empty p{font-size:13px}
+.city-album-error{background:#74473d;color:#fff4dd;border-radius:6px;padding:8px;font-size:13px}
+.city-photo-hud .cph-actions{flex-wrap:wrap}
+.city-photo-hud .cph-actions button[data-photo-save-album],.city-photo-hud .cph-actions button[data-photo-album-open]{min-width:100px}
+@media(max-width:520px){.city-album-grid{grid-template-columns:minmax(0,1fr)}.city-photo-album{padding:12px}.city-photo-hud .cph-actions{gap:4px}.city-photo-hud .cph-actions button{font-size:11px;padding:6px 8px;min-height:38px}.city-photo-hud .cph-actions button[data-photo-capture]{min-width:100px}.city-photo-hud .cph-actions button[data-photo-save-album],.city-photo-hud .cph-actions button[data-photo-album-open]{min-width:93px}}

@@ -6,3 +6,6 @@ export {default as CityPhotoHUD} from "./CityPhotoHUD";
 export {default as CityGarageHUD} from "./CityGarageHUD";
 export {default as CityCourierHUD} from "./CityCourierHUD";
 export {default as CityTrainingHUD} from "./CityTrainingHUD";
+
+export {default as CityPhotoAlbum} from "./CityPhotoAlbum";
+export {writeCityAlbum} from "@/lib/cityPhotoAlbum";

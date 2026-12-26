@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {photoFitsAlbum,CITY_ALBUM_LIMIT,MAX_PHOTO_BYTES,MAX_ALBUM_BYTES} from "../src/lib/cityPhotoAlbum.ts";
+assert.equal(CITY_ALBUM_LIMIT,6);
+assert(photoFitsAlbum([],1));
+assert(!photoFitsAlbum([],0));
+assert(!photoFitsAlbum([],MAX_PHOTO_BYTES+1));
+assert(!photoFitsAlbum(Array(6).fill(1),1));
+assert(photoFitsAlbum(Array(5).fill(1),MAX_PHOTO_BYTES));
+assert(photoFitsAlbum([MAX_ALBUM_BYTES-1],1));
+assert(!photoFitsAlbum([MAX_ALBUM_BYTES],1));
+assert(!photoFitsAlbum([NaN],1));
+console.log("PASS photo album count, file and aggregate byte limits; no implicit eviction.");
