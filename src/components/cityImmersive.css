@@ -719,3 +719,25 @@
 .city-map-prepare-actions [data-city-prepare-world="loading"]{opacity:.82}
 .city-map-prepare-actions small{grid-column:1/-1;font-size:11px;white-space:normal;color:#536b5b;line-height:1.4}
 @media(max-width:700px){.city-map-prepare-actions{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.city-map-prepare-actions button{width:100%}}
+/* If native fullscreen is unavailable/denied, use an explicit viewport mode. */
+.city-experience[data-city-fullscreen-mode="expanded"]{
+ position:fixed!important;inset:0!important;z-index:10020!important;margin:0!important;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important;
+ display:flex;flex-direction:column;width:100vw!important;height:100dvh!important;max-width:none!important;overflow:hidden;background:#112622;box-sizing:border-box;overscroll-behavior:contain
+}
+.city-experience[data-city-fullscreen-mode="expanded"]>.city-stage[data-city-mode="world"]{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;scroll-margin:0}
+.city-experience[data-city-fullscreen-mode="expanded"]>:is(.city-directory,.city-credit,.city-scenery,.city-bottom){display:none}
+.city-experience:fullscreen>.city-topbar,.city-experience[data-city-fullscreen-mode="expanded"]>.city-topbar{border-radius:0;flex:0 0 auto}
+.city-experience:fullscreen>.city-progression,.city-experience[data-city-fullscreen-mode="expanded"]>.city-progression{flex:0 0 auto}
+.city-graphics-status{font-size:10px;line-height:1.3;color:#d9cb9d;padding-inline:3px;max-width:100px;overflow-wrap:anywhere}
+.city-graphics-status[data-city-graphics-status="partial"]{color:#f2c287}
+@media(max-width:520px){.city-graphics-status{font-size:9px;max-width:74px}}
+/* Fullscreen is the actual game: no below-canvas quest/directory cards.
+   Keep the controls and optional open settings reachable. */
+.city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"])>:not(.city-topbar):not(.city-progression):not(.city-stage):not(.city-mixer):not(.city-follow-options){display:none!important}
+@media(max-width:520px){
+ .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-brand,
+ .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-count,
+ .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-tools>a{display:none}
+ .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-tools{justify-content:center;gap:4px}
+ .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"])>.city-progression{padding-block:6px}
+}

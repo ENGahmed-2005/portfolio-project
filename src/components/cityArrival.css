@@ -108,3 +108,11 @@
 .arrival-checkpoint strong{font-size:.87rem;color:#f1d69d}
 .arrival-checkpoint small{font-size:.75rem;line-height:1.5;color:#d2dfce}
 .arrival-checkpoint:focus-within{outline:2px solid #e6c887;outline-offset:3px}
+/* Actual startup overlay covers the screen even when the page was scrolled. */
+.city-experience>.city-stage[data-city-mode="loading"]{height:clamp(450px,calc(100svh - 140px),950px)!important;min-height:450px!important}
+.city-arrival[data-arrival-mode="loading"]{position:fixed!important;inset:0!important;z-index:10030;min-height:100dvh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:clamp(20px,5vw,70px);background-color:#142b26}
+.city-arrival[data-arrival-mode="loading"] .arrival-loading-detail{padding:1rem;border:1px solid #c4b7807d;border-radius:12px;background:#17382f;box-shadow:0 10px 36px #081b17a0}
+.city-arrival[data-arrival-mode="loading"] .arrival-progress-heading::before{content:"";width:21px;height:21px;flex-shrink:0;border:3px solid #a2beab55;border-top-color:#eac67f;border-radius:50%;animation:arrival-working .9s linear infinite}
+@keyframes arrival-working{to{transform:rotate(360deg)}}
+@media(max-width:700px){.city-arrival[data-arrival-mode="loading"]{display:flex;flex-direction:column;justify-content:flex-start;gap:12px}.city-arrival[data-arrival-mode="loading"] .arrival-content{order:-1;width:100%;max-width:520px}.city-arrival[data-arrival-mode="loading"] .arrival-model{width:100%;max-width:520px}}
+@media(prefers-reduced-motion:reduce){.city-arrival[data-arrival-mode="loading"] .arrival-progress-heading::before{animation:none}}
