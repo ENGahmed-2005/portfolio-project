@@ -1,7 +1,8 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import type {CityBuilding} from "@/lib/city";
-import {storefrontOpeningOverlap} from "@/lib/cityStorefront";
+import type {CityBuilding} from "../lib/city";
+import {storefrontOpeningOverlap} from "../lib/cityStorefront";
+import {createWindowAtlasPixels,windowStyle,windowAtlasUv,WINDOW_ATLAS_COUNT} from "../lib/cityWindowAtlas";
 
 type BatchName="stone"|"concrete"|"solid"|"metal"|"glass";
 type Rng=()=>number;
@@ -38,7 +39,14 @@ const ground=.115;
 export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuilding[],options:{quality?:boolean;storefronts?:ReadonlyMap<CityBuilding,{face:number;width:number}>}={}){
  const group=new T.Group();group.name="Gaza-inspired architecture";scene.add(group);
  const stoneMap=texture(true),concreteMap=texture(false);
- const windowMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.06,emissive:"#ffc995",emissiveIntensity:0});
+ const glazing=createWindowAtlasPixels();
+ function glazingTexture(data:Uint8Array<ArrayBuffer>){
+  const map=new T.DataTexture(data,glazing.width,glazing.height);map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;return map;
+ }
+ const glazingMap=glazingTexture(glazing.rgba),glazingEmission=glazingTexture(glazing.emission);
+ const windowMaterial=new T.MeshStandardMaterial({vertexColors:true,map:glazingMap,emissiveMap:glazingEmission,roughness:.55,metalness:.06,emissive:"#ffc995",emissiveIntensity:0});
  const materials:Record<BatchName,T.MeshStandardMaterial>={
   stone:new T.MeshStandardMaterial({vertexColors:true,map:stoneMap,roughness:1}),
   concrete:new T.MeshStandardMaterial({vertexColors:true,map:concreteMap,roughness:.96}),
@@ -50,7 +58,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(),color=new T.Color();
  const unitBox=new T.BoxGeometry(1,1,1),unitCylinder=new T.CylinderGeometry(.5,.5,1,10),unitPlane=new T.PlaneGeometry(1,1);
  const boxGeo=unitBox.toNonIndexed(), cylinderGeo=unitCylinder.toNonIndexed(), planeGeo=unitPlane.toNonIndexed();
- function piece(source:T.BufferGeometry,batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0){
+ function piece(source:T.BufferGeometry,batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0,windowTile=0){
   if(Math.min(w,h,d)<=0)return;
   pos.set(x,y,z);scale.set(w,h,d);quat.setFromEuler(euler.set(rx,ry,rz));
   matrix.compose(pos,quat,scale);
@@ -66,13 +74,16 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     const sx=nx>.5?d:w,sy=ny>.5?d:h;
     uv.setXY(i,uv.getX(i)*sx/3,uv.getY(i)*sy/3);
    }
+  }else if(batch==="glass"){
+   const uv=g.getAttribute("uv");
+   for(let i=0;i<count;i++){const [u,v]=windowAtlasUv(windowTile,uv.getX(i),uv.getY(i));uv.setXY(i,u,v)}
   }
   const cellX=Math.floor(x/cellSize),cellZ=Math.floor(z/cellSize),key=`${cellX}:${cellZ}:${batch}`;let tile=pending.get(key);if(!tile){tile={batch,cellX,cellZ,parts:[]};pending.set(key,tile)}tile.parts.push(g);
  }
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
  const solid=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>box("solid",c,x,y,z,w,h,d);
- let damagedCount=0,windowsCount=0,retailOpenings=0;
+ let damagedCount=0,windowsCount=0,retailOpenings=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
  for(const [index,p] of buildings.entries()){
   const rand=seeded(p.x,p.z),int=(n:number)=>Math.floor(rand()*n);
   const masonry=rand()>.43,batch=masonry?"stone":"concrete";
@@ -158,12 +169,12 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
    const span=alongX?w:d;
    const dep=alongX?d:w;
    const across=alongX?x:z,perp=alongX?z:x;
-   function patch(category:BatchName,c:string,u:number,y:number,offset:number,width:number,height:number,depth:number){
+   function patch(category:BatchName,c:string,u:number,y:number,offset:number,width:number,height:number,depth:number,windowTile=0){
     // Shaded frame, glass and surface stains are shallow textured planes,
     // not six-sided boxes: keep balconies volumetric without heavy window meshes.
     if(category==="glass"||c===shadow||depth<.05){
-     if(alongX)piece(planeGeo,category,c,across+u,y,perp+side*(dep/2+offset),width,height,1,0,side===1?0:Math.PI);
-     else piece(planeGeo,category,c,perp+side*(dep/2+offset),y,across+u,width,height,1,0,side*Math.PI/2);
+     if(alongX)piece(planeGeo,category,c,across+u,y,perp+side*(dep/2+offset),width,height,1,0,side===1?0:Math.PI,0,windowTile);
+     else piece(planeGeo,category,c,perp+side*(dep/2+offset),y,across+u,width,height,1,0,side*Math.PI/2,0,windowTile);
     }else if(alongX)box(category,c,across+u,y,perp+side*(dep/2+offset),width,height,depth);
     else box(category,c,perp+side*(dep/2+offset),y,across+u,depth,height,width);
    }
@@ -184,7 +195,8 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
      if(overlap){retailOpenings++;if(rand()>.83)rand();continue;}
      windowsCount++;
      patch("solid",shadow,u,y,.025,ww+.14,wh+.14,.07);
-     patch("glass",window,u,y,.072,ww-.09,wh-.10,.035);
+     const style=windowStyle(p,face,i,level);windowStyleCounts[style]++;
+     patch("glass",style===0?window:"#ffffff",u,y,.072,ww-.09,wh-.10,.035,style);
      patch("solid",trim,u,y-wh/2-.035,.12,ww+.22,.13,.18);
      if(options.quality){
       patch("metal",rail,u,y,.105,.075,wh,.035);
@@ -227,5 +239,5 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   faces+=geometry.getAttribute("position").count/3;batches++;
  }
  boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,batches,faces}};
+ return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,batches,faces,windowStyleCounts}};
 }
