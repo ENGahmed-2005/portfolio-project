@@ -941,7 +941,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    else{speed=0}
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,moving>.01);
    personPhase+=Math.abs(motion.speed)*dt*2.2;const air=airbornePose(jumpY,jumpV);for(let i=0;i<2;i++){const angle=!reduced&&motion.speed>.12?Math.sin(personPhase+i*Math.PI)*Math.min(.52,.15+motion.speed*.085):0;legs[i].rotation.x=jumpY>0?(i?air.leg*.65:-air.leg):angle;arms[i].rotation.x=jumpY>0?-air.arm:-angle*.75;elbows[i].rotation.x=jumpY>0?.40:!reduced&&motion.speed>.12?.15+Math.max(0,-angle)*.55:0;knees[i].rotation.x=jumpY>0?-air.knee:!reduced&&motion.speed>.12?-Math.max(0,-angle)*.92:0}
-   person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!(avatarRoot?.visible||realAvatarRoot?.visible)?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const animation=cityWalkAnimation(motion.speed,jumpY);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
+   person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!(avatarRoot?.visible||realAvatarRoot?.visible)?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const lastGait=canvas.dataset.playerMotion;const animation=cityWalkAnimation(motion.speed,jumpY,lastGait==="Walk"||lastGait==="Run"?lastGait:undefined);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
   }else{
    const max=(keys.boost&&boostUnlocked?25:16)*(now<glitchUntil?.48:1);
    if(throttle!==0){speed=clamp(speed+throttle*12*dt,-max*.55,max);changed=true}else{speed*=Math.exp(-dt*3.3);if(Math.abs(speed)<.04)speed=0}

@@ -32,6 +32,7 @@ with sync_playwright() as p:
     page.keyboard.down('Shift')
     expect(cv).to_have_attribute('data-player-motion','Run',timeout=40000);shot(page,'run.png')
     page.keyboard.down('d');page.wait_for_timeout(650);page.keyboard.up('d')
+    page.keyboard.up('Shift');expect(cv).to_have_attribute('data-player-motion','Walk',timeout=40000);shot(page,'run-to-walk.png')
    finally:
     page.keyboard.up('s');page.keyboard.up('Shift')
    expect(cv).to_have_attribute('data-player-motion','Idle',timeout=40000);shot(page,'stop.png')
