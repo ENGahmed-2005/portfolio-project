@@ -13,6 +13,7 @@ export type CitySoundOptions = {
   nature?: boolean;
   effects?: boolean;
   morning?: boolean;
+  rain?: boolean;
 };
 
 export type CityCue = "collect" | "open" | "wrong" | "correct" | "stage" | "burst";
@@ -140,6 +141,10 @@ function setup(ctx: AudioContext) {
     scuff.start(at, Math.random() * 1.8, 0.135);
   }
 
+  // Rain is original filtered noise, mixed into the existing nature channel.
+  const rainLevel=makeGain(nature);
+  air.connect(filter("bandpass",3650,rainLevel,.52));
+
   // A sparse, non-metric original progression: soft partials rather than a lead or hook.
   const pads = [
     [130.81, 196, 293.66],
@@ -163,6 +168,7 @@ function setup(ctx: AudioContext) {
     if(waterSpace.pan)blend(waterSpace.pan,o.field.waterPan,now,.18);
     if(keyboardSpace.pan)blend(keyboardSpace.pan,o.field.typingPan,now,.15);
     blend(breezeLevel.gain,o.morning===false?0.035:0.065,now,0.22);
+    blend(rainLevel.gain,o.rain&&o.nature!==false?.21:0,now,.26);
     blend(keyboard.gain, o.effects !== false ? .66*o.field.typingLevel : 0, now,.15);
     blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
     blend(cues.gain,o.effects!==false?0.5:0,now);
@@ -186,7 +192,7 @@ function setup(ctx: AudioContext) {
       });
       nextPad = now + 7.8;
     }
-    if (o.nature !== false && o.morning!==false && now >= nextBird) {
+    if (o.nature !== false && o.morning!==false && !o.rain && now >= nextBird) {
       const shift = Math.random() * 350;
       tone(nature, "sine", 1920 + shift, at, 0.18, 0.023, 2740 + shift);
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
@@ -328,8 +334,8 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, field, speed, walking, music, nature, effects, morning } = options;
-  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, music, nature, effects, morning]);
+  const { enabled, active, field, speed, walking, music, nature, effects, morning, rain } = options;
+  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, music, nature, effects, morning, rain]);
   const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
     setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
