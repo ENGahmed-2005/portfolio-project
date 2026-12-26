@@ -725,3 +725,5 @@
  .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"]) .city-tools{justify-content:center;gap:4px}
  .city-experience:is(:fullscreen,[data-city-fullscreen-mode="expanded"])>.city-progression{padding-block:6px}
 }
+
+.city-map-marker{cursor:pointer;outline:none}.city-map-marker:hover .city-map-marker-target,.city-map-marker:focus-visible .city-map-marker-target{fill:#ffdc7d44;stroke:#754b21;stroke-width:2}
