@@ -8,7 +8,7 @@ import {
 } from "@/lib/khotwaLab";
 import "./cityKhotwaLab.css";
 
-type Props = { lang: Language; rewardEligible: boolean; alreadyCompleted: boolean; onComplete: () => void };
+type Props = { lang: Language; rewardEligible: boolean; alreadyCompleted: boolean; onComplete: () => void; visitorMode?: boolean };
 const phaseOrder: LabPhase[] = ["evidence", "draft", "review", "sessions", "complete"];
 const feedbackMessages: Record<FeedbackCode, Record<Language, string>> = {
   missing_evidence: { en: "Choose the documented sound-blending observation first.", ar: "اختر أولًا الملاحظة الموثقة لمهارة دمج الأصوات." },
@@ -34,7 +34,7 @@ const feedbackMessages: Record<FeedbackCode, Record<Language, string>> = {
   draft_unlocked: { en: "Back to editing. Review changes before approving the draft.", ar: "عدت إلى التعديل. راجع التغييرات قبل اعتماد المسودة." },
 };
 
-export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, onComplete }: Props) {
+export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, onComplete, visitorMode=false }: Props) {
   const ar = lang === "ar";
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const id = useId();
@@ -223,6 +223,7 @@ export default function CityKhotwaLab({ lang, rewardEligible, alreadyCompleted, 
     <footer>
       <span>{lab.completed
         ? t("Workflow practice complete.", "اكتمل تدريب سير العمل.")
+        : visitorMode ? t("Visitor practice · no game points.", "تدريب للزائر · دون نقاط.")
         : rewardEligible && !alreadyCompleted && !rewardIssued.current
           ? t("Complete the whole workflow for +100 XP.", "أكمل سير العمل كاملًا للحصول على 100 نقطة خبرة.")
           : alreadyCompleted || rewardIssued.current

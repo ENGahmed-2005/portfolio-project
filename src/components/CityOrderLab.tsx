@@ -3,7 +3,7 @@ import {useState} from "react";
 import {demoMenu,emptyLab,orderBody,simulateMenuPilot,type ItemId,type LabOrderStatus,type LabRequest,type LabState} from "@/lib/menuPilotLab";
 import type {Language} from "@/lib/portfolio";
 import "./cityOrderLab.css";
-type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void};
+type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void;visitorMode?:boolean};
 const initialCart={wrap:0,lemonade:0,coffee:0};
 const statuses:Record<LabOrderStatus,{en:string;ar:string}>={submitted:{en:"Received",ar:"وصل الطلب"},confirmed:{en:"Confirmed",ar:"تم التأكيد"},preparing:{en:"Preparing",ar:"قيد التحضير"},ready:{en:"Ready to collect",ar:"جاهز للاستلام"}};
 const messages:Record<string,{en:string;ar:string}>={
@@ -19,9 +19,9 @@ const messages:Record<string,{en:string;ar:string}>={
  order_created:{en:"201 Created. The staff dashboard now has the order.",ar:"201 Created. وصل الطلب إلى لوحة الموظفين."},
  status_updated:{en:"200 OK. The guest view received the new status.",ar:"200 OK. وصلت الحالة الجديدة إلى شاشة الضيف."},
 };
-export default function CityOrderLab({lang,rewardEligible,alreadyCompleted,onComplete}:Props){
+export default function CityOrderLab({lang,rewardEligible,alreadyCompleted,onComplete,visitorMode=false}:Props){
  const ar=lang==="ar",t=(en:string,arabic:string)=>ar?arabic:en;
- const [cart,setCart]=useState(initialCart),[state,setState]=useState<LabState>(emptyLab),[method,setMethod]=useState("GET"),[path,setPath]=useState("/demo/orders"),[showTrace,setShowTrace]=useState(false);
+ const [cart,setCart]=useState(initialCart),[state,setState]=useState<LabState>(emptyLab),[method,setMethod]=useState("GET"),[path,setPath]=useState("/demo/orders"),[showTrace,setShowTrace]=useState(false),[developerOpen,setDeveloperOpen]=useState(!visitorMode);
  const submitted=Boolean(state.order),last=state.log[0],body=orderBody(cart),total=demoMenu.reduce((v,i)=>v+i.price*cart[i.id],0);
  const act=(request:LabRequest)=>{
   const next=simulateMenuPilot(state,request);setState(next);
@@ -31,17 +31,18 @@ export default function CityOrderLab({lang,rewardEligible,alreadyCompleted,onCom
  return <section className="order-lab" aria-label={t("MenuPilot developer lab","مختبر MenuPilot البرمجي")} data-lab-complete={state.completed?"yes":"no"}>
   <div className="ol-head"><div><span>AMK / HANDS-ON LAB</span><h3>{t("Connect the counter","اربط شاشة الطلبات")}</h3></div><b>{state.completed?t("DONE","مكتمل"):submitted?t("02 / STATUS","٠٢ / الحالة"):t("01 / REQUEST","٠١ / الطلب")}</b></div>
   <p className="ol-note">{t("Interactive teaching simulation inspired by the portfolio project. No production API, real customer, payment or network request.","محاكاة تعليمية مستوحاة من المشروع. لا API إنتاجي ولا عميل أو دفع أو طلب شبكة حقيقي.")}</p>
-  <div className="ol-grid">
+  <div className="ol-grid" data-visitor-simple={visitorMode&&!developerOpen?"yes":"no"}>
    <div className="ol-card"><header><span>{t("GUEST / QR MENU","الضيف / قائمة QR")}</span><strong>{t("Table 4","طاولة ٤")}</strong></header>
     <div className="ol-ticket"><b>{t("Customer ticket","بطاقة الطلب")}</b><span>{t("1 falafel wrap + 2 mint lemonades","١ ساندويش فلافل + ٢ ليموناضة")}</span></div>
     {demoMenu.map(i=><div className="ol-item" key={i.id}><span className="ol-icon" aria-hidden="true">{i.icon}</span><div><b>{ar?i.ar:i.en}</b><small>{i.price} {t("demo units","وحدة تجريبية")}</small></div><div className="ol-stepper"><button aria-label={t("Remove "+i.en,"أنقص "+i.ar)} disabled={submitted||cart[i.id]===0} onClick={()=>setCart(c=>({...c,[i.id]:Math.max(0,c[i.id]-1)}))}>−</button><output data-item={i.id}>{cart[i.id]}</output><button aria-label={t("Add "+i.en,"أضف "+i.ar)} disabled={submitted||cart[i.id]>=9} onClick={()=>setCart(c=>({...c,[i.id]:Math.min(9,c[i.id]+1)}))}>+</button></div></div>)}
-    <div className="ol-total"><span>{t("Demo total","الإجمالي التجريبي")}</span><b>{total}</b></div><div className="ol-guest-status" aria-live="polite"><small>{t("Guest sees","الضيف يرى")}</small><strong>{state.order?(ar?statuses[state.order.status].ar:statuses[state.order.status].en):t("Waiting for the API","بانتظار API")}</strong></div>
+    <div className="ol-total"><span>{t("Demo total","الإجمالي التجريبي")}</span><b>{total}</b></div><div className="ol-guest-status" aria-live="polite"><small>{t("Guest sees","الضيف يرى")}</small><strong>{state.order?(ar?statuses[state.order.status].ar:statuses[state.order.status].en):visitorMode?t("No order yet","لا يوجد طلب بعد"):t("Waiting for the API","بانتظار API")}</strong></div>
+    {visitorMode&&<div className="ol-visitor-actions"><button type="button" data-visitor-order className="ol-send" disabled={submitted} onClick={()=>act({method:"POST",path:"/demo/orders",body})}>{t("Send sample order","أرسل الطلب التجريبي")} ↗</button>{last&&!developerOpen&&<p role="status" className="ol-visitor-response"><bdi>{last.status}</bdi> · {messages[last.code]?.[lang]??last.code}</p>}<button type="button" data-visitor-workbench aria-expanded={developerOpen} onClick={()=>setDeveloperOpen(v=>!v)}>{developerOpen?t("Hide developer workbench","إخفاء أدوات المطوّر"):t("Show developer workbench","أظهر أدوات المطوّر")}</button></div>}
    </div>
-   <div className="ol-card ol-console"><header><span>{t("REQUEST WORKBENCH","ورشة الطلب")}</span><strong>HTTP</strong></header><p>{submitted?t("The order was created. Continue in the staff dashboard.","تم إنشاء الطلب. تابع من لوحة الموظفين."):t("The request starts with the wrong method. Select the correct one and send the matching ticket.","يبدأ الطلب بطريقة خاطئة. صحّحها وأرسل السلة المطابقة للبطاقة.")}</p>
+   {developerOpen&&<div className="ol-card ol-console"><header><span>{t("REQUEST WORKBENCH","ورشة الطلب")}</span><strong>HTTP</strong></header><p>{submitted?t("The order was created. Continue in the staff dashboard.","تم إنشاء الطلب. تابع من لوحة الموظفين."):t("The request starts with the wrong method. Select the correct one and send the matching ticket.","يبدأ الطلب بطريقة خاطئة. صحّحها وأرسل السلة المطابقة للبطاقة.")}</p>
     <div className="ol-request-row"><label><span>{t("Method","الطريقة")}</span><select dir="ltr" aria-label={t("Request method","طريقة الطلب")} value={method} disabled={submitted} onChange={e=>setMethod(e.target.value)}>{["GET","POST","PATCH"].map(m=><option key={m}>{m}</option>)}</select></label><label><span>{t("Path","المسار")}</span><input dir="ltr" aria-label={t("Request path","مسار الطلب")} value={path} disabled={submitted} onChange={e=>setPath(e.target.value)} /></label></div>
     <div className="ol-code-label">Content-Type: application/json</div><pre dir="ltr" aria-label={t("Generated request JSON","JSON الطلب المولّد")}>{JSON.stringify(body,null,2)}</pre><button className="ol-send" disabled={submitted} onClick={()=>act({method,path:path.trim(),body})}>{t("Send simulated request","أرسل الطلب المحاكى")} ↗</button>
     <div className="ol-response" data-response-status={last?.status??0} aria-live="polite">{last?<><b><bdi>{last.status} {last.code}</bdi></b><span>{messages[last.code]?.[lang]??last.code}</span><pre dir="ltr">{JSON.stringify(last.body,null,2)}</pre></>:<span>{t("Waiting for your request","بانتظار طلبك")}</span>}</div>
-   </div>
+   </div>}
   </div>
   <div className="ol-staff"><header><span>{t("STAFF DASHBOARD / REAL-TIME DEMO","لوحة الموظفين / محاكاة لحظية")}</span><b>{state.order?.id??"—"}</b></header>
    <div className="ol-flow">{(Object.keys(statuses) as LabOrderStatus[]).map(s=><div key={s} data-active={state.order?.status===s?"yes":"no"}>{ar?statuses[s].ar:statuses[s].en}</div>)}</div>
@@ -50,6 +51,6 @@ export default function CityOrderLab({lang,rewardEligible,alreadyCompleted,onCom
    {last&&<button className="ol-log-toggle" onClick={()=>setShowTrace(v=>!v)} aria-expanded={showTrace}>{t("Request history","سجل الطلبات")} ({state.log.length}) {showTrace?"−":"+"}</button>}
    {showTrace&&<ol className="ol-trace">{state.log.map((r,i)=><li key={i}><bdi>{r.status} · {r.method} {r.path}</bdi></li>)}</ol>}
   </div>
-  <footer>{state.completed?<strong className="ol-win">✓ {t("Order complete. Guest and staff are in sync.","اكتمل الطلب، وشاشتا الضيف والموظف متزامنتان.")} {rewardEligible&&!alreadyCompleted?"+100 XP":""}</strong>:<span>{rewardEligible?t("Complete this lab for +100 XP.","أكمل المختبر لتحصل على 100 نقطة خبرة."):alreadyCompleted?t("Practice replay — reward already earned.","إعادة تدريبية، حصلت على المكافأة مسبقًا."):t("Practice is open. Complete the earlier chapter to earn XP here.","التدريب متاح. أتمم الفصل السابق لتحصل على نقاط المهمة.")}</span>}<button className="ol-reset" onClick={reset}>{t("Reset lab","أعد المحاكاة")} ↺</button></footer>
+  <footer>{state.completed?<strong className="ol-win">✓ {t("Order complete. Guest and staff are in sync.","اكتمل الطلب، وشاشتا الضيف والموظف متزامنتان.")} {rewardEligible&&!alreadyCompleted?"+100 XP":""}</strong>:<span>{visitorMode?t("Visitor practice · no game points.","تدريب للزائر · دون نقاط."):rewardEligible?t("Complete this lab for +100 XP.","أكمل المختبر لتحصل على 100 نقطة خبرة."):alreadyCompleted?t("Practice replay — reward already earned.","إعادة تدريبية، حصلت على المكافأة مسبقًا."):t("Practice is open. Complete the earlier chapter to earn XP here.","التدريب متاح. أتمم الفصل السابق لتحصل على نقاط المهمة.")}</span>}<button className="ol-reset" onClick={reset}>{t("Reset lab","أعد المحاكاة")} ↺</button></footer>
  </section>
 }

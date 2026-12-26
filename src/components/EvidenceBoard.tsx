@@ -8,9 +8,9 @@ const ids = [...projectSlugs,...milestones];
 const showcase = "https://taqat.academy/showcase/cmqqm72sv0001js04n8mkyqbz";
 const read = ()=>readCards(localStorage.getItem(evidenceKey),ids);
 
-export default function EvidenceBoard({lang}:{lang:Language}){
+export default function EvidenceBoard({lang,initialView="all"}:{lang:Language;initialView?:"all"|"education"}){
   const [saved,setSaved]=useState<string[]>([]);
-  const [mine,setMine]=useState(false);
+  const [view,setView]=useState<"all"|"education"|"mine">(initialView);const mine=view==="mine";
   const [temporary,setTemporary]=useState(false);
   const t=(en:string,ar:string)=>lang==="ar"?ar:en;
   useEffect(()=>{
@@ -44,13 +44,14 @@ export default function EvidenceBoard({lang}:{lang:Language}){
     <h2 id="board-heading">{t("Ahmed’s achievement board","مجلس إنجازات أحمد")}</h2>
     <p>{t("Save cards on this device to revisit projects and training. Your collection is separate from game points and photos.","احفظ البطاقات على هذا الجهاز للرجوع إلى المشاريع والتدريب. مجموعتك مستقلة عن نقاط اللعبة والصور.")}</p>
     <div className={styles.controls}>
-      <button aria-pressed={!mine} onClick={()=>setMine(false)}>{t("All evidence","كل الأدلة")}</button>
-      <button data-collection aria-pressed={mine} onClick={()=>setMine(true)}>{t("My collection","مجموعتي")} <bdi aria-live="polite">{saved.length} / {ids.length}</bdi></button>
+      <button aria-pressed={view==="all"} onClick={()=>setView("all")}>{t("All evidence","كل الأدلة")}</button>
+      <button data-evidence-education aria-pressed={view==="education"} onClick={()=>setView("education")}>{t("Education & training","الدراسة والتدريب")}</button>
+      <button data-collection aria-pressed={mine} onClick={()=>setView("mine")}>{t("My collection","مجموعتي")} <bdi aria-live="polite">{saved.length} / {ids.length}</bdi></button>
       <a href={cvPath} download>{copy[lang].cv}</a>
     </div>
     {temporary&&<p role="alert">{t("Storage unavailable. Changes last until you leave this board.","الحفظ غير متاح. تبقى التغييرات حتى مغادرة المجلس فقط.")}</p>}
     {mine&&!saved.length&&<p role="status">{t("Choose All evidence to save your first card.","اختر «كل الأدلة» لحفظ بطاقتك الأولى.")}</p>}
-    <ul>{cards.filter(c=>!mine||saved.includes(c.id)).map(({id,name,description,kind,href})=>{
+    <ul>{cards.filter(c=>mine?saved.includes(c.id):view==="education"?milestones.some(id=>id===c.id):true).map(({id,name,description,kind,href})=>{
       const has=saved.includes(id);
       const action=mine?t("Remove","إزالة"):has?t("Saved","محفوظة"):t("Save card","احفظ البطاقة");
       return <li key={id} data-card={id}>

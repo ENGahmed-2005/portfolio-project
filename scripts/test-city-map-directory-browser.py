@@ -24,7 +24,7 @@ with sync_playwright() as p:
   expect(panel.locator('.city-map-row')).to_have_count(9)
   size=bounds(panel);assert size['mapWidth']>=175 and size['mapHeight']>=245,size;assert size['overflow']<=1,size
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
-  assert panel.evaluate("""e=>{const m=e.querySelector('.city-map-big').getBoundingClientRect(),l=e.querySelector('.city-map-destinations').getBoundingClientRect();return m.bottom<=l.top+1 || m.right<=l.left+1 || l.right<=m.left+1}"""),'map and district cards overlap'
+  assert panel.evaluate("""e=>{const m=e.querySelector('.city-map-big').getBoundingClientRect(),l=e.querySelector('.city-prof-guide').getBoundingClientRect();return m.bottom<=l.top+1 || m.right<=l.left+1 || l.right<=m.left+1}"""),'map and district cards overlap'
   assert panel.evaluate("""e=>{const h=e.querySelector('.city-panel-head').getBoundingClientRect();const nav=document.querySelector('header')?.getBoundingClientRect();return h.top>=0&&(!nav||h.top>=nav.bottom-1)&&h.bottom<=innerHeight}"""),'header not visible'
   shot(page,f'map-{width}-{lang}.png')
   entry_requests=requests[before:].copy();assert not entry_requests,entry_requests
