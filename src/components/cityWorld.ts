@@ -1,3 +1,4 @@
+import {palmWindAmplitude,palmCrownWind} from "@/lib/cityPalmWind";
 import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
@@ -144,7 +145,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const waterSurfaces:ReturnType<typeof createCityWater>[]=[];let waterClock=initialWaterClock;
  type PropKind="palm"|"olive"|"boat";
  const cameraTrees:CameraTree[]=[];const streetCameraTrunks=new Map<string,number>();const localFoliage:ReturnType<typeof addStreetTree>["foliage"][]=[];
- const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean}}[]=[];
+ const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean;restX:number;restZ:number}}[]=[];
  function captureProp(start:number,kind:PropKind,x:number,z:number,scale:number,rotation:number){const children=scene.children.slice(start),fallback=new T.Group();scene.add(fallback);for(const c of children)fallback.add(c);detailedProps.push({kind,x,z,scale,rotation,fallback})}
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
@@ -209,15 +210,25 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const canalCrossing=addCityCanalCrossing(scene);surfaceTextures.push(...canalCrossing.textures);canvas.dataset.canalCrossingTriangles=String(canalCrossing.stats.triangles);
  let palmFrondTrees=0,palmFrondTriangles=0;
  const palmFrondMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
+ const palmWindTime={value:0},palmWindStrength={value:0};
+ // Local procedural frond tips bend, while their attachment to the stem remains fixed.
+ // A tiny displacement keeps the original collision and shadow proxy useful.
+ palmFrondMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.amkPalmTime=palmWindTime;shader.uniforms.amkPalmStrength=palmWindStrength;
+  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nattribute float amkWindWeight; uniform float amkPalmTime; uniform float amkPalmStrength;")
+   .replace("#include <begin_vertex>","#include <begin_vertex>\nfloat amkPhase=amkPalmTime*1.35+position.z*.14+position.x*.09; transformed.x+=amkWindWeight*amkPalmStrength*sin(amkPhase); transformed.z+=amkWindWeight*amkPalmStrength*.42*sin(amkPhase*.83+1.2);");
+ };
+ palmFrondMaterial.customProgramCacheKey=()=>"amk-palm-wind-v148";
+
  function palm(x:number,z:number,s=1){const start=scene.children.length;
   const trunk=new T.Mesh(new T.CylinderGeometry(.09*s,.24*s,4.3*s,9),mats("#94785b"));trunk.position.set(x,2.15*s,z);trunk.rotation.z=.045;scene.add(trunk);
   for(let i=0;i<8;i++)cyl(i%2?"#ac8c62":"#80694f",x,.4*s+i*.46*s,z,.19*s-i*.009*s,.055*s);
   // Original pinnate date-palm geometry: each frond has a narrow spine
   // and paired curved leaflets rather than ten broad flat rectangles.
   // A single batched mesh per tree keeps the city cheap to draw.
-  const vertices:number[]=[],colors:number[]=[],indices:number[]=[];
+  const vertices:number[]=[],colors:number[]=[],indices:number[]=[],windWeights:number[]=[];
   const seed=Math.abs(Math.floor(z*17))%37;const colorA=new T.Color("#415e34"),colorB=new T.Color("#7f9352"),stem=new T.Color("#8b9257");
-  function vertex(v:T.Vector3,c:T.Color){vertices.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b);return vertices.length/3-1}
+  function vertex(v:T.Vector3,c:T.Color){vertices.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b);windWeights.push(Math.min(1,Math.hypot(v.x-x,v.z-z)/(1.5*s)));return vertices.length/3-1}
   for(let k=0;k<12;k++){
    const a=k*Math.PI*2/12+(seed%9)*.045,dir=new T.Vector3(Math.cos(a),0,Math.sin(a)),side=new T.Vector3(-Math.sin(a),0,Math.cos(a));
    const upper=k%3===0,length=((upper?1.56:2.12)+.24*Math.sin(k*4.1+seed))*s,drop=(upper?.10:.56)+.18*Math.sin(k+seed),lift=(upper?1.08:.69)+.23*Math.cos(k*2+seed);
@@ -230,7 +241,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     const c=colorA.clone().lerp(colorB,(k+j)%5/6),shade=c.clone().multiplyScalar(.77);const i=vertex(root,c);vertex(mid.clone().addScaledVector(dir,-span),shade);vertex(mid.clone().addScaledVector(dir,span),c);vertex(tip,c);indices.push(i,i+1,i+2,i+1,i+3,i+2);
    }
   }
-  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();const leaf=new T.Mesh(geo,palmFrondMaterial);leaf.castShadow=true;leaf.receiveShadow=true;scene.add(leaf);palmFrondTrees++;palmFrondTriangles+=indices.length/3;
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setAttribute("amkWindWeight",new T.Float32BufferAttribute(windWeights,1));geo.setIndex(indices);geo.computeVertexNormals();const leaf=new T.Mesh(geo,palmFrondMaterial);leaf.castShadow=true;leaf.receiveShadow=true;geo.computeBoundingSphere();if(geo.boundingSphere)geo.boundingSphere.radius+=.2;scene.add(leaf);palmFrondTrees++;palmFrondTriangles+=indices.length/3;
   if(z>4&&z<105)captureProp(start,"palm",x,z,s*.53,z*.058);
  }
 
@@ -812,7 +823,16 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");canvas.dataset.localAvatarJoints=[...elbows,...knees].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();updateAnchoredBoats(time,x,z,reduced,Boolean(photoPose)||paused,top);const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
   for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
-  const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top&&!inside,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+  const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top&&!inside,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);
+  palmWindTime.value=waterClock.seconds;palmWindStrength.value=palmWindAmplitude(weatherMode,reduced);
+  let activePalms=0,maxPalmAngle=0,samplePalm="";
+  for(const slot of detailedProps){const foliage=slot.foliage;if(slot.kind!=="palm"||!foliage||!slot.model?.visible)continue;
+   const w=palmCrownWind(palmWindTime.value,slot.x,slot.z,palmWindStrength.value);
+   foliage.node.rotation.x=foliage.restX+w.x;foliage.node.rotation.z=foliage.restZ+w.z;
+   activePalms++;maxPalmAngle=Math.max(maxPalmAngle,Math.abs(w.x),Math.abs(w.z));if(!samplePalm)samplePalm=slot.z.toFixed(1)+":"+w.x.toFixed(4)+":"+w.z.toFixed(4);
+  }
+  canvas.dataset.palmWindTime=palmWindTime.value.toFixed(3);canvas.dataset.palmWindStrength=palmWindStrength.value.toFixed(3);canvas.dataset.palmWindCrownCount=String(activePalms);canvas.dataset.palmWindMax=maxPalmAngle.toFixed(4);canvas.dataset.palmWindSample=samplePalm;
+if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
   const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
   if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
    visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;
@@ -872,7 +892,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const visibleCounts={palm:0,olive:0,boat:0};let quietPalm=false;
   for(const slot of detailedProps){const source=propSources.get(slot.kind),near=visibleProps.has(slot);
    if(highQuality&&near&&source&&!slot.model){const model=new T.Group();const clone=source.clone(true);model.add(clone);model.position.set(slot.x,slot.kind==="boat"?-.115-1.3*slot.scale:heightAt(slot.x,slot.z)+.12,slot.z);model.scale.setScalar(slot.scale);model.rotation.y=slot.rotation;scene.add(model);slot.model=model;
-    if(slot.kind!=="boat"){model.updateMatrixWorld(true);const node=clone.getObjectByName(slot.kind==="olive"?"Leaves":"Crown");if(node){const b=new T.Box3().setFromObject(node);if(!b.isEmpty())slot.foliage={node,trunk:clone.getObjectByName("Trunk"),bounds:{min:{x:b.min.x,y:b.min.y,z:b.min.z},max:{x:b.max.x,y:b.max.y,z:b.max.z}},hidden:false}}}
+    if(slot.kind!=="boat"){model.updateMatrixWorld(true);const node=clone.getObjectByName(slot.kind==="olive"?"Leaves":"Crown");if(node){const b=new T.Box3().setFromObject(node);if(!b.isEmpty())slot.foliage={node,trunk:clone.getObjectByName("Trunk"),bounds:{min:{x:b.min.x,y:b.min.y,z:b.min.z},max:{x:b.max.x,y:b.max.y,z:b.max.z}},hidden:false,restX:node.rotation.x,restZ:node.rotation.z}}}
     shadowDirty=true}
    const show=Boolean(highQuality&&near&&slot.model);
    if(slot.fallback.visible===show||(slot.model&&slot.model.visible!==show))shadowDirty=true;
@@ -1024,7 +1044,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const weatherMotion=weatherMode==="rain"&&!reduced&&!top&&now-lastWaterDraw>85;
   const hostMotion=!reduced&&!top&&docents.motionNear(x,z)&&now-lastWaterDraw>115;
   const boatMotion=!reduced&&!top&&harborMotionNear(harborBoats,x,z)&&now-lastWaterDraw>220;
-  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||localWaterMotion||weatherMotion||hostMotion||boatMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
+  const palmMotion=!reduced&&!top&&!inside&&Math.abs(x+120.4)<42&&now-lastWaterDraw>240;
+  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||localWaterMotion||weatherMotion||hostMotion||boatMotion||palmMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
   if(wantsFrame){
    if(now-lastWaterDraw>(mobileTouch?32:software?38:13)&&gpuReady()){
     lastWaterDraw=now;if(reduced||forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()
