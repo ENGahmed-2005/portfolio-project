@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from "react";
 import {pagePath,projects,copy,cvPath,type Language} from "@/lib/portfolio";
-import type {Host} from "@/lib/cityHosts";
+import type {ConversationHost} from "@/lib/cityHosts";
 import {places,type CityId} from "@/lib/city";
 import "./cityConversation.css";
 
 export default function CityConversation({host,lang,completed,onClose,onNavigate,mode,current,nextStation}:{
- host:Host; lang:Language; completed:number; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
+ host:ConversationHost; lang:Language; completed:number; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
 }){
  const dialog=useRef<HTMLDialogElement>(null),pending=useRef<CityId|null>(null);
  const [topic,setTopic]=useState(0);
@@ -36,13 +36,16 @@ export default function CityConversation({host,lang,completed,onClose,onNavigate
  case "vector":
   greeting=t("Welcome to the skills academy. Explore how the tools connect.","أهلًا بك في أكاديمية المهارات. اكتشف كيف ترتبط الأدوات ببعضها.");
   topics=[defaultIntro,[t("Skills in context","المهارات في سياقها"),t("PERN connects PostgreSQL data, Express.js routes, React interfaces and the Node.js runtime. Next.js adds routing and rendering. Axios and REST APIs connect interfaces to data, and Zustand handles shared state. The skill tree distinguishes examples from training in progress.","تربط PERN بيانات PostgreSQL ومسارات Express.js وواجهات React وبيئة Node.js. وتضيف Next.js التوجيه والعرض. يربط Axios وREST API الواجهات بالبيانات، ويدير Zustand الحالة المشتركة. تفصل شجرة المهارات الأمثلة عن التدريب قيد الإكمال."),t("See the skill tree","اعرض شجرة المهارات"),skills],practice(t("Try the fictional authentication API workflow to see request, response, authorization and user-interface state.","جرّب مسار المصادقة الوهمي لترى الطلب والاستجابة والصلاحيات وحالة الواجهة."))];break;
+ case "resident":
+  greeting=t("Hello! I'm a fictional resident in AMK Creative City. Want to explore a real project?","أهلًا! أنا شخصية خيالية في مدينة AMK. هل ترغب في استكشاف أحد المشاريع الحقيقية؟");
+  topics=[defaultIntro,host.station==="menupilot"?lab("menupilot"):host.station==="archive"?lab("khotwa"):lab("rukza"),[t("What can I explore here?","ما الذي أستكشفه هنا؟"),t("Use the stations to explore Ahmed's actual portfolio, try the local demos or choose Recruiter Mode. This city and its residents are fictional.","استكشف محطات أعمال أحمد الحقيقية، أو جرّب الأمثلة المحلية، أو اختر وضع التوظيف. المدينة وسكانها شخصيات خيالية."),t("Open the project archive","افتح معرض المشاريع"),pagePath(lang)+"profile/#work"]];break;
  case "wasl":
   greeting=t("Welcome to the contact tower. You can reach Ahmed without finishing the game.","أهلًا بك في برج التواصل. يمكنك التواصل مع أحمد دون إنهاء اللعبة.");
   topics=[defaultIntro,[t("Curriculum vitae","السيرة الذاتية"),t("The downloadable CV contains Ahmed’s professional information and verified project references.","تتضمن السيرة الذاتية القابلة للتنزيل معلومات أحمد المهنية ومراجع مشاريعه."),t("Open CV PDF","افتح السيرة الذاتية PDF"),cvPath],[t("Projects and contact","المشاريع والتواصل"),t("Recruiter Mode is a concise overview of work, skills and ways to contact Ahmed. You can open it without loading the 3D city.","وضع التوظيف يعرض الأعمال والمهارات وطرق التواصل باختصار. يمكنك فتحه دون تحميل المدينة ثلاثية الأبعاد."),t("Open Recruiter Mode","افتح وضع التوظيف"),recruiter]];break;
  }
  return <dialog className="host-chat" dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={closeDialog} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
    <header><span style={{background:host.color}} aria-hidden="true">•‿•</span>
-    <h2 id="host-title">{host[lang]} · {t("Fictional guide","دليل خيالي")}</h2>
+    <h2 id="host-title">{host[lang]} · {host.id==="resident"?t("Fictional resident","شخصية خيالية"):t("Fictional guide","دليل خيالي")}</h2>
     <button data-host-close onClick={()=>dialog.current?.close()} aria-label={t("Close conversation","أغلق الحوار")}>×</button>
    </header>
    <p>{completed?t("Welcome back! Missions completed: ","أهلًا بعودتك! عدد المهام المكتملة: ")+completed:greeting}</p>

@@ -1,3 +1,4 @@
+import type {CityId} from "./city";
 // Fictional floating docents beside their stations. Keep roads and station bays clear.
 export const hosts = [
  {id:"wave",station:"experience",en:"Wave",ar:"موج",x:7.5,z:83,color:"#0bbab0",zone:{en:"Arrival plaza",ar:"ساحة البداية"}},
@@ -10,4 +11,13 @@ export const hosts = [
 export type Host = typeof hosts[number];
 export function nearbyHost(x:number,z:number,walking:boolean){
  return walking ? hosts.find(h=>Math.hypot(h.x-x,h.z-z)<=4.2) : undefined;
+}
+
+/** Moving residents are fictional conversation partners, not real witnesses. */
+export type ResidentHost={id:"resident";station:CityId;en:string;ar:string;x:number;z:number;color:string;zone:{en:string;ar:string}};
+export type ConversationHost=Host|ResidentHost;
+export function residentConversation(id:string|undefined|null):ResidentHost|undefined{
+ if(!id||!["central-west","central-east","market-west","market-east","harbour"].includes(id))return;
+ const market=id.startsWith("market"),harbour=id==="harbour";
+ return {id:"resident",station:market?"menupilot":harbour?"archive":"experience",en:"City resident",ar:"أحد سكان المدينة",x:0,z:0,color:"#b8a47a",zone:market?{en:"Coastal market",ar:"سوق الساحل"}:harbour?{en:"Harbour",ar:"الميناء"}:{en:"Central plaza",ar:"الساحة المركزية"}};
 }
