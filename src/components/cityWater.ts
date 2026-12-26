@@ -78,30 +78,35 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uniform sampler2D uSkyMap;
       uniform float uUseSkyMap;
       #include <fog_pars_fragment>
+      // Fade unresolved wave frequencies by their actual fragment footprint.
+      // This preserves near-water detail without distant horizon moire.
+      float waveAA(float phase){return 1.0-smoothstep(0.64,3.14159,fwidth(phase));}
       void main() {
         vec2 p = vWorld.xz;
         vec3 V = normalize(cameraPosition - vWorld);
         float horizontalDistance = length(cameraPosition.xz - p);
         // Separate wide swells and shorter capillary ripples. Analytic
         // derivatives make the normals smooth and stable at any plane size.
-        vec2 d1 = vec2(0.96, 0.28);
-        vec2 d2 = vec2(-0.42, 0.91);
-        vec2 d3 = vec2(0.62, -0.78);
+        vec2 d1 = vec2(0.72, 0.69);
+        vec2 d2 = vec2(-0.91, 0.41);
+        vec2 d3 = vec2(0.23, -0.97);
         float t = uTime;
-        vec2 warp=vec2(sin(p.y*.088+t*.12)+sin(p.x*.13-p.y*.17)*.4,sin(p.x*.072-t*.09)+sin(p.y*.18+p.x*.09)*.35)*1.1;
+        vec2 warp=vec2(sin(p.y*.088+t*.12)+sin(p.x*.13-p.y*.17)*.4,sin(p.x*.072-t*.09)+sin(p.y*.18+p.x*.09)*.35)*2.1;
         vec2 waveP=p+warp;
         float a = dot(waveP,d1)*0.69 - t*1.25;
         float b = dot(waveP,d2)*1.37 - t*1.91 + 1.2;
         float c = dot(waveP,d3)*2.71 - t*2.52;
         float farFade = 1.0 - smoothstep(28.0,125.0,horizontalDistance);
-        float swell = sin(a)*0.55 + sin(b)*0.29 + sin(c)*0.16;
-        vec2 slope = cos(a)*d1*0.074 + cos(b)*d2*0.050;
-        slope += cos(c)*d3*0.034*farFade;
+        float aWeight=waveAA(a), bWeight=waveAA(b), cWeight=waveAA(c);
+        float swell = sin(a)*0.55*aWeight + sin(b)*0.29*bWeight + sin(c)*0.16*cWeight;
+        vec2 slope = cos(a)*d1*0.074*aWeight + cos(b)*d2*0.050*bWeight;
+        slope += cos(c)*d3*0.034*farFade*cWeight;
         if (uQuality > 0.5) {
           vec2 d4 = vec2(-0.87,-0.49);
           vec2 d5 = vec2(0.21,0.98);
-          slope += (cos(dot(p,d4)*5.8+t*3.1)*d4*0.027
-                 + cos(dot(p,d5)*8.1-t*3.7)*d5*0.017) * farFade;
+          float q4=dot(p,d4)*5.8+t*3.1,q5=dot(p,d5)*8.1-t*3.7;
+          slope += (cos(q4)*d4*0.027*waveAA(q4)
+                 + cos(q5)*d5*0.017*waveAA(q5)) * farFade;
         }
 
         // More local wave detail on canals; the coast has pale shallow
@@ -113,12 +118,19 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
           ? 1.0 - smoothstep(0.12,max(0.75,uChannelHalf),shoreDistance)
           : uSeaShore*(1.0-smoothstep(0.10,18.0,shoreDistance));
 
-        vec3 N = normalize(vec3(-slope.x,1.0,-slope.y));
+        // A grazing view sees the averaged surface, so do not turn every
+        // microscopic slope into a high-contrast stripe across the horizon.
+        float grazing= .18+.82*smoothstep(.025,.22,V.y);
+        vec3 N = normalize(vec3(-slope.x*grazing,1.0,-slope.y*grazing));
         float rim = pow(1.0-max(0.0,dot(N,V)),3.15);
-        float diffuse = 0.94 + 0.07*swell + .035*sin(p.x*.14+p.y*.11+t*.21);
+        float broadPhase = p.x*.14+p.y*.11+t*.21;
+        float patchA=p.x*.075+sin(p.y*.17+t*.11)*1.35;
+        float patchB=p.y*.093+sin(p.x*.13-t*.08)*1.14;
+        float patches=sin(patchA)*sin(patchB)*waveAA(patchA)*waveAA(patchB);
+        float diffuse = .96 + .035*swell*grazing + .018*sin(broadPhase)*waveAA(broadPhase)+.062*patches;
         vec3 water = mix(uDeep,uShallow,shallowness*0.84+0.08) * diffuse;
         // Fresnel sky reflection increases naturally near the horizon.
-        float reflection = 0.12 + rim*0.64;
+        float reflection = .10 + rim*.60;
         vec3 sky = mix(uSky, vec3(0.022,0.047,0.095),uNight);
         if(uUseSkyMap>.5&&uNight<.5&&uQuality>.5){
           vec3 R=normalize(reflect(-V,N));
@@ -134,7 +146,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         vec3 L = normalize(mix(uSunDir,vec3(-0.40,0.66,-0.55),uNight));
         vec3 H = normalize(L+V);
         float highlight = max(0.0,dot(N,H));
-        float glint = pow(highlight,mix(35.0,65.0,uQuality)) * (0.32 + 0.24*farFade);
+        float glint = pow(highlight,mix(35.0,65.0,uQuality)) * (.18 + .26*farFade)*(.63+.37*grazing);
         float lobe = pow(highlight,9.0)*0.042;
         water += mix(uSun,vec3(0.26,0.48,0.74),uNight) * (glint+lobe)*mix(1.0,0.44,uNight);
 
@@ -143,10 +155,15 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         float edgeExtent = uCanal > 0.5 ? 0.65 : 4.7;
         float waveEdge = shoreDistance + sin(p.y*0.41+t*0.66)*0.30;
         float foamBand = 1.0-smoothstep(0.05,edgeExtent,shoreDistance);
-        float stripe = sin(waveEdge*4.0 + sin(p.y*0.63)*0.78 + t*1.28);
-        float crests = smoothstep(0.67,0.96,stripe)*foamBand;
+        float foamPhase=waveEdge*4.0+sin(p.y*.63)*.78+t*1.28;
+        float stripe = sin(foamPhase);
+        // Restore irregular broken crests at the actual coast rather than
+        // identical unfiltered strips of foam at the distant horizon.
+        float breakup=.42+.58*smoothstep(-.55,.72,sin(p.y*.39+t*.22)+.43*sin(p.y*1.29-waveEdge*.41));
+        float crests = smoothstep(0.67,0.96,stripe)*foamBand*waveAA(foamPhase)*breakup;
         if (uCanal > 0.5) {
-          crests = smoothstep(0.41,0.94,sin(p.x*1.1 + c + t*0.27))*foamBand*0.57;
+          float canalPhase=p.x*1.1+c+t*.27;
+          crests = smoothstep(.41,.94,sin(canalPhase))*foamBand*.57*waveAA(canalPhase);
         }
         float shoreMask = max(uSeaShore,uCanal)*uFoam;
         float foam = crests*shoreMask*(0.46+0.22*farFade);

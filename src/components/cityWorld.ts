@@ -84,6 +84,7 @@ import {addGazaArchitecture} from "./cityGazaArchitecture";
 import {addStreetTree,makeStreetTreeMaterials} from "./cityStreetTree";
 import {describeStorefront} from "@/lib/cityStorefront";
 import {createCityWater} from "./cityWater";
+import {advanceWaterClock,initialWaterClock} from "@/lib/cityWaterClock";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt,coastalAvenueX,coastalShoreX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
@@ -118,7 +119,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function box(color:string,x:number,y:number,z:number,w:number,h:number,d:number,parent:T.Object3D=scene,cast=true){return mesh(boxG,color,x,y,z,w,h,d,parent,cast)}
  function cyl(color:string,x:number,y:number,z:number,r:number,h:number,parent:T.Object3D=scene){return mesh(cylG,color,x,y,z,r,h,r,parent)}
  const grass="#a4a57a",sand="#d5ba91",walk="#c5bca9",road="#505553";
- const waterSurfaces:ReturnType<typeof createCityWater>[]=[];
+ const waterSurfaces:ReturnType<typeof createCityWater>[]=[];let waterClock=initialWaterClock;
  type PropKind="palm"|"olive"|"boat";
  const cameraTrees:CameraTree[]=[];
  const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group}[]=[];
@@ -672,7 +673,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();updateAnchoredBoats(time,x,z,reduced,Boolean(photoPose)||paused,top);const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
   for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
-  const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+  const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
   const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
   if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
    visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;
@@ -829,11 +830,12 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   let burstActive=false;if(ringLife>0){ringLife-=dt*1.7;burstRing.scale.setScalar(1+(1-Math.max(0,ringLife))*13);burstRing.material.opacity=Math.max(0,ringLife)*.85;burstRing.visible=ringLife>0;burstActive=true}for(const p of particles){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.sprite.visible=false;changed=true;continue}burstActive=true;if(!reduced){p.v.y-=5.8*dt;p.sprite.position.addScaledVector(p.v,dt)}p.sprite.material.opacity=Math.max(0,p.life/p.max);}
   const movingCam=camera.position.distanceTo(camGoal)>.045,ambientMotion=highQuality&&!reduced&&!top&&(nearWater(x,z)||walking&&avatarRoot?.visible)&&now-lastWaterDraw>(nearWater(x,z)?130:220);
   const shoreMotion=!reduced&&coastalBirdsVisible(x,z,lightMode==="night",top)&&now-lastWaterDraw>280;
+  const localWaterMotion=!highQuality&&!reduced&&!top&&nearWater(x,z)&&now-lastWaterDraw>260;
   let exhibitMotion=false;if(!reduced)for(const [id,exhibit] of exhibits){if(Math.abs(exhibit.fraction()-(openExhibit===id?1:0))>.009){exhibitMotion=true;break}}
   const weatherMotion=weatherMode==="rain"&&!reduced&&!top&&now-lastWaterDraw>85;
   const hostMotion=!reduced&&!top&&docents.motionNear(x,z)&&now-lastWaterDraw>115;
   const boatMotion=!reduced&&!top&&harborMotionNear(harborBoats,x,z)&&now-lastWaterDraw>220;
-  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||weatherMotion||hostMotion||boatMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
+  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||localWaterMotion||weatherMotion||hostMotion||boatMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
   if(wantsFrame){
    if(now-lastWaterDraw>(mobileTouch?32:software?38:13)){
     lastWaterDraw=now;if(reduced||forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()
