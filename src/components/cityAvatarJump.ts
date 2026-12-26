@@ -20,3 +20,11 @@ export function makeAvatarHelmClip(idle?:T.AnimationClip){
  const q=new T.Quaternion().fromArray(Array.from(t.values)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),angle));return new T.QuaternionKeyframeTrack(t.name,[0,1.2],[q.x,q.y,q.z,q.w,q.x,q.y,q.z,q.w])});
  return new T.AnimationClip("Sail",Math.max(1.2,idle?.duration??1.2),tracks);
 }
+
+/** Original looping swim gesture on the same rig, for the fictional water lane. */
+export function makeAvatarSwimClip(idle?:T.AnimationClip){
+ const times=[0,.25,.5,.75,1.0],tracks:T.KeyframeTrack[]=[];
+ const motions:Record<string,number[]>={UpperArm_L:[-1.4,-.6,.2,-.6,-1.4],UpperArm_R:[.2,-.6,-1.4,-.6,.2],LowerArm_L:[-.1,-.55,-.6,-.3,-.1],LowerArm_R:[-.6,-.3,-.1,-.55,-.6],UpperLeg_L:[-.15,.12,.22,-.08,-.15],UpperLeg_R:[.22,-.08,-.15,.12,.22],LowerLeg_L:[.12,.24,.08,.17,.12],LowerLeg_R:[.08,.17,.12,.24,.08]};
+ for(const t of idle?.tracks??[]){const n=t.name.split(".quaternion")[0],angles=motions[n];if(!angles||!t.name.endsWith(".quaternion")){tracks.push(t.clone());continue}const base=new T.Quaternion().fromArray(Array.from(t.values)),values:number[]=[];for(const a of angles){const q=base.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),a));values.push(q.x,q.y,q.z,q.w)}tracks.push(new T.QuaternionKeyframeTrack(t.name,times,values))}
+ return new T.AnimationClip("Swim",Math.max(1,idle?.duration??1),tracks)
+}

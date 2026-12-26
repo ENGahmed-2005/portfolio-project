@@ -1,8 +1,9 @@
-export type AvatarMotion="Idle"|"Walk"|"Run"|"Jump"|"Sail";
+export type AvatarMotion="Idle"|"Walk"|"Run"|"Jump"|"Sail"|"Swim";
 export function avatarCadence(name:AvatarMotion,speed:number){
  if(!Number.isFinite(speed))return 1;
  const v=Math.abs(speed);
  if(name==="Walk")return Math.max(.55,Math.min(1.75,v/2.05));
+ if(name==="Swim")return .65+Math.min(1,v/2.15)*.65;
  if(name==="Run")return Math.max(.85,Math.min(1.6,v/4.7));
  return 1;
 }
