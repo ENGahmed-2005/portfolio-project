@@ -47,3 +47,6 @@ The earlier sources remain untouched to reproduce V103/V106 and V109 independent
 
 ## V120 polish generator
 Separate `refined-v120/` reproduces the second player-only refinement from the same inputs: original hair material gloss reduction, denser official eyebrow proxy with no detached individual brow fibers, extended neck geometry and soft rig blending. Run in asset-workspace, set explicit `AMK_BASE_RIG`, compress HD1024/Balanced256 as above. The resident generator and prior source revisions remain unchanged.
+
+## V122 continuous collar boundary
+Separate `refined-v122/` reproduces a UV-preserving bmesh bisect of the lower anatomical neck so the neutral neckline is continuous rather than a jagged cut along whole faces. Same prior source materials and same explicit `AMK_BASE_RIG`. Optimize HD1024 and Balanced256 as above; test actual in-game portrait and animation.

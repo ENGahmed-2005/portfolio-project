@@ -43,3 +43,7 @@ V120 player-only anatomical cleanup: lower specular original hair, thickened
 CC0 eyebrow proxy texture and geometry, removed detached-looking extra brow
 bristles, extended anatomical neck with gentle chest/neck rig blending.
 Same licensed CC0 inputs and credited CC-BY rig, no user photo or scan.
+
+V122 player-only anatomical collar cleanup: lower neck boundary bisected
+continuously with the existing generic UV preserved, reducing the jagged
+shirt/neck edge. Same licensed CC0 inputs and credited CC-BY rig, no photo.
