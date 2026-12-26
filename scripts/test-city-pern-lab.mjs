@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createPernLab,initialRequest,simulatePern,requestBody} from "../src/lib/cityPernLab.ts";
+let s=createPernLab(),r={...initialRequest};
+s=simulatePern(s,r);assert.equal(s.response.status,200);assert.equal(s.phase,1);
+r={...r,method:"POST"};s=simulatePern(s,r);assert.equal(s.response.status,400);assert.equal(s.products.length,3);
+r={...r,name:"Demo flash drive",price:"14.5",stock:"6",category:"electronics"};s=simulatePern(s,r);assert.equal(s.response.status,201);assert.equal(s.phase,2);const id=s.createdId;assert.equal(s.products.length,4);assert.deepEqual(s.response.params,["Demo flash drive",14.5,6,"electronics"]);
+s=simulatePern(s,r);assert.equal(s.response.status,409);assert.equal(s.products.length,4);
+s=simulatePern(s,{...r,method:"PATCH",resource:"collection"});assert.equal(s.response.status,405);
+r={...r,method:"PATCH",resource:"item",id,stock:"9"};s=simulatePern(s,r);assert.equal(s.response.status,200);assert.equal(s.phase,3);assert.equal(s.products.find(p=>p.id===id).stock,9);
+s=simulatePern(s,{...r,price:"-1"});assert.equal(s.response.status,400);assert.equal(s.products.find(p=>p.id===id).price,14.5);
+s=simulatePern(s,{...r,method:"DELETE"});assert.equal(s.response.status,204);assert.equal(s.phase,4);assert.equal(s.products.length,3);
+s=simulatePern(s,{...r,method:"GET"});assert.equal(s.response.status,404);assert.equal(s.phase,5);
+assert.equal(createPernLab().products.length,3);assert.equal(requestBody({...initialRequest,method:"GET"}),null);
+console.log("PASS pure local GET, validation, POST, duplicate, PATCH, DELETE and verified missing item, mock SQL parameters");

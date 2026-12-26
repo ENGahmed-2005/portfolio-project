@@ -4,6 +4,7 @@ import type {Language} from "@/lib/portfolio";
 import {authRequestPreview,createAuthLab,simulateAuth,methods,paths,bodies,headers,
  type AuthAction,type Outcome,type Body,type Header} from "@/lib/cityAuthLab";
 import "./cityAuthLab.css";
+import CityPernLab from "./CityPernLab";
 type Props={lang:Language;rewardEligible:boolean;alreadyCompleted:boolean;onComplete:()=>void};
 const labels=[
  ["1. Unauthenticated request","١. طلب دون تسجيل","GET /auth/me without Authorization → 401.","GET /auth/me دون ترويسة Authorization ← 401."],
@@ -27,7 +28,7 @@ const explanation:Record<Outcome,[string,string]>={
  not_found:["The mock endpoint does not exist.","نقطة النهاية الوهمية غير موجودة."],
  wrong_method:["The endpoint exists, but the HTTP method is not accepted.","نقطة النهاية موجودة لكن طريقة HTTP غير مقبولة."],
 };
-export default function CityAuthLab({lang,rewardEligible,alreadyCompleted,onComplete}:Props){
+function AuthExercise({lang,rewardEligible,alreadyCompleted,onComplete}:Props){
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
  const [lab,setLab]=useState(createAuthLab),reward=useRef(false),req=lab.request,preview=authRequestPreview(lab);
  const res=lab.response,body=preview.body,active=Boolean(lab.activeToken);
@@ -61,4 +62,9 @@ export default function CityAuthLab({lang,rewardEligible,alreadyCompleted,onComp
   <details className="al-history"><summary>{t("Last six requests","آخر ستة طلبات")} <bdi>({lab.history.length})</bdi></summary>{lab.history.length?<ul>{[...lab.history].reverse().map((h,i)=><li key={i}><span dir="ltr"><b>{h.method}</b> {h.path}</span><bdi data-auth-log-status={h.status} className={h.status<300?"al-good":h.status===403?"al-warn":"al-error"}>{h.status}</bdi></li>)}</ul>:<p>{t("No requests sent.","لم تُرسل طلبات بعد.")}</p>}</details>
   <footer className="al-foot"><p>{t("The learner account and password are fictional. This lab uses only local state; no real API or authentication token is created.","حساب المتعلّم وكلمة المرور افتراضيان. يعمل هذا المختبر بحالة محلية فقط، ولا ينشئ API أو رمز مصادقة حقيقيًا.")} {lab.completed?(reward.current&&alreadyCompleted?t("Mission reward recorded once.","سُجّلت جائزة المهمة مرة واحدة."):alreadyCompleted||!rewardEligible?t("Practice complete; no extra story reward.","اكتمل التدريب دون جائزة قصة إضافية."):""):""}</p><button type="button" className="al-reset" data-auth-reset onClick={()=>act({type:"reset"})}>{t("Reset demo","إعادة المثال")}</button></footer>
  </section>
+}
+
+export default function CityAuthLab(props:Props){
+ const [tab,setTab]=useState<"auth"|"pern">("auth"),[opened,setOpened]=useState(false),ar=props.lang==="ar";
+ return <><nav className="pern-tabs" aria-label={ar?"مختبرات PERN":"PERN laboratories"}><button type="button" data-pern-tab="auth" aria-pressed={tab==="auth"} onClick={()=>setTab("auth")}>{ar?"المصادقة API":"Authentication API"}</button><button type="button" data-pern-tab="pern" aria-pressed={tab==="pern"} onClick={()=>{setOpened(true);setTab("pern")}}>{ar?"مختبر المنتجات CRUD":"Products CRUD lab"}</button></nav><div hidden={tab!=="auth"}><AuthExercise {...props}/></div>{opened&&<div hidden={tab!=="pern"}><CityPernLab lang={props.lang}/></div>}</>
 }

@@ -1,0 +1,32 @@
+"use client";
+import {useState} from "react";
+import type {Language} from "@/lib/portfolio";
+import {createPernLab,initialRequest,requestBody,simulatePern,type Request,type Method} from "@/lib/cityPernLab";
+import "./cityPernLab.css";
+export default function CityPernLab({lang}:{lang:Language}){
+ const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
+ const [state,setState]=useState(createPernLab),[request,setRequest]=useState<Request>(initialRequest);
+ const update=<K extends keyof Request>(k:K,v:Request[K])=>setRequest(old=>({...old,[k]:v}));
+ const steps=[t("Read products","اقرأ المنتجات"),t("Create a product","أنشئ منتجًا"),t("Edit your new product","عدّل المنتج الجديد"),t("Delete your new product","احذف المنتج الجديد"),t("Confirm with GET","تحقق بطلب GET")];
+ const path="/api/products"+(request.resource==="item"?"/"+request.id:"");
+ const body=requestBody(request);
+ return <section className="pern-lab" data-pern-lab data-pern-phase={state.phase} dir={ar?"rtl":"ltr"}>
+  <header><span>PERN / REST</span><h3>{t("From React to PostgreSQL","من React إلى PostgreSQL")}</h3><p>{t("A fictional local simulation. No network, database connection, or real user information.","محاكاة تعليمية محلية ببيانات وهمية. لا اتصال بخادم أو قاعدة بيانات حقيقية.")}</p></header>
+  <div className="pern-pipeline"><span>React UI</span><b>→</b><span>Express / Node</span><b>→</b><span>PostgreSQL</span><b>→</b><span>JSON</span></div>
+  <ol className="pern-steps">{steps.map((s,i)=><li key={s} data-done={i<state.phase}>{i<state.phase?"✓":i+1} {s}</li>)}</ol>
+  <div className="pern-controls">
+   <label>{t("HTTP method","طريقة الطلب")}<select data-pern-method value={request.method} onChange={e=>update("method",e.target.value as Method)}>{["GET","POST","PATCH","DELETE"].map(v=><option key={v}>{v}</option>)}</select></label>
+   <label>{t("Endpoint","المسار")}<select data-pern-resource value={request.resource} onChange={e=>update("resource",e.target.value as Request["resource"])}><option value="collection">/api/products</option><option value="item">/api/products/:id</option></select></label>
+   {request.resource==="item"&&<label>{t("Product ID","رقم المنتج")}<input data-pern-id type="number" min="1" value={request.id} onChange={e=>update("id",Math.max(1,Number(e.target.value)||1))}/></label>}
+  </div>
+  {(request.method==="POST"||request.method==="PATCH")&&<div className="pern-controls">
+  {(["name","price","stock","category"] as const).map((key,i)=><label key={key}>{[t("Name","الاسم"),t("Price","السعر"),t("Stock","المخزون"),t("Category","الفئة")][i]}<input data-pern-field={key} type={key==="price"||key==="stock"?"number":"text"} step={key==="price"?"0.01":undefined} min="0" value={request[key]} onChange={e=>update(key,e.target.value)}/></label>)}
+  <button type="button" onClick={()=>setRequest(r=>({...r,name:"Demo flash drive",price:"14.5",stock:"6",category:"electronics"}))}>{t("Fill sample values","املأ بيانات وهمية")}</button></div>}
+  <div className="pern-code"><strong>{t("Request","الطلب")}</strong><pre dir="ltr">{request.method} {path}{body?"\n"+JSON.stringify(body,null,2):""}</pre></div>
+  <button type="button" data-pern-send onClick={()=>setState(s=>simulatePern(s,request))}>{t("Simulate request","نفّذ الطلب الوهمي")}</button>
+  {state.response&&<div className="pern-result" aria-live="polite" data-pern-status={state.response.status}><strong>HTTP {state.response.status}</strong><pre dir="ltr">{state.response.body===null?"(no response body)":JSON.stringify(state.response.body,null,2)}</pre>{state.response.sql&&<><small>{t("Conceptual parameterized SQL (not executed)","SQL توضيحي بمعاملات منفصلة (لا يُنفّذ)")}</small><pre dir="ltr">{state.response.sql}{"\n"}{JSON.stringify(state.response.params)}</pre></>}</div>}
+  <div className="pern-table"><table><caption>{t("Current fictional products","المنتجات الوهمية الحالية")}</caption><thead><tr><th>ID</th><th>{t("Name","الاسم")}</th><th>{t("Price","السعر")}</th><th>{t("Stock","المخزون")}</th><th>{t("Select","اختيار")}</th></tr></thead><tbody>{state.products.map(p=><tr key={p.id}><td>{p.id}</td><td>{p.name}</td><td>{p.price}</td><td>{p.stock}</td><td><button type="button" data-pern-select={p.id} onClick={()=>setRequest(r=>({...r,resource:"item",id:p.id,name:p.name,price:String(p.price),stock:String(p.stock),category:p.category}))}>{t("Use","استخدم")}</button></td></tr>)}</tbody></table></div>
+  {state.phase===5&&<p role="status" className="pern-complete">{t("✓ CRUD sequence completed in the local simulation.","✓ أكملت تسلسل CRUD في المحاكاة المحلية.")}</p>}
+  <button type="button" onClick={()=>{setState(createPernLab());setRequest(initialRequest)}}>{t("Reset demo","إعادة التجربة")}</button>
+ </section>
+}
