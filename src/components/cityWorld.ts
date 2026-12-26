@@ -5,6 +5,7 @@ import {selectPedestrianPaths,startPedestrian,stepPedestrian,type PedestrianPath
 import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows} from "./cityContactShadows";
 import {selectCityProps,shouldRefreshCityProps,type CityPropView} from "@/lib/cityPropSelection";
+import {foliageBlocksLine,type FoliageBounds} from "@/lib/cityFoliageOcclusion";
 import {cityLightProfiles,normalizeCityLightMode,type CityLightMode} from "@/lib/cityLighting";
 import {paintCoastalClouds} from "@/lib/citySkyClouds";
 import {createCityDynamicSky} from "./cityDynamicSky";
@@ -123,7 +124,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const waterSurfaces:ReturnType<typeof createCityWater>[]=[];let waterClock=initialWaterClock;
  type PropKind="palm"|"olive"|"boat";
  const cameraTrees:CameraTree[]=[];
- const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group}[]=[];
+ const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean}}[]=[];
  function captureProp(start:number,kind:PropKind,x:number,z:number,scale:number,rotation:number){const children=scene.children.slice(start),fallback=new T.Group();scene.add(fallback);for(const c of children)fallback.add(c);detailedProps.push({kind,x,z,scale,rotation,fallback})}
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
@@ -666,7 +667,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function draw(){
-  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();prepareLocalResidents();refreshHDProps();recordSteering();
+  const prepareStart=performance.now();applyPendingViewport();setCamera();prepareNeighbours?.();prepareLocalResidents();refreshHDProps();updateFoliageOcclusion();recordSteering();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:visibleResidents().map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
@@ -732,7 +733,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   lastPropView=view;propRefreshCount++;const visibleProps=selectCityProps(detailedProps,view,previousSelected);previousSelected=visibleProps;
   const visibleCounts={palm:0,olive:0,boat:0};let quietPalm=false;
   for(const slot of detailedProps){const source=propSources.get(slot.kind),near=visibleProps.has(slot);
-   if(highQuality&&near&&source&&!slot.model){const model=new T.Group();const clone=source.clone(true);model.add(clone);model.position.set(slot.x,slot.kind==="boat"?-.115-1.3*slot.scale:heightAt(slot.x,slot.z)+.12,slot.z);model.scale.setScalar(slot.scale);model.rotation.y=slot.rotation;scene.add(model);slot.model=model;shadowDirty=true}
+   if(highQuality&&near&&source&&!slot.model){const model=new T.Group();const clone=source.clone(true);model.add(clone);model.position.set(slot.x,slot.kind==="boat"?-.115-1.3*slot.scale:heightAt(slot.x,slot.z)+.12,slot.z);model.scale.setScalar(slot.scale);model.rotation.y=slot.rotation;scene.add(model);slot.model=model;
+    if(slot.kind!=="boat"){model.updateMatrixWorld(true);const node=clone.getObjectByName(slot.kind==="olive"?"Leaves":"Crown");if(node){const b=new T.Box3().setFromObject(node);if(!b.isEmpty())slot.foliage={node,trunk:clone.getObjectByName("Trunk"),bounds:{min:{x:b.min.x,y:b.min.y,z:b.min.z},max:{x:b.max.x,y:b.max.y,z:b.max.z}},hidden:false}}}
+    shadowDirty=true}
    const show=Boolean(highQuality&&near&&slot.model);
    if(slot.fallback.visible===show||(slot.model&&slot.model.visible!==show))shadowDirty=true;
    slot.fallback.visible=!show;if(slot.model)slot.model.visible=show;
@@ -750,6 +753,17 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     propSources.set(kind,gltf.scene);canvas.dataset.hdProps=[...propSources.keys()].join(",");refreshHDProps(true);requestRender();
    }).catch(()=>{/* keep the local procedural fallback */});
   }
+ }
+ function updateFoliageOcclusion(){
+  const hidden:string[]=[];let trunks=0;
+  const from={x:camera.position.x,y:camera.position.y,z:camera.position.z};
+  const bodyY=heightAt(x,z)+(walking?jumpY:0),head={x,y:bodyY+(walking?1.65:1.15),z},torso={x,y:bodyY+.78,z};
+  for(const slot of detailedProps){const leaf=slot.foliage;if(!leaf)continue;
+   const next=Boolean(highQuality&&slot.model?.visible&&!top&&!inspect&&!photoPose&&(foliageBlocksLine(from,head,leaf.bounds,leaf.hidden)||foliageBlocksLine(from,torso,leaf.bounds,leaf.hidden)));
+   if(next!==leaf.hidden){leaf.hidden=next;leaf.node.visible=!next;shadowDirty=true}
+   if(next){hidden.push(slot.kind+":"+slot.x.toFixed(1)+","+slot.z.toFixed(1));if(leaf.trunk?.visible)trunks++}
+  }
+  canvas.dataset.foliageOccluded=String(hidden.length);canvas.dataset.foliageOccludedTrees=hidden.join(";");canvas.dataset.foliageOccludedTrunks=String(trunks);
  }
  function recordSurfaceSources(){canvas.dataset.roadSurface=roadMat.map===localRoad?"local-asphalt":"licensed-pbr";canvas.dataset.beachSurface=beachMat.map===localSand?"local-sand":"licensed-pbr";}
  function applyQualityMaterials(v:boolean){for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources()}
