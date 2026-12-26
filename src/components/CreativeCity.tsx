@@ -6,7 +6,7 @@ import CityProfessionalGuide from "./CityProfessionalGuide";
 import {zoneStations,type DirectLabId} from "@/lib/cityProfessionalDistricts";
 import evidenceStyles from "./EvidenceBoard.module.css";
 import {hosts,nearbyHost,residentConversation,type ConversationHost} from "@/lib/cityHosts";
-import CityConversation from "./CityConversation";
+import CityConversationLoader from "./CityConversationLoader";
 import {citySpeedKmh} from "@/lib/cityMotion";
 import {JOURNAL_KEY,journalDestinations,isJournalDestination,normalizeJournal,beginJournalLeg,finishJournalLeg,type JournalDestination,type JournalLeg,type JournalSample} from "@/lib/cityScenicJournal";
 import {useCallback,useEffect,useRef,useState} from "react";
@@ -458,7 +458,7 @@ export function CreativeCity({lang}:{lang:Language}){
     {tryLab==="rukza"&&<div key="direct-rukza"><CityRukzaLab lang={lang} rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}{tryLab==="haa"&&<CityHaaLab lang={lang}/>}</></CityLabBoundary>)}
    </dialog>
    {nearby&&<button className="host-talk" data-resident-talk={nearby.id==="resident"?"yes":undefined} onClick={()=>talk(nearby)}>T · {t("Talk to ","تحدّث مع ")}{nearby[lang]}</button>}
-   {talking&&<CityConversation host={talking} lang={lang} completed={progress.completed.length} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
+   {talking&&<CityConversationLoader host={talking} lang={lang} completed={progress.completed.length} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
    <div ref={host} className="city-canvas" aria-hidden={mode!=="world"} onPointerDown={()=>{if(inspection)closeGarage();shell.current?.focus({preventScroll:true})}}/>
    {(mode==="ready"||mode==="loading")&&<CityArrival lang={lang} mode={mode} stage={loadStage} slow={slow} hydrated={hydrated} checkpointLabel={checkpointLabel} resumeWanted={resumeWanted} onResume={setResumeWanted} onChoose={chooseMode} onMap={()=>{autoSound();openMapMode("selected")}} onCancel={()=>openMapMode("cancelled")}/>}
    {(mode==="map"&&!showMap)&&<div className="city-fallback city-start-screen"><div>{map}</div><div><p className="city-kicker">AMK / {t("CITY GUIDE","دليل المدينة")}</p><h2>{t("Explore at your own pace.","استكشف بطريقتك.")}</h2><p>{mapReasonText}</p><CityQualityChoices lang={lang} hydrated={hydrated} mode="map" slow={slow} onChoose={chooseMode} onMap={()=>{autoSound();setShowMap(true)}}/><button className="city-return-graphics" data-city-retry-3d onClick={returnGraphics}>{t("Graphics options","خيارات الرسومات")}</button><a href={pagePath(lang,"profile")+"#work"}>{t("Browse work","تصفّح الأعمال")}</a></div></div>}

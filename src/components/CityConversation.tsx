@@ -4,9 +4,10 @@ import type {ConversationHost} from "@/lib/cityHosts";
 import {places,type CityId} from "@/lib/city";
 import "./cityConversation.css";
 
-export default function CityConversation({host,lang,completed,onClose,onNavigate,mode,current,nextStation}:{
+export type CityConversationProps={
  host:ConversationHost; lang:Language; completed:number; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
-}){
+};
+export default function CityConversation({host,lang,completed,onClose,onNavigate,mode,current,nextStation}:CityConversationProps){
  const dialog=useRef<HTMLDialogElement>(null),pending=useRef<CityId|null>(null);
  const [topic,setTopic]=useState(0);
  useEffect(()=>{dialog.current?.showModal()},[]);
