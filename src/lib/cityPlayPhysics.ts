@@ -45,3 +45,11 @@ export function practiceTilt(p:PracticeProp,now:number,reduced=false){
 /** The dedicated fictional physics yard next to the AMK garage. */
 export const physicsCubeStarts=[{id:"cube-1",x:10,z:85,radius:.51},{id:"cube-2",x:14,z:84,radius:.51},{id:"cube-3",x:10,z:79,radius:.51}] as const;
 export const physicsPracticeStarts:readonly PracticeProp[]=[{id:"tip-tree",x:8,z:81,kind:"tip",radius:1.05,activatedAt:null,angle:0},{id:"code-glitch",x:14,z:81,kind:"glitch",radius:1.02,activatedAt:null,angle:0}];
+
+/** A props-only reset must not place a cube or practice marker under a
+ * player/parked car or into an occupied starting footprint. */
+export function practiceResetClear(occupants:readonly (Vec2&{radius:number})[],blocked:BlockCheck){
+ const props=[...physicsCubeStarts,...physicsPracticeStarts];
+ if(occupants.some(o=>![o.x,o.z,o.radius].every(Number.isFinite)||o.radius<0))return false;
+ return !props.some(p=>occupants.some(o=>distance(p,o)<p.radius+o.radius+.15)||blocked(p.x,p.z,p.radius));
+}

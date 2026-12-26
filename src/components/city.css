@@ -44,3 +44,8 @@
 
 
 .city-passport-toggle{display:block;min-height:44px;margin:12px 0 6px;background:#315a4c;color:#fff3db;border:1px solid #9cad90;border-radius:8px;font:inherit;font-weight:700;padding:8px 14px;text-align:start;cursor:pointer}.city-passport-toggle:focus-visible{outline:2px solid #d0aa67;outline-offset:3px}
+
+.city-physics-hud button{min-height:44px;border:1px solid #acbeac;border-radius:6px;background:#dfc48c;color:#183b30;font:inherit;font-size:.76rem;font-weight:750;cursor:pointer;padding:5px 10px}.city-physics-hud button:focus-visible{outline:2px solid #f5e0ac;outline-offset:2px}
+
+@media(min-width:521px){.city-stage[data-city-mode="world"]:has(.city-physics-hud) .host-talk{bottom:calc(5.6rem + 125px)}}
+@media(max-width:520px){.city-stage[data-city-mode="world"]:has(.city-physics-hud) .city-toast{top:calc(8.7rem + 142px);max-width:70%}}
