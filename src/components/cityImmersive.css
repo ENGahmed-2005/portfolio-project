@@ -600,3 +600,70 @@
 .city-collectible-guide bdi{font-weight:500;font-size:.7rem;white-space:nowrap}
 
 .city-stage[data-city-mode="world"]:has(.city-route-hud) .city-toast{top:45%;pointer-events:none}
+
+/* Map is an independent, low-data experience, not a narrow overlay on
+   another copy of the same map. Leave the running world's HUD unchanged. */
+.city-stage[data-city-mode="map"] {scroll-margin-block-start: 86px;}
+.city-experience:has(> .city-stage[data-city-mode="map"]) > .city-topbar .city-tools button:disabled {display:none;}
+.city-stage[data-city-mode="map"] .city-map-panel {
+  grid-auto-rows:max-content;
+  inset: 0; width: 100%; max-height: none; height: 100%; border: 0;
+  border-radius: 0; box-shadow: none; padding: 0 clamp(14px,3vw,34px) 18px;
+  display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-content: start; align-items: start; gap: 14px 24px;
+  background: #f5f0e5; overflow-y: auto; overscroll-behavior-y: auto;
+  scroll-padding-block-start: 66px;
+}
+.city-stage[data-city-mode="map"] .city-map-panel .city-panel-head {
+  grid-column: 1 / -1; position: sticky; top: 0; z-index: 2;
+  background: #f5f0e5; padding: 9px 0; margin: 0; border-bottom: 1px solid #cfc5af;
+  min-height: 62px;
+}
+.city-stage[data-city-mode="map"] .city-panel-head strong {font-size: 19px;}
+.city-stage[data-city-mode="map"] .city-panel-head button {
+  min-width:44px; min-height:44px;
+}
+.city-map-context {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 18px; color: #294539; padding: 11px 13px;
+  background: #e9e4d3; border: 1px solid #d2c8af; border-radius: 9px;
+}
+.city-map-context p, .city-map-list-intro p {
+  font-size: 13px; line-height: 1.55; margin: 4px 0 0;
+}
+.city-map-context button {flex: 0 0 auto; min-height:44px; font-size:13px;}
+.city-stage[data-city-mode="map"] .city-map-big {
+  float:none; display:flex; justify-content:center; width:100%; margin:0;
+  background:#e4dac2; padding:8px; border:1px solid #c7bca1; border-radius:10px;
+}
+.city-stage[data-city-mode="map"] .city-map-big .city-map-svg {
+  height: min(385px,50vh); width:auto; max-width:100%; display:block;
+}
+.city-stage[data-city-mode="map"] .city-map-destinations {
+  min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  align-content:start;
+}
+.city-map-list-intro {grid-column:1/-1; margin-bottom:4px;}
+.city-map-list-intro strong {font-size:18px;}
+.city-stage[data-city-mode="map"] .city-map-destination {display:block; min-width:0;}
+.city-stage[data-city-mode="map"] .city-map-row {
+  min-height:54px; margin:0; text-align:start; font-size:13px; gap:8px;
+  overflow-wrap:anywhere; background:#faf7ee;
+}
+.city-stage[data-city-mode="map"] .city-map-row:hover {background:#e5ddc9;}
+.city-stage[data-city-mode="map"] .city-map-row .city-index {flex:none;}
+.city-stage[data-city-mode="map"] .city-fallback {overflow-y:auto; align-content:start; padding-block:22px;}
+.city-stage[data-city-mode="map"] .city-fallback [data-city-retry-3d] {min-height:44px;}
+@media(max-width:700px){
+  .city-experience > .city-stage[data-city-mode="map"] {
+    height:clamp(500px,calc(100svh - 108px),720px); scroll-margin-block-start: 98px;
+  }
+  .city-stage[data-city-mode="map"] .city-map-panel {
+    grid-template-columns:minmax(0,1fr); gap:12px; padding-inline:12px;
+  }
+  .city-stage[data-city-mode="map"] .city-map-context {align-items:flex-start; flex-wrap:wrap;}
+  .city-stage[data-city-mode="map"] .city-map-big .city-map-svg {height: min(275px,38vh);}
+  .city-stage[data-city-mode="map"] .city-map-destinations {grid-template-columns:minmax(0,1fr);}
+  .city-stage[data-city-mode="map"] .city-fallback {grid-template-columns:minmax(0,1fr); text-align:start; gap:12px;}
+  .city-stage[data-city-mode="map"] .city-fallback > div:first-child {order:2;}
+}
