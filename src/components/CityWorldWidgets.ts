@@ -20,3 +20,5 @@ export {default as CityRoomMap} from "./CityRoomMap";
 export {default as CityPauseDialog} from "./CityPauseDialog";
 
 export {default as CityArenaHUD} from "./CityArenaHUD";
+
+export {renderCityStoryCard} from "./cityPhotoStory";

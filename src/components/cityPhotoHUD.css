@@ -18,7 +18,7 @@
 .cph-range bdi{color:#f0ca79;font-variant-numeric:tabular-nums}
 .cph-range input{width:100%;min-width:0;min-height:28px;accent-color:#ebc37a}
 .cph-panel p,.cph-message{margin:3px 0 0;color:#dce5d2;font-size:10px}
-.cph-actions{display:flex;justify-content:center;gap:7px}
+.cph-actions{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
 .cph-actions button[data-photo-capture]{background:#ead096;color:#192e23;border-color:#e9ca88;font-weight:800;min-width:136px}
 .cph-actions button[data-photo-capture]:hover:not(:disabled){background:#f9e2a6}
 .cph-actions button:disabled{opacity:.6;cursor:wait}
