@@ -30,3 +30,16 @@ export function nearbyBuildingDoors(x:number,z:number,r=13.5,limit=5){
  const range=Math.min(15,r),count=Math.max(0,Math.min(6,Math.floor(limit)));
  return buildingDoors.map(door=>({door,d:Math.hypot(door.x-x,door.z-z)})).filter(v=>v.d<=range).sort((a,b)=>a.d-b.d||a.door.number-b.door.number).slice(0,count).map(v=>v.door);
 }
+
+
+/** Session-only fictional map pin, never a real-world address or route. */
+export type CityDoorPin=Pick<BuildingDoor,"id"|"number"|"kind"|"x"|"z">;
+export function normalizeDoorNumber(value:string){
+ const normalized=value.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660)));
+ if(!/^\d{1,3}$/.test(normalized))return null;
+ const number=Number(normalized);return number>=1&&number<=secondaryBuildings.length?number:null;
+}
+export function findDoorPin(value:string):CityDoorPin|null{
+ const number=normalizeDoorNumber(value),door=number===null?undefined:buildingDoors.find(d=>d.number===number);
+ return door?{id:door.id,number:door.number,kind:door.kind,x:door.x,z:door.z}:null;
+}

@@ -3,6 +3,7 @@ import {memo} from "react";
 import {pocketPlantings} from "@/lib/cityPocketPlantingData";
 import {places,bounds,hills,bridges,canals,crossRoadSpans,coastalAvenueX,secondaryBuildings,fragments,crates,sceneryStops,cityNavDestination,type CityNavId,type CityId} from "@/lib/city";
 import {commonsBounds,commonsBasin} from "@/lib/cityCommonsData";
+import type {CityDoorPin} from "@/lib/cityBuildingDoors";
 import type {CityProgress} from "@/lib/cityProgress";
 import type {Language} from "@/lib/portfolio";
 type Point={x:number;z:number};
@@ -17,7 +18,7 @@ const RouteLine=memo(function RouteLine({points,target}:{points:readonly Point[]
  return <g data-map-layer="route" pointerEvents="none">{points.length>1&&<><path d={line} fill="none" stroke="#173e37" strokeWidth="4.1" strokeLinecap="round" strokeLinejoin="round" opacity=".78"/><path data-city-route-line d={line} fill="none" stroke="#ffc96b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></>}{p&&<circle cx={mx(p.x)} cy={mz(p.z)} r="5.5" fill="none" stroke="#fff3b3" strokeWidth="2"/>}</g>;
 });
 const emptyHighlight:readonly CityId[]=[];
-export const CityMap=memo(function CityMap({lang,x,z,heading,progress,points,target,highlight=emptyHighlight,onSelect}:{lang:Language;x:number;z:number;heading?:number;progress:CityProgress;points:readonly Point[];target:CityNavId|null;highlight?:readonly CityId[];onSelect?:(id:CityId)=>void}){
+export const CityMap=memo(function CityMap({lang,x,z,heading,progress,points,target,highlight=emptyHighlight,onSelect,doorPin}:{lang:Language;x:number;z:number;heading?:number;progress:CityProgress;points:readonly Point[];target:CityNavId|null;highlight?:readonly CityId[];onSelect?:(id:CityId)=>void;doorPin?:CityDoorPin|null}){
  const px=mx(x),py=mz(z);const angle=-(heading??0)*180/Math.PI;
- return <svg className="city-map-svg" viewBox="0 0 230 320" role={onSelect?"group":"img"} aria-label={lang==="ar"?"خريطة العالم الساحلي المفتوح":"Coastal open-world map"}><StaticTerrain/><Markers progress={progress} highlight={highlight} lang={lang} onSelect={onSelect}/><RouteLine points={points} target={target}/><g pointerEvents="none" transform={`translate(${px} ${py}) rotate(${angle})`}><path d="M0 -6.2 L3.7 3.8 L0 2.0 L-3.7 3.8 Z" fill="#ffe4a0" stroke="#182a25" strokeWidth="1.2" strokeLinejoin="round"/></g></svg>
+ return <svg className="city-map-svg" viewBox="0 0 230 320" role={onSelect?"group":"img"} aria-label={(lang==="ar"?"خريطة العالم الساحلي المفتوح":"Coastal open-world map")+(doorPin?(lang==="ar"?" · مدخل محدد ":" · marked entrance ")+doorPin.number:"")}><StaticTerrain/><Markers progress={progress} highlight={highlight} lang={lang} onSelect={onSelect}/><RouteLine points={points} target={target}/>{doorPin&&<g data-map-door-pin={doorPin.number} pointerEvents="none" transform={`translate(${mx(doorPin.x)} ${mz(doorPin.z)})`}><circle r="6.5" fill="#7d4b9e" stroke="#fff1d8" strokeWidth="1.5"/><text y="2" textAnchor="middle" fontSize="7.2" fontWeight="800" fill="#fff">{doorPin.number}</text></g>}<g pointerEvents="none" transform={`translate(${px} ${py}) rotate(${angle})`}><path d="M0 -6.2 L3.7 3.8 L0 2.0 L-3.7 3.8 Z" fill="#ffe4a0" stroke="#182a25" strokeWidth="1.2" strokeLinejoin="round"/></g></svg>
 });
