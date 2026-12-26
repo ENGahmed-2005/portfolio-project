@@ -45,7 +45,12 @@ with sync_playwright() as p:
  page.locator('[data-city-quality-toggle="lite"]').click();expect(cv).to_have_attribute("data-avatar-model","animated-human",timeout=120000);wait_residents(page,"local",1);assert residents(cv)==still
  report["balancedCoast"]=photo(page,cv,"balanced-coast-front.png",180,4,2,35)
  page.locator('[data-city-quality-toggle="balanced"]').click();expect(cv).to_have_attribute("data-quality-tier","hd");wait_residents(page,"hd",1)
- hd=residents(cv);assert [{k:v for k,v in n.items() if k!="representation"} for n in hd]==[{k:v for k,v in n.items() if k!="representation"} for n in still]
+ hd=residents(cv)
+ # The V109 independent generic HD resident intentionally has a visual
+ # variant; representation metadata differs, the physical state must not.
+ physical=lambda rows:[{k:n[k] for k in ['id','x','z','speed','yielding','motion']} for n in rows]
+ assert physical(hd)==physical(still),(hd,still)
+ assert all(n['variant'] in range(4) for n in hd) and all(n['variant'] is None for n in still),(hd,still)
  expect(cv).to_have_attribute("data-pbr-materials","4",timeout=120000)
  report["hdCoast"]=photo(page,cv,"hd-coast-front.png",180,4,2,35)
  page.locator('[data-city-quality-toggle="hd"]').click();wait_residents(page,"local",1);assert residents(cv)==still

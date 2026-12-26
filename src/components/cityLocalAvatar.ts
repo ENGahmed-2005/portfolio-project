@@ -28,7 +28,7 @@ export function createLocalAvatar(){
  }
  // Hip and waist join under the hem; broad shoulders slope into a fitted collar.
  loft(body,3,[{y:.69,rx:.265,rz:.135},{y:.78,rx:.285,rz:.155},{y:.88,rx:.265,rz:.145}]);
- loft(body,0,[{y:.83,rx:.265,rz:.164},{y:.91,rx:.282,rz:.177},{y:1.06,rx:.264,rz:.178},{y:1.25,rx:.288,rz:.193},{y:1.41,rx:.326,rz:.183},{y:1.50,rx:.255,rz:.142},{y:1.53,rx:.143,rz:.116}]);
+ loft(body,0,[{y:.83,rx:.265,rz:.164},{y:.91,rx:.282,rz:.177},{y:1.06,rx:.264,rz:.178},{y:1.25,rx:.288,rz:.193},{y:1.38,rx:.328,rz:.186},{y:1.43,rx:.352,rz:.178},{y:1.50,rx:.274,rz:.143},{y:1.53,rx:.143,rz:.116}]);
  loft(body,2,[{y:.825,rx:.26,rz:.16},{y:.852,rx:.275,rz:.178},{y:.90,rx:.278,rz:.179}]);
  // A dark navy shirt collar and short, naturally proportioned portrait head.
  loft(body,7,[{y:1.49,rx:.070,rz:.066},{y:1.63,rx:.066,rz:.062}]);
@@ -37,14 +37,32 @@ export function createLocalAvatar(){
  // Narrow button placket on the navy shirt.
  oval(body,2,0,1.23,-.192,.008,.244,.009,6,4);
  for(let i=0;i<5;i++)oval(body,1,0,1.00+i*.10,-.203,.011,.011,.005,8,4);
+ // A subtle stitched pocket follows the faceted chest surface, not a
+ // floating rectangular decal. Project points onto the same 12-sided rings.
+ function pocketDepth(px:number,py:number){
+  const a=py<=1.25?{y:1.06,rx:.264,rz:.178}:{y:1.25,rx:.288,rz:.193};
+  const b=py<=1.25?{y:1.25,rx:.288,rz:.193}:{y:1.38,rx:.328,rz:.186};
+  const t=(py-a.y)/(b.y-a.y),rx=a.rx+(b.rx-a.rx)*t,rz=a.rz+(b.rz-a.rz)*t;
+  for(let i=6;i<12;i++){const q=i*Math.PI/6,r=(i+1)*Math.PI/6,ax=rx*Math.cos(q),bx=rx*Math.cos(r);
+   if(px>=ax-1e-5&&px<=bx+1e-5){const u=(px-ax)/Math.max(.00001,bx-ax);return rz*(Math.sin(q)+(Math.sin(r)-Math.sin(q))*u)-.004;}}
+  return -.17;
+ }
+ const edges=[[-.18,1.275,-.078,1.275],[-.18,1.275,-.18,1.17],[-.078,1.275,-.078,1.17],[-.18,1.17,-.078,1.17]];
+ for(const [ax,ay,bx,by] of edges)for(let i=0;i<4;i++){
+  const k=i/4,l=(i+1)/4,x1=ax+(bx-ax)*k,y1=ay+(by-ay)*k,x2=ax+(bx-ax)*l,y2=ay+(by-ay)*l;
+  const u=new T.Vector3(x1,y1,pocketDepth(x1,y1)),v=new T.Vector3(x2,y2,pocketDepth(x2,y2)),d=v.clone().sub(u);
+  const geo=new T.CylinderGeometry(.0035,.0035,d.length(),5).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())).translate((u.x+v.x)/2,(u.y+v.y)/2,(u.z+v.z)/2);
+  add(body,2,geo);
+ }
+
  // Independently articulated elbows and knees; dimensions retain the
  // established world-space shoulder/hip pivots and level sole height.
  const arms:T.Group[]=[],legs:T.Group[]=[],elbows:T.Group[]=[],knees:T.Group[]=[];
  for(const side of [-1,1]){
   const tag=side<0?"left":"right";
   const arm=part(tag+"-arm",side*.36,1.43,0);
-  loft(arm,0,[{y:-.225,rx:.080,rz:.081},{y:-.16,rx:.086,rz:.090},{y:-.065,rx:.087,rz:.088},{y:.035,rx:.054,rz:.058}]);
-  oval(arm,0,-side*.025,-.025,0,.096,.107,.091,12,7);
+  loft(arm,0,[{y:-.225,rx:.080,rz:.081},{y:-.16,rx:.086,rz:.090},{y:-.065,rx:.093,rz:.093},{y:.005,rx:.086,rz:.084},{y:.050,rx:.058,rz:.061}]);
+  oval(arm,0,-side*.038,-.022,0,.111,.115,.099,12,7);
   const elbow=part(tag+"-elbow",0,-.22,0,arm.group);
   oval(elbow,0,0,0,0,.082,.071,.080,10,6);
   loft(elbow,0,[{y:-.215,rx:.057,rz:.060},{y:-.145,rx:.071,rz:.076},{y:-.045,rx:.080,rz:.081},{y:.02,rx:.078,rz:.079}]);
