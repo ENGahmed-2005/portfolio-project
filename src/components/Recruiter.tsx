@@ -1,3 +1,4 @@
+import EvidenceBoard from "./EvidenceBoard";
 import SkillTree from "./SkillTree";
 import { copy, cvPath, email, otherLanguage, pagePath, projects, projectSlugs, type Language } from "@/lib/portfolio";
 import styles from "./Recruiter.module.css";
@@ -20,6 +21,7 @@ export default function Recruiter({lang}: {lang: Language}) {
       <div>
         <a href={cvPath} download>{c.cv} · {c.cvDetail}</a>
         <a dir="ltr" href={"mailto:"+email}>{email}</a>
+        <a href="#evidence">{t("Achievement board","مجلس الإنجازات")}</a>
         <a href="#skills">{t("Skill tree · Try examples","شجرة المهارات · جرّب الأمثلة")}</a>
       </div>
     </header>
@@ -39,5 +41,6 @@ export default function Recruiter({lang}: {lang: Language}) {
       })}
     </section>
     <SkillTree lang={lang}/>
+    <EvidenceBoard lang={lang}/>
   </main>;
 }
