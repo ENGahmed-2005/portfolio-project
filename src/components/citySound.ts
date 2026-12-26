@@ -1,17 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type {CityAudioField} from "@/lib/citySpatialAudio";
 
 export type CitySoundOptions = {
   enabled: boolean;
-  near: string | boolean | null;
+  field: CityAudioField;
   speed: number;
   active: boolean;
   walking?: boolean;
   music?: boolean;
   nature?: boolean;
   effects?: boolean;
-  water?: boolean;
   morning?: boolean;
 };
 
@@ -21,12 +21,19 @@ const contextType = () =>
   window.AudioContext ??
   (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
-const blend = (param: AudioParam, value: number, now: number, speed = 0.075) => {
-  param.cancelScheduledValues(now);
-  param.setTargetAtTime(value, now, speed);
-};
-
 function setup(ctx: AudioContext) {
+  // Avoid continually re-scheduling unchanged gains during simulation updates.
+  const targets=new WeakMap<AudioParam,number>();
+  const blend=(param:AudioParam,value:number,now:number,speed=.075)=>{
+    if(targets.get(param)===value)return;
+    targets.set(param,value);param.cancelScheduledValues(now);param.setTargetAtTime(value,now,speed);
+  };
+  const spatial=(dest:AudioNode)=>{
+    if(typeof ctx.createStereoPanner==="function"){
+      try{const node=ctx.createStereoPanner();node.pan.value=0;node.connect(dest);return {dest:node,pan:node.pan}}catch{/* centered fallback */}
+    }
+    return {dest,pan:null};
+  };
   const makeGain = (dest: AudioNode, volume = 0) => {
     const gain = ctx.createGain();
     gain.gain.value = volume;
@@ -44,7 +51,8 @@ function setup(ctx: AudioContext) {
   const master = makeGain(ctx.destination);
   const music = makeGain(master);
   const nature = makeGain(master);
-  const keyboard = makeGain(master);
+  const keyboardSpace=spatial(master);
+  const keyboard = makeGain(keyboardSpace.dest);
   const engine = makeGain(master);
   const cues = makeGain(master,0.5);
   const footsteps = makeGain(master);
@@ -59,7 +67,11 @@ function setup(ctx: AudioContext) {
   const air = ctx.createBufferSource();
   air.buffer = noise;
   air.loop = true;
-  const surfLevel = makeGain(nature, 0.1);
+  const waterSpace=spatial(nature);
+  // A separate normalized distance gain preserves the existing surf LFO
+  // without allowing it to leak into silence at distant locations.
+  const surfDistance=makeGain(waterSpace.dest);
+  const surfLevel = makeGain(surfDistance, 0.28);
   const breezeLevel = makeGain(nature, 0.055);
   air.connect(filter("lowpass", 460, surfLevel));
   air.connect(filter("bandpass", 820, breezeLevel, 0.42));
@@ -140,16 +152,18 @@ function setup(ctx: AudioContext) {
   let nextBird = 0;
   let nextKey = 0;
   let nextFoot = 0;
-  let lastNear: CitySoundOptions["near"] = null;
+  let lastNear: CityAudioField["typingSource"] = null;
 
   function setLevels(o: CitySoundOptions, audible: boolean) {
     const now = ctx.currentTime;
     blend(master.gain, audible ? 0.52 : 0, now);
     blend(music.gain, o.music !== false ? 0.61 : 0, now);
     blend(nature.gain, o.nature !== false ? 0.51 : 0, now);
-    blend(surfLevel.gain,o.water ? 0.28 : 0.082,now,0.22);
+    blend(surfDistance.gain,o.nature!==false?o.field.waterLevel:0,now,.24);
+    if(waterSpace.pan)blend(waterSpace.pan,o.field.waterPan,now,.18);
+    if(keyboardSpace.pan)blend(keyboardSpace.pan,o.field.typingPan,now,.15);
     blend(breezeLevel.gain,o.morning===false?0.035:0.065,now,0.22);
-    blend(keyboard.gain, o.effects !== false && Boolean(o.near) ? 0.66 : 0, now);
+    blend(keyboard.gain, o.effects !== false ? .66*o.field.typingLevel : 0, now,.15);
     blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
     blend(cues.gain,o.effects!==false?0.5:0,now);
     blend(footsteps.gain,o.effects!==false&&o.walking&&Math.abs(o.speed)>0.16?0.48:0,now,0.035);
@@ -183,11 +197,11 @@ function setup(ctx: AudioContext) {
       foot(at, pace);
       nextFoot = now + 0.62 - 0.24 * pace;
     } else if (pace <= 0.06) nextFoot = now;
-    if (o.near !== lastNear) {
-      lastNear = o.near;
+    if (o.field.typingSource !== lastNear) {
+      lastNear = o.field.typingSource;
       nextKey = now + 0.31;
     }
-    if (o.effects !== false && o.near && now >= nextKey) {
+    if (o.effects !== false && o.field.typingSource && o.field.typingLevel>.035 && now >= nextKey) {
       key(at, Math.random());
       if (Math.random() > 0.27) key(at + 0.108, Math.random());
       if (Math.random() > 0.51) key(at + 0.235, Math.random());
@@ -208,7 +222,7 @@ function setup(ctx: AudioContext) {
     tone(cues,"sine",pitch,at,.15,.065,pitch*1.3);
     if(kind==="stage"||kind==="collect"||kind==="correct")tone(cues,"sine",pitch*1.5,at+.09,.15,.045);
   }
-  return { setLevels, schedule, cue };
+  return { setLevels, schedule, cue, directional:Boolean(waterSpace.pan&&keyboardSpace.pan) };
 }
 
 export function useCitySound(options: CitySoundOptions) {
@@ -223,6 +237,7 @@ export function useCitySound(options: CitySoundOptions) {
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const [supported, setSupported] = useState(false);
   const [ready, setReady] = useState(false);
+  const [directional,setDirectional]=useState(false);
   const stopTick = useCallback(() => {
     clearInterval(timer.current);
     timer.current = undefined;
@@ -275,11 +290,12 @@ export function useCitySound(options: CitySoundOptions) {
           if (!mount.current || !optedIn.current || ctx.current !== c || c.state === "closed") return;
           try {
             graph.current = setup(c);
+            setDirectional(graph.current.directional);
             sync();
           } catch {
             optedIn.current = false;
             ctx.current = null;
-            setSupported(false);
+            setSupported(false);setDirectional(false);
             void c.close().catch(() => {});
           }
         }, 0);
@@ -312,11 +328,11 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, near, speed, walking, music, nature, effects, water, morning } = options;
-  useEffect(sync, [sync, enabled, active, near, speed, walking, music, nature, effects, water, morning]);
+  const { enabled, active, field, speed, walking, music, nature, effects, morning } = options;
+  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, music, nature, effects, morning]);
   const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
     setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
   },[]);
-  return { start, stop, supported, ready, cue };
+  return { start, stop, supported, ready, directional, cue };
 }

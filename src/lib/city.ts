@@ -22,6 +22,7 @@ export const canals=[{z:18,width:4.8},{z:-24.5,width:4.3},{z:96,width:6.0}];
 export const bridges=[-106,-79,-45,-25.5,0,25.5,45,82,116,151];
 export function coastalAvenueX(z:number){const shoreBend=3.6*Math.sin(z*.047)+1.9*Math.sin(z*.093+.7);const bank=Math.min(1,...canals.map(c=>Math.max(0,(Math.abs(z-c.z)-c.width/2-2)/8)));return -106+shoreBend*bank}
 export const crossRoadSpans=crossStreets.map((z,i)=>({z,start:z<-119||z>119?(i%3===0?-82:bounds.minX):bounds.minX,end:z<-119||z>119?(i%3===1?83:bounds.maxX):bounds.maxX}));
+export const coastalShoreX=(z:number)=>-142+1.7*Math.sin(z*.041)+.65*Math.sin(z*.109+1.2);
 export const nearWater=(x:number,z:number)=>x<-112||canals.some(c=>Math.abs(z-c.z)<8);
 export const places:Place[]=[
  {id:"experience",x:-15,z:34,w:9,d:9,h:6.5,color:"#d7a564",en:"The beginning",ar:"بداية الرحلة",bay:[-7,34],district:"01"},

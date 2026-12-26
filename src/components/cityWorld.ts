@@ -68,7 +68,7 @@ import {addCityUrbanDetails} from "./cityUrbanDetails";
 import {addGazaArchitecture} from "./cityGazaArchitecture";
 import {createCityWater} from "./cityWater";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt,coastalAvenueX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
+import {places,spawn,collides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt,coastalAvenueX,coastalShoreX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
 export type CityQualityTier="lite"|"balanced"|"hd";
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
@@ -131,7 +131,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const seaWater=createCityWater({quality:callbacks.quality,shoreX:-142});
  waterSurfaces.push(seaWater);
  const seaMesh=new T.Mesh(new T.PlaneGeometry(1050,1700),seaWater.material);seaMesh.rotation.x=-Math.PI/2;seaMesh.position.set(-661,-.115,0);scene.add(seaMesh);
- const shoreline=(z:number)=>-142+1.7*Math.sin(z*.041)+.65*Math.sin(z*.109+1.2);
+ const shoreline=coastalShoreX;
  const beachPositions:number[]=[],beachColors:number[]=[],beachIndices:number[]=[],beachUV:number[]=[];
  const dry=new T.Color("#d4b78b"),wet=new T.Color("#a8957c"),dune=new T.Color("#c8aa7a");
  const strips=14,beachSegments=160;
