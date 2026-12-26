@@ -727,3 +727,7 @@
 }
 
 .city-map-marker{cursor:pointer;outline:none}.city-map-marker:hover .city-map-marker-target,.city-map-marker:focus-visible .city-map-marker-target{fill:#ffdc7d44;stroke:#754b21;stroke-width:2}
+
+.city-interior-loading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#142720a6;pointer-events:auto}
+.city-interior-loading>div{display:grid;gap:12px;justify-items:center;color:#fff3d8;background:#203a31;border:1px solid #d4b47c;border-radius:10px;padding:20px;box-shadow:0 10px 30px #10221b50}
+.city-interior-loading button{color:#22372d;background:#e8cd90;border:1px solid #f8dfae;border-radius:7px;min-height:44px;padding:7px 18px;font:inherit}
