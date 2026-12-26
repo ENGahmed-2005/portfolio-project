@@ -732,7 +732,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    camGoal.set(choice.x,choice.y,choice.z);look.set(tx,ty+anchor,tz);
    if(camera.fov!==p.fov){camera.fov=p.fov;camera.updateProjectionMatrix()}
    canvas.dataset.photoFraming=choice.kind;canvas.dataset.photoConfirmed=String(choice.confirmed);canvas.dataset.photoArm=choice.arm.toFixed(2);
-   canvas.dataset.photoHeight=String(p.height);canvas.dataset.photoYaw=String(p.yaw);canvas.dataset.photoSubject=p.subject;canvas.dataset.photoFov=String(p.fov);
+   renderer.toneMappingExposure=cityLightProfiles[lightMode].exposure*Math.pow(2,p.exposure);canvas.dataset.photoExposure=String(p.exposure);canvas.dataset.renderExposure=renderer.toneMappingExposure.toFixed(3);canvas.dataset.photoHeight=String(p.height);canvas.dataset.photoYaw=String(p.yaw);canvas.dataset.photoSubject=p.subject;canvas.dataset.photoFov=String(p.fov);
   }
   else if(inspect){const ox=walking?parked.x:x,oz=walking?parked.z:z,oy=heightAt(ox,oz),inward=ox>2?-1:ox<-2?1:1;camGoal.set(ox+inward*7.3,oy+4.6,oz+5.7);look.set(ox,oy+.85,oz)}
   else if(top){camGoal.set(centerX,430,188);look.set(centerX,0,centerZ)}
@@ -764,7 +764,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    canvas.dataset.cameraFraming=choice.kind;canvas.dataset.cameraChecks=String(canReuse?0:choice.checks);canvas.dataset.cameraArm=followArm.toFixed(2);
    canvas.dataset.cameraWide=String(choice.wide);canvas.dataset.cameraConfirmed=String(choice.confirmed);
   }
-  if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
+  if(!photoPose){renderer.toneMappingExposure=cityLightProfiles[lightMode].exposure;canvas.dataset.renderExposure=renderer.toneMappingExposure.toFixed(3)}if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
   if(scene.fog instanceof T.Fog){scene.fog.near=(top?450:highQuality?125:85)*weatherVisibility(weatherMode);scene.fog.far=(top?1100:highQuality?395:240)*weatherVisibility(weatherMode)}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}camera.lookAt(lookSmooth);
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;

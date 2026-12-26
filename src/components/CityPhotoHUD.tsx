@@ -11,7 +11,7 @@ type Props={
 export default function CityPhotoHUD({lang,pose,lightMode,busy,message,onPose,onTime,onCapture,onSaveAlbum,onOpenAlbum,onClose}:Props){
  const [panel,setPanel]=useState(true);
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;const light=cityLightModes.find(m=>m.id===lightMode)!;
- const labels:Record<CityPhotoAxis,[string,string,string]>={yaw:["Orbit","الزاوية","°"],distance:["Distance","المسافة","m"],height:["Height","الارتفاع","m"],fov:["Lens","العدسة","°"]};
+ const labels:Record<CityPhotoAxis,[string,string,string]>={yaw:["Orbit","الزاوية","°"],distance:["Distance","المسافة","m"],height:["Height","الارتفاع","m"],fov:["Lens","العدسة","°"],exposure:["Exposure","التعريض"," EV"]};
  return <section className="city-photo-hud" aria-label={t("Photo camera","كاميرا التصوير")} dir={ar?"rtl":"ltr"}>
   <div className="cph-top"><div><span>AMK / {t("CITY CAMERA","كاميرا المدينة")}</span><strong>{t("Photo mode","وضع التصوير")}</strong><small>{t("World paused · PNG stays on your device","العالم متوقّف · الصورة تبقى على جهازك")}</small></div><button type="button" data-photo-close onClick={onClose} aria-label={t("Close photo mode","إغلاق وضع التصوير")}>×</button></div>
   <div className="cph-grid" aria-hidden="true"/>

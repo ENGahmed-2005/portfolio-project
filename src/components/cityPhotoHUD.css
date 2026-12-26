@@ -12,7 +12,7 @@
 .cph-subject{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cph-subject button{min-height:38px;font-size:11px}
 .cph-subject button[aria-pressed=true]{border-color:#ffdb94;background:#69805a;color:#fff8db}
-.cph-sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.cph-sliders{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
 .cph-range{display:grid;gap:4px;min-width:0;font-size:11px}
 .cph-range span{display:flex;align-items:center;justify-content:space-between;color:#e5ddc3;gap:3px}
 .cph-range bdi{color:#f0ca79;font-variant-numeric:tabular-nums}
@@ -29,6 +29,7 @@
  .cph-panel{padding:7px;max-height:32vh}
  .cph-subject{gap:4px}.cph-subject button{padding:4px 6px;min-height:34px}
  .cph-sliders{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 9px}
+ .cph-range:last-child{grid-column:1/-1}
  .cph-range input{min-height:26px}
  .cph-panel p{font-size:9px}
 }
