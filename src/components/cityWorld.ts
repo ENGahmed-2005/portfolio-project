@@ -205,15 +205,35 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  box("#c8b99d",-123,.12,centerZ,4.4,.2,worldLength,scene,false);
  const canalCrossing=addCityCanalCrossing(scene);surfaceTextures.push(...canalCrossing.textures);canvas.dataset.canalCrossingTriangles=String(canalCrossing.stats.triangles);
+ let palmFrondTrees=0,palmFrondTriangles=0;
+ const palmFrondMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
  function palm(x:number,z:number,s=1){const start=scene.children.length;
   const trunk=new T.Mesh(new T.CylinderGeometry(.09*s,.24*s,4.3*s,9),mats("#94785b"));trunk.position.set(x,2.15*s,z);trunk.rotation.z=.045;scene.add(trunk);
   for(let i=0;i<8;i++)cyl(i%2?"#ac8c62":"#80694f",x,.4*s+i*.46*s,z,.19*s-i*.009*s,.055*s);
-  for(let k=0;k<10;k++){const a=k*Math.PI*2/10;const pts=[] as number[];const idx=[] as number[];for(let j=0;j<=8;j++){let t=j/8,dist=2.25*s*t,wide=.27*s*Math.sin(Math.PI*t);const yy=(4.12+Math.sin(t*Math.PI)*.85-t*.75)*s;for(const side of [-1,1])pts.push(x+Math.cos(a)*dist-Math.sin(a)*wide*side,yy,z+Math.sin(a)*dist+Math.cos(a)*wide*side);if(j<8)idx.push(j*2,j*2+1,j*2+2,j*2+1,j*2+3,j*2+2)}
-   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pts,3));geo.setIndex(idx);geo.computeVertexNormals();const mat=mats(k%2?"#586d3d":"#6c8049");mat.side=T.DoubleSide;const leaf=new T.Mesh(geo,mat);leaf.castShadow=true;scene.add(leaf);
+  // Original pinnate date-palm geometry: each frond has a narrow spine
+  // and paired curved leaflets rather than ten broad flat rectangles.
+  // A single batched mesh per tree keeps the city cheap to draw.
+  const vertices:number[]=[],colors:number[]=[],indices:number[]=[];
+  const seed=Math.abs(Math.floor(z*17))%37;const colorA=new T.Color("#415e34"),colorB=new T.Color("#7f9352"),stem=new T.Color("#8b9257");
+  function vertex(v:T.Vector3,c:T.Color){vertices.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b);return vertices.length/3-1}
+  for(let k=0;k<12;k++){
+   const a=k*Math.PI*2/12+(seed%9)*.045,dir=new T.Vector3(Math.cos(a),0,Math.sin(a)),side=new T.Vector3(-Math.sin(a),0,Math.cos(a));
+   const upper=k%3===0,length=((upper?1.56:2.12)+.24*Math.sin(k*4.1+seed))*s,drop=(upper?.10:.56)+.18*Math.sin(k+seed),lift=(upper?1.08:.69)+.23*Math.cos(k*2+seed);
+   const point=(t:number)=>new T.Vector3(x+dir.x*length*t,(4.14+lift*Math.sin(t*Math.PI)-drop*t)*s,z+dir.z*length*t);
+   for(let j=0;j<8;j++){const t=j/8,q=(j+1)/8,p0=point(t),p1=point(q),w0=.026*s*(1-t),w1=.026*s*(1-q);const i=vertex(p0.clone().addScaledVector(side,-w0),stem);vertex(p0.clone().addScaledVector(side,w0),stem);vertex(p1.clone().addScaledVector(side,-w1),stem);vertex(p1.clone().addScaledVector(side,w1),stem);indices.push(i,i+1,i+2,i+1,i+3,i+2)}
+   for(let j=1;j<=11;j++)for(const flip of [-1,1]){
+    const t=(j+.15*(flip+1))/13,root=point(t),len=(.63*Math.sin(Math.PI*t)+.14)*s,span=(.089*Math.sin(Math.PI*t)+.026)*s;
+    const mid=root.clone().addScaledVector(side,flip*len*.54).addScaledVector(dir,.18*s);mid.y+=.065*s;
+    const tip=root.clone().addScaledVector(side,flip*len).addScaledVector(dir,.38*s);tip.y-=.20*s*(.6+t);
+    const c=colorA.clone().lerp(colorB,(k+j)%5/6),shade=c.clone().multiplyScalar(.77);const i=vertex(root,c);vertex(mid.clone().addScaledVector(dir,-span),shade);vertex(mid.clone().addScaledVector(dir,span),c);vertex(tip,c);indices.push(i,i+1,i+2,i+1,i+3,i+2);
+   }
   }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();const leaf=new T.Mesh(geo,palmFrondMaterial);leaf.castShadow=true;leaf.receiveShadow=true;scene.add(leaf);palmFrondTrees++;palmFrondTriangles+=indices.length/3;
   if(z>4&&z<105)captureProp(start,"palm",x,z,s*.53,z*.058);
  }
+
  for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))palm(-120.4,z,.84+(Math.abs(Math.floor(z))%4)*.08);
+ canvas.dataset.palmFrondTrees=String(palmFrondTrees);canvas.dataset.palmFrondTriangles=String(palmFrondTriangles);
  for(let z=-196;z<200;z+=17){cameraTrees.push({x:-125,z,radius:.24,height:3.4,bottom:0});cyl("#9a8267",-125,1.6,z,.10,3.2);box("#4c514c",-125,3.2,z,.34,.12,.65)}
  // Fishing boats in the water and a stone harbour, inspired by the coastal city.
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
