@@ -1,4 +1,5 @@
 import * as T from "three";
+import {makeSurfaceTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
 import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows} from "./cityContactShadows";
@@ -106,13 +107,21 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
  const surfaceTextures:T.Texture[]=[];
- function texturedSurface(color:string,type:"asphalt"|"pavers"){
+ function localSurface(kind:SurfaceKind){
+  const tex=new T.DataTexture(makeSurfaceTile(kind),SURFACE_SIZE,SURFACE_SIZE,T.RGBAFormat);
+  tex.colorSpace=kind==="sand"?T.NoColorSpace:T.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
+  tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);tex.needsUpdate=true;surfaceTextures.push(tex);return tex;
+ }
+ const localRoad=localSurface("asphalt");const roadMat=mats(road);roadMat.color.set("#ffffff");roadMat.map=localRoad;
+ canvas.dataset.roadSurface="local-asphalt";
+ function texturedPavers(color:string){
   const c=document.createElement("canvas");c.width=256;c.height=256;const ctx=c.getContext("2d")!;ctx.fillStyle=color;ctx.fillRect(0,0,256,256);let seed=41;
   for(let i=0;i<1800;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=(seed>>>16)%256;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const y=(seed>>>16)%256;ctx.fillStyle=i%2?"#ffffff0b":"#1d282516";ctx.fillRect(x,y,1,1)}
-  if(type==="pavers"){ctx.strokeStyle="#79684930";ctx.lineWidth=.6;for(let i=0;i<=256;i+=16){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(256,i);ctx.stroke();for(let x=(i%32?0:10);x<=256;x+=20){ctx.beginPath();ctx.moveTo(x,i);ctx.lineTo(x,i+16);ctx.stroke()}}}
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(type==="pavers"?72:1,type==="pavers"?100:1);tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);surfaceTextures.push(tex);const m=mats(color);m.color.set("#ffffff");m.map=tex;
+  ctx.strokeStyle="#79684930";ctx.lineWidth=.6;for(let i=0;i<=256;i+=16){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(256,i);ctx.stroke();for(let x=(i%32?0:10);x<=256;x+=20){ctx.beginPath();ctx.moveTo(x,i);ctx.lineTo(x,i+16);ctx.stroke()}}
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(72,100);tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);surfaceTextures.push(tex);const m=mats(color);m.color.set("#ffffff");m.map=tex;
  }
- texturedSurface(road,"asphalt");texturedSurface(walk,"pavers");
+ texturedPavers(walk);
  // Two connected coastal districts, an inland boulevard, parks, pier and golden-hour waterfront.
  // Open coastal strip: land continues inland to the horizon, with a sandy shore running north–south.
  // No island perimeter; the playable area is bounded inside the wider landscape.
@@ -129,7 +138,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    beachPositions.push(x,y,z);beachUV.push(x/4,z/4);const c=wet.clone().lerp(dry,Math.min(1,t*3)).lerp(dune,.2*Math.sin(z*.21+t*8)**2);beachColors.push(c.r,c.g,c.b);
    if(i<beachSegments&&j<strips){const a=i*(strips+1)+j,b=a+strips+1;beachIndices.push(a,b,a+1,a+1,b,b+1)}
  }}
- const beachGeo=new T.BufferGeometry();beachGeo.setAttribute("position",new T.Float32BufferAttribute(beachPositions,3));beachGeo.setAttribute("uv",new T.Float32BufferAttribute(beachUV,2));beachGeo.setAttribute("color",new T.Float32BufferAttribute(beachColors,3));beachGeo.setIndex(beachIndices);beachGeo.computeVertexNormals();const beachMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide});const beach=new T.Mesh(beachGeo,beachMat);beach.receiveShadow=true;scene.add(beach);
+ const beachGeo=new T.BufferGeometry();beachGeo.setAttribute("position",new T.Float32BufferAttribute(beachPositions,3));beachGeo.setAttribute("uv",new T.Float32BufferAttribute(beachUV,2));beachGeo.setAttribute("color",new T.Float32BufferAttribute(beachColors,3));beachGeo.setIndex(beachIndices);beachGeo.computeVertexNormals();const localSand=localSurface("sand");const beachMat=new T.MeshStandardMaterial({vertexColors:true,map:localSand,roughness:.97,side:T.DoubleSide});canvas.dataset.beachSurface="local-sand";const beach=new T.Mesh(beachGeo,beachMat);beach.receiveShadow=true;scene.add(beach);
 
  box(walk,centerX,-.02,centerZ,worldWidth+.4,.12,worldLength+4,scene,false);
  for(const x of bridges.filter(x=>x!==-106))box(road,x,.065,centerZ,x===0?12:5.5,.12,worldLength,scene,false);
@@ -525,7 +534,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    camGoal.set(choice.x,choice.y,choice.z);look.set(tx,ty+anchor,tz);
    if(camera.fov!==p.fov){camera.fov=p.fov;camera.updateProjectionMatrix()}
    canvas.dataset.photoFraming=choice.kind;canvas.dataset.photoConfirmed=String(choice.confirmed);canvas.dataset.photoArm=choice.arm.toFixed(2);
-   canvas.dataset.photoYaw=String(p.yaw);canvas.dataset.photoSubject=p.subject;canvas.dataset.photoFov=String(p.fov);
+   canvas.dataset.photoHeight=String(p.height);canvas.dataset.photoYaw=String(p.yaw);canvas.dataset.photoSubject=p.subject;canvas.dataset.photoFov=String(p.fov);
   }
   else if(inspect){const ox=walking?parked.x:x,oz=walking?parked.z:z,oy=heightAt(ox,oz),inward=ox>2?-1:ox<-2?1:1;camGoal.set(ox+inward*7.3,oy+4.6,oz+5.7);look.set(ox,oy+.85,oz)}
   else if(top){camGoal.set(centerX,430,188);look.set(centerX,0,centerZ)}
@@ -610,7 +619,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
      surfaceTextures.push(albedo,normal);material.userData.hdMap=albedo;material.userData.hdNormal=normal;material.userData.liteMap=previous;material.userData.liteNormal=prevNormal;material.normalScale.set(.56,.56);installedMaps++;if(highQuality){material.map=albedo;material.normalMap=normal;material.needsUpdate=true}
     }catch{/* procedural fallback remains available */}
    }));
-   if(!disposed){hdAssetReady=true;shadowDirty=true;canvas.dataset.environmentAssets="ready";canvas.dataset.pbrMaterials=String(installedMaps);requestRender()}
+   if(!disposed){recordSurfaceSources();hdAssetReady=true;shadowDirty=true;canvas.dataset.environmentAssets="ready";canvas.dataset.pbrMaterials=String(installedMaps);requestRender()}
   }catch{if(!disposed)canvas.dataset.environmentAssets="fallback"}finally{hdAssetLoading=false}
  }
  let lastPropView:CityPropView|null=null,previousSelected:ReadonlySet<typeof detailedProps[number]>=new Set(),propRefreshCount=0;
@@ -640,7 +649,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    }).catch(()=>{/* keep the local procedural fallback */});
   }
  }
- function applyQualityMaterials(v:boolean){for(const m of [mats(road),beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}}
+ function recordSurfaceSources(){canvas.dataset.roadSurface=roadMat.map===localRoad?"local-asphalt":"licensed-pbr";canvas.dataset.beachSurface=beachMat.map===localSand?"local-sand":"licensed-pbr";}
+ function applyQualityMaterials(v:boolean){for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources()}
  // Frame owner: coalesce state/asset/resize changes, never submit WebGL
  // from a key handler, React commit, ResizeObserver, or loader callback.
  function requestRender(snap=false){if(disposed)return;forceDraw=true;forceCameraSnap=forceCameraSnap||snap}
