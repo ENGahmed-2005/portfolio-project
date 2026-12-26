@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {CityAudioField} from "@/lib/citySpatialAudio";
+import {cityMovementAudio,type CityAudioField,type WaterTravel} from "@/lib/citySpatialAudio";
 
 export type CitySoundOptions = {
   enabled: boolean;
@@ -9,6 +9,7 @@ export type CitySoundOptions = {
   speed: number;
   active: boolean;
   walking?: boolean;
+  waterTravel?:WaterTravel;
   music?: boolean;
   nature?: boolean;
   effects?: boolean;
@@ -144,6 +145,19 @@ function setup(ctx: AudioContext) {
   // Rain is original filtered noise, mixed into the existing nature channel.
   const rainLevel=makeGain(nature);
   air.connect(filter("bandpass",3650,rainLevel,.52));
+  // Filtered original noise for moving water; no sampled audio or music.
+  const waterMotion=makeGain(master);
+  const splashFilter=filter("bandpass",1250,waterMotion,.78);
+  function splash(at:number,pace:number,kind:WaterTravel){
+    const src=ctx.createBufferSource();src.buffer=noise;
+    const env=makeGain(splashFilter),duration=kind==="boat"?.29:.21;
+    src.connect(env);env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(.10+pace*.07,at+.026);
+    env.gain.exponentialRampToValueAtTime(.0001,at+duration);
+    src.onended=()=>{src.disconnect();env.disconnect()};
+    src.start(at,Math.random()*1.6,duration+.01);
+  }
+
 
   // A sparse, non-metric original progression: soft partials rather than a lead or hook.
   const pads = [
@@ -157,6 +171,7 @@ function setup(ctx: AudioContext) {
   let nextBird = 0;
   let nextKey = 0;
   let nextFoot = 0;
+  let nextSplash=0;
   let lastNear: CityAudioField["typingSource"] = null;
 
   function setLevels(o: CitySoundOptions, audible: boolean) {
@@ -170,10 +185,13 @@ function setup(ctx: AudioContext) {
     blend(breezeLevel.gain,o.morning===false?0.035:0.065,now,0.22);
     blend(rainLevel.gain,o.rain&&o.nature!==false?.21:0,now,.26);
     blend(keyboard.gain, o.effects !== false ? .66*o.field.typingLevel : 0, now,.15);
-    blend(engine.gain, o.effects !== false && !o.walking ? 0.5 : 0, now);
+    const motion=cityMovementAudio(o.speed,o.walking,o.waterTravel,o.effects);
+    blend(engine.gain,motion.carGain,now,.05);
     blend(cues.gain,o.effects!==false?0.5:0,now);
-    blend(footsteps.gain,o.effects!==false&&o.walking&&Math.abs(o.speed)>0.16?0.48:0,now,0.035);
-    const speed = o.walking || !Number.isFinite(o.speed) ? 0 : Math.min(1, Math.abs(o.speed) / 14);
+    blend(footsteps.gain,motion.footGain,now,.035);
+    blend(waterMotion.gain,motion.waterGain,now,.06);
+    blend(splashFilter.frequency,o.waterTravel==="boat"?820:1250,now,.1);
+    const speed=motion.carPace;
     blend(engineLevel.gain, speed > 0.028 ? 0.012 + speed * 0.102 : 0, now);
     blend(motorLow.frequency, 49 + 61 * speed, now);
     blend(motorHigh.frequency, 98 + 122 * speed, now);
@@ -198,7 +216,11 @@ function setup(ctx: AudioContext) {
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
       nextBird = now + 5.0 + Math.random() * 7.5;
     }
-    const pace = o.walking && o.effects !== false && Number.isFinite(o.speed) ? Math.min(1, Math.abs(o.speed) / 4.8) : 0;
+    const motion=cityMovementAudio(o.speed,o.walking,o.waterTravel,o.effects),pace=motion.footPace;
+    if(o.waterTravel&&motion.waterPace>.045&&now>=nextSplash){
+      splash(at,motion.waterPace,o.waterTravel);
+      nextSplash=now+(o.waterTravel==="swim"?.78-.35*motion.waterPace:.96-.40*motion.waterPace);
+    }else if(motion.waterPace<=.045)nextSplash=now;
     if (pace > 0.06 && now >= nextFoot) {
       foot(at, pace);
       nextFoot = now + 0.62 - 0.24 * pace;
@@ -334,8 +356,8 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, field, speed, walking, music, nature, effects, morning, rain } = options;
-  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, music, nature, effects, morning, rain]);
+  const { enabled, active, field, speed, walking, waterTravel, music, nature, effects, morning, rain } = options;
+  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, waterTravel, music, nature, effects, morning, rain]);
   const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
     setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);

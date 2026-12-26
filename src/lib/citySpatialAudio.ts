@@ -42,3 +42,13 @@ export function cityAudioField(x:number,z:number,heading:number|undefined,world:
  return {waterLevel:rounded(cap(1-dry,0,1)),waterPan:rounded(cap(waterWeight?waterPan/waterWeight:0,-.72,.72)),
   typingLevel:rounded(typingLevel),typingPan:rounded(cap(typingWeight?typingPan/typingWeight:0,-.85,.85)),typingSource};
 }
+
+/** Original movement sound mix. Fictional boat/swim effects never play the car engine. */
+export type WaterTravel="boat"|"swim";
+export function cityMovementAudio(speed:number,walking:boolean|undefined,waterTravel:WaterTravel|undefined,effects:boolean|undefined){
+ const v=Number.isFinite(speed)?Math.abs(speed):0,enabled=effects!==false;
+ const footPace=enabled&&walking&&!waterTravel?Math.min(1,v/4.8):0;
+ const carPace=enabled&&!walking&&!waterTravel?Math.min(1,v/14):0;
+ const waterPace=enabled&&waterTravel?Math.min(1,v/(waterTravel==="swim"?2.15:5.6)):0;
+ return {footPace,carPace,waterPace,footGain:footPace>.0333?.48:0,carGain:enabled&&!walking&&!waterTravel?.5:0,waterGain:waterPace>.045?.28+.12*waterPace:0};
+}

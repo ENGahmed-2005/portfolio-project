@@ -61,26 +61,33 @@ with sync_playwright() as p:
  board,cv=open_world(page);assert read(page)['panners']==2
  page.get_by_role('button',name='مستويات الصوت').click()
  mixer=page.locator('.city-mixer');status=mixer.locator('[data-city-sound-state]')
+ def open_mixer():
+  if not mixer.is_visible():page.get_by_role('button',name='مستويات الصوت').click()
+  expect(mixer).to_be_visible()
+ def close_mixer():
+  if mixer.is_visible():page.get_by_role('button',name='مستويات الصوت').click()
+  expect(mixer).to_have_count(0)
+
  board.scroll_into_view_if_needed()
  expect(status).to_have_attribute('data-city-sound-state','active',timeout=60000);expect(status).to_have_attribute('data-sound-mix','stereo')
  # Actual scenic relocation is user-facing and does not inject game state.
  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00');expect(cv).to_have_attribute('data-player-z','44.00')
  wait_audio(page,"a.states[0]==='running'&&a.targets.g7>.9&&Math.abs(a.targets.p1)<.08&&a.targets.g3===0")
  assert page.evaluate("window.__citySoundProbe.attachMeters('water')")
- # Actual orbit from coast-facing west to north; the sea now lies on the left.
- board.focus()
+ # The mixer intentionally captures focus and blocks gameplay keys. Close it for real movement.
+ close_mixer();board.focus()
  for _ in range(5):page.keyboard.press('q')
  wait_audio(page,"a.targets.p1<-.65&&a.targets.g7>.9")
  page.wait_for_timeout(1250);result['waterLeft']=capture(page,cv,'water left')
  l,r=result['waterLeft']['waterRMS'];assert l>0.001 and l>r*1.6,(l,r)
- mixer.scroll_into_view_if_needed();shot(page,'water-mixer.png');board.scroll_into_view_if_needed()
+ open_mixer();mixer.scroll_into_view_if_needed();shot(page,'water-mixer.png');close_mixer();board.scroll_into_view_if_needed()
  board.focus()
  for _ in range(10):page.keyboard.press('r')
  wait_audio(page,"a.targets.p1>.65&&a.targets.g7>.9")
  page.wait_for_timeout(1250);result['waterRight']=capture(page,cv,'water right')
  l,r=result['waterRight']['waterRMS'];assert r>0.001 and r>l*1.6,(l,r)
  # Independent nature mute controls its bus and the water distance gain.
- mixer.get_by_label('طبيعة').uncheck();board.scroll_into_view_if_needed();wait_audio(page,"a.targets.g2===0&&a.targets.g7===0&&a.targets.g1===.61&&a.targets.g0===.52")
+ open_mixer();mixer.get_by_label('طبيعة').uncheck();board.scroll_into_view_if_needed();wait_audio(page,"a.targets.g2===0&&a.targets.g7===0&&a.targets.g1===.61&&a.targets.g0===.52")
  page.wait_for_timeout(1600);result['natureMuted']=capture(page,cv,'nature muted')
  assert max(result['natureMuted']['waterRMS'])<.002
  mixer.get_by_label('طبيعة').check();board.scroll_into_view_if_needed();wait_audio(page,"a.targets.g2===.51&&a.targets.g7>.9")
@@ -89,7 +96,7 @@ with sync_playwright() as p:
  # Visit an actual workstation; stereo keyboard source follows its kiosk.
  page.get_by_role('button',name='انتقال سريع إلى بداية الرحلة').click();expect(cv).to_have_attribute('data-player-x','-7.00');expect(cv).to_have_attribute('data-player-z','34.00')
  wait_audio(page,"a.targets.g3>.6&&a.targets.g7>.1&&a.targets.g7<.65")
- board.focus()
+ close_mixer();board.focus()
  for _ in range(5):page.keyboard.press('q')
  wait_audio(page,"a.targets.p0<-.6&&a.targets.g3>.6")
  assert page.evaluate("window.__citySoundProbe.attachMeters('typing')")
@@ -107,7 +114,7 @@ with sync_playwright() as p:
  near=result['stationNear']['targets']['g3'];wait_audio(page,f"a.targets.g3<{near-.07}&&a.targets.g3>0")
  result['stationAway']=capture(page,cv,'station moved away');assert result['stationAway']['world']['travel']>result['stationNear']['world']['travel']+3
  board.scroll_into_view_if_needed();shot(page,'station-movement.png')
- mixer.get_by_label('مؤثرات').uncheck();board.scroll_into_view_if_needed();wait_audio(page,"a.targets.g3===0&&a.targets.g4===0&&a.targets.g5===0&&a.targets.g6===0&&a.targets.g2===.51")
+ open_mixer();mixer.get_by_label('مؤثرات').uncheck();board.scroll_into_view_if_needed();wait_audio(page,"a.targets.g3===0&&a.targets.g4===0&&a.targets.g5===0&&a.targets.g6===0&&a.targets.g2===.51")
  result['effectsMuted']=capture(page,cv,'effects muted')
  page.wait_for_timeout(1000)
  result['typingMutedPeak']=page.evaluate("window.__citySoundProbe.peak('typing',1200)")
@@ -122,11 +129,11 @@ with sync_playwright() as p:
  result['waterInland']=capture(page,cv,'water inland')
  assert max(result['waterInland']['waterRMS'])<.002
  # Real Photo UI must suspend existing context, then resume the same graph.
- board.focus();page.keyboard.press('p');expect(cv).to_have_attribute('data-photo-mode','yes')
+ close_mixer();board.focus();page.keyboard.press('p');expect(cv).to_have_attribute('data-photo-mode','yes')
  wait_audio(page,"a.contexts===1&&a.states[0]==='suspended'&&a.targets.g0===0")
- expect(status).to_have_attribute('data-city-sound-state','paused');page.locator('[data-photo-close]').click()
+ page.locator('[data-photo-close]').click()
  wait_audio(page,"a.contexts===1&&a.states[0]==='running'&&a.targets.g0===.52")
- expect(status).to_have_attribute('data-city-sound-state','active')
+ open_mixer();expect(status).to_have_attribute('data-city-sound-state','active')
  # Master opt-out, then explicit user gesture reuses the same context.
  sound=page.locator('.city-tools button').filter(has_text='الصوت').first
  sound.click();wait_audio(page,"a.states[0]==='suspended'&&a.targets.g0===0");expect(status).to_have_attribute('data-city-sound-state','muted')

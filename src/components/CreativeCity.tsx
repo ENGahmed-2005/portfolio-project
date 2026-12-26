@@ -227,7 +227,7 @@ export function CreativeCity({lang}:{lang:Language}){
  useEffect(()=>{if(mode==="world")engine.current?.setWeather(weatherMode)},[mode,weatherMode]);
  const light=cityLightModes.find(m=>m.id===lightMode)!;const changeLight=()=>{chooseAutoTime(false);const next=nextCityLightMode(lightMode);timeModeRef.current=next;setLightMode(next);engine.current?.setLightMode(next);focusGame()};
  const soundField=cityAudioField(snap.x,snap.z,snap.heading,mode==="world");
- const sound=useCitySound({enabled:soundEnabled,field:soundField,speed:snap.swimming?0:snap.speed,active:mode!=="loading"&&sceneVisible&&!photoOpen,walking:snap.walking||Boolean(snap.swimming),music,nature,effects,morning:lightMode==="morning",rain:mode==="world"&&weatherMode==="rain"});
+ const sound=useCitySound({enabled:soundEnabled,field:soundField,speed:snap.speed,active:mode!=="loading"&&sceneVisible&&!photoOpen,walking:snap.walking,waterTravel:snap.swimming?"swim":snap.boating?"boat":undefined,music,nature,effects,morning:lightMode==="morning",rain:mode==="world"&&weatherMode==="rain"});
  const soundRef=useRef(sound);soundRef.current=sound;
  const autoSound=()=>{if(!soundMuted.current){sound.start();setSoundEnabled(true)}};
  const toggleSound=()=>{if(soundEnabled){soundMuted.current=true;sound.stop();setSoundEnabled(false)}else{soundMuted.current=false;sound.start();setSoundEnabled(true)}try{localStorage.setItem("amk-city-audio-muted",soundMuted.current?"1":"0")}catch{}if(mode==="world")focusGame()};
