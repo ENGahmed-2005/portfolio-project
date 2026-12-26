@@ -12,3 +12,8 @@
 .city-host-list button{flex:1 1 112px;font-size:13px;text-align:center;line-height:1.25}
 .city-host-list button small{display:block;font-size:10px;font-weight:400;color:#d3dfc9;line-height:1.35;margin-top:3px}
 .city-stage .host-talk{position:absolute;z-index:6;bottom:24%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;box-shadow:0 3px 14px #10282266}
+
+.host-route-actions{display:grid;gap:7px;margin-top:15px;border-top:1px solid #7ea18a52;padding-top:12px}
+.host-chat .host-route-actions button{width:100%;background:#e0bd78;color:#203c31;border:1px solid #f4d69b;text-align:start;font-size:13px;font-weight:750;border-radius:8px}
+.host-chat .host-route-actions button[data-host-next]{background:#315b4c;color:#f8ecd5;border-color:#789987;font-weight:650}
+.host-route-actions small{font-size:11px;color:#c4d3c6;line-height:1.45}

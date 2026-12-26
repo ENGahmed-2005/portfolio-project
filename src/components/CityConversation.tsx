@@ -1,16 +1,21 @@
 import {useEffect,useRef,useState} from "react";
 import {pagePath,projects,copy,cvPath,type Language} from "@/lib/portfolio";
 import type {Host} from "@/lib/cityHosts";
+import {places,type CityId} from "@/lib/city";
 import "./cityConversation.css";
 
-export default function CityConversation({host,lang,completed,onClose}:{
- host:Host; lang:Language; completed:number; onClose:()=>void;
+export default function CityConversation({host,lang,completed,onClose,onNavigate,mode,current,nextStation}:{
+ host:Host; lang:Language; completed:number; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
 }){
- const dialog=useRef<HTMLDialogElement>(null);
+ const dialog=useRef<HTMLDialogElement>(null),pending=useRef<CityId|null>(null);
  const [topic,setTopic]=useState(0);
  useEffect(()=>{dialog.current?.showModal()},[]);
  const t=(en:string,ar:string)=>lang==="ar"?ar:en;
  const recruiter=pagePath(lang)+"recruiter/",skills=recruiter+"#skills";
+ const station=places.find(v=>v.id===host.station)!;const next=nextStation&&nextStation!==host.station?places.find(v=>v.id===nextStation):undefined;
+ const requestStation=(id:CityId)=>{pending.current=id;dialog.current?.close()};
+ const closeDialog=()=>{const route=pending.current;pending.current=null;onClose();if(route)onNavigate(route)};
+ const stationAction=mode==="map"||current===host.station?t("Open station: ","افتح المحطة: "):t("Guide me to ","اتبع المسار إلى ");
  const defaultIntro=[t("What does Ahmed build?","ماذا يبني أحمد؟"),[copy[lang].name,copy[lang].role,copy[lang].place].join(" · "),t("Recruiter Mode","وضع التوظيف"),recruiter];
  const lab=(slug:"menupilot"|"khotwa"|"rukza")=>{const project=projects[slug][lang];return [project.name,project.role+" · "+project.summary,t("Read the case study","اقرأ دراسة الحالة"),pagePath(lang,slug)]};
  const practice=(description:string)=>[t("Where can I practise?","أين أجرّب؟"),description,t("Open skill tree","افتح شجرة المهارات"),skills];
@@ -35,7 +40,7 @@ export default function CityConversation({host,lang,completed,onClose}:{
   greeting=t("Welcome to the contact tower. You can reach Ahmed without finishing the game.","أهلًا بك في برج التواصل. يمكنك التواصل مع أحمد دون إنهاء اللعبة.");
   topics=[defaultIntro,[t("Curriculum vitae","السيرة الذاتية"),t("The downloadable CV contains Ahmed’s professional information and verified project references.","تتضمن السيرة الذاتية القابلة للتنزيل معلومات أحمد المهنية ومراجع مشاريعه."),t("Open CV PDF","افتح السيرة الذاتية PDF"),cvPath],[t("Projects and contact","المشاريع والتواصل"),t("Recruiter Mode is a concise overview of work, skills and ways to contact Ahmed. You can open it without loading the 3D city.","وضع التوظيف يعرض الأعمال والمهارات وطرق التواصل باختصار. يمكنك فتحه دون تحميل المدينة ثلاثية الأبعاد."),t("Open Recruiter Mode","افتح وضع التوظيف"),recruiter]];break;
  }
- return <dialog className="host-chat" dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={onClose} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
+ return <dialog className="host-chat" dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={closeDialog} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
    <header><span style={{background:host.color}} aria-hidden="true">•‿•</span>
     <h2 id="host-title">{host[lang]} · {t("Fictional guide","دليل خيالي")}</h2>
     <button data-host-close onClick={()=>dialog.current?.close()} aria-label={t("Close conversation","أغلق الحوار")}>×</button>
@@ -43,5 +48,10 @@ export default function CityConversation({host,lang,completed,onClose}:{
    <p>{completed?t("Welcome back! Missions completed: ","أهلًا بعودتك! عدد المهام المكتملة: ")+completed:greeting}</p>
    <nav aria-label={t("Conversation topics","مواضيع الحوار")}>{topics.map(([label],i)=><button key={i} data-topic={i} aria-pressed={topic===i} onClick={()=>setTopic(i)}>{label}</button>)}</nav>
    <div aria-live="polite"><p>{topics[topic][1]}</p><a href={topics[topic][3]}>{topics[topic][2]}</a></div>
+   <footer className="host-route-actions" aria-label={t("Explore with this guide","استكشف مع هذا الدليل")}>
+    <button type="button" data-host-guide={host.station} onClick={()=>requestStation(host.station)}>{stationAction}{station[lang]} ↗</button>
+    {next&&<button type="button" data-host-next={next.id} onClick={()=>requestStation(next.id)}>{t("Next story mission: ","المهمة التالية: ")}{next[lang]} ↗</button>}
+    <small>{mode==="map"?t("Open the local station directory without loading 3D.","افتح المحطة محليًا دون تحميل العرض ثلاثي الأبعاد."):t("Guidance follows the existing route; it does not award mission points.","التوجيه يتبع المسار الموجود ولا يمنح نقاط المهمة تلقائيًا.")}</small>
+   </footer>
  </dialog>
 }
