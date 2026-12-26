@@ -14,3 +14,5 @@ export {default as CityFollowOptions} from "./CityFollowOptions";
 
 export {default as CityMouseLook} from "./CityMouseLook";
 export {default as CityRouteHUD} from "./CityRouteHUD";
+
+export {default as CityRoomMap} from "./CityRoomMap";
