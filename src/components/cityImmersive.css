@@ -703,6 +703,8 @@
  .city-stage[data-city-mode="world"]:has(.city-field-guide) .city-next-story,
  .city-stage[data-city-mode="world"]:has(.city-field-guide) .city-route-hud,
  .city-stage[data-city-mode="world"]:has(.city-field-guide) .city-training-hud{top:154px}
+}
+@media(max-width:850px) and (orientation:portrait) and (hover:hover) and (pointer:fine){
  .city-stage[data-city-mode="world"]:has(.city-field-guide):has(.city-mouse-look button) .city-next-story,
  .city-stage[data-city-mode="world"]:has(.city-field-guide):has(.city-mouse-look button) .city-route-hud{top:198px}
 }

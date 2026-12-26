@@ -9,5 +9,6 @@
 .host-chat>div{background:#1b4039;padding:4px 14px 18px;margin-top:16px;border-radius:12px}
 .host-chat a{color:#ffda8c;text-decoration:underline;text-underline-offset:4px}
 .city-host-list{margin:10px 0}
-.city-host-list button{flex:1;font-size:14px}
+.city-host-list button{flex:1 1 112px;font-size:13px;text-align:center;line-height:1.25}
+.city-host-list button small{display:block;font-size:10px;font-weight:400;color:#d3dfc9;line-height:1.35;margin-top:3px}
 .city-stage .host-talk{position:absolute;z-index:6;bottom:24%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;box-shadow:0 3px 14px #10282266}

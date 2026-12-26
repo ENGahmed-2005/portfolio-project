@@ -1,7 +1,11 @@
-// Floating guides on the east sidewalk. Keep the station bays clear.
+// Fictional floating docents beside their stations. Keep roads and station bays clear.
 export const hosts = [
- {id:"wave",en:"Wave",ar:"موج",x:7.5,z:83,color:"#0bbab0"},
- {id:"spark",en:"Spark",ar:"شرارة",x:7.7,z:-2.6,color:"#ff902e"}
+ {id:"wave",en:"Wave",ar:"موج",x:7.5,z:83,color:"#0bbab0",zone:{en:"Arrival plaza",ar:"ساحة البداية"}},
+ {id:"spark",en:"Spark",ar:"شرارة",x:7.7,z:-2.6,color:"#ff902e",zone:{en:"MenuPilot café",ar:"مطعم MenuPilot"}},
+ {id:"nabta",en:"Nabta",ar:"نبتة",x:7,z:26.4,color:"#679a83",zone:{en:"Khotwa school",ar:"مدرسة خطوة"}},
+ {id:"midad",en:"Midad",ar:"مداد",x:-8,z:-7.6,color:"#789dad",zone:{en:"Rukza library",ar:"مكتبة رُكزة"}},
+ {id:"vector",en:"Vector",ar:"متّجه",x:49.5,z:64.2,color:"#b9a873",zone:{en:"Skills academy",ar:"أكاديمية المهارات"}},
+ {id:"wasl",en:"Wasl",ar:"وصل",x:9.5,z:-37.6,color:"#9b8064",zone:{en:"Contact tower",ar:"برج التواصل"}},
 ] as const;
 export type Host = typeof hosts[number];
 export function nearbyHost(x:number,z:number,walking:boolean){

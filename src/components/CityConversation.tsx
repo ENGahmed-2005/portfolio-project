@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {pagePath,projects,copy,type Language} from "@/lib/portfolio";
+import {pagePath,projects,copy,cvPath,type Language} from "@/lib/portfolio";
 import type {Host} from "@/lib/cityHosts";
 import "./cityConversation.css";
 
@@ -10,21 +10,37 @@ export default function CityConversation({host,lang,completed,onClose}:{
  const [topic,setTopic]=useState(0);
  useEffect(()=>{dialog.current?.showModal()},[]);
  const t=(en:string,ar:string)=>lang==="ar"?ar:en;
- const wave=host.id==="wave";
- const slug=wave?"rukza":"menupilot";
- const project=projects[slug][lang];
- const recruiter=pagePath(lang)+"recruiter/";
- const topics=[
-  [t("What does Ahmed build?","ماذا يبني أحمد؟"),[copy[lang].name,copy[lang].role,copy[lang].place].join(" · "),t("Recruiter Mode","وضع التوظيف"),recruiter],
-  [project.name,project.role+" · "+project.summary,t("Read the case study","اقرأ دراسة الحالة"),pagePath(lang,slug)],
-  [t("Where can I practise?","أين أجرّب؟"),wave?t("Choose React in the skill tree and start a focus session in Rukza.","اختر React من شجرة المهارات وابدأ جلسة تركيز في رُكزة."):t("Choose REST APIs to follow a simulated order from the guest to the café team.","اختر REST APIs لتتبع طلب محلي من الضيف إلى طاقم المقهى."),t("Open skill tree","افتح شجرة المهارات"),recruiter+"#skills"]
- ];
- return <dialog className="host-chat" ref={dialog} onClose={onClose} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
+ const recruiter=pagePath(lang)+"recruiter/",skills=recruiter+"#skills";
+ const defaultIntro=[t("What does Ahmed build?","ماذا يبني أحمد؟"),[copy[lang].name,copy[lang].role,copy[lang].place].join(" · "),t("Recruiter Mode","وضع التوظيف"),recruiter];
+ const lab=(slug:"menupilot"|"khotwa"|"rukza")=>{const project=projects[slug][lang];return [project.name,project.role+" · "+project.summary,t("Read the case study","اقرأ دراسة الحالة"),pagePath(lang,slug)]};
+ const practice=(description:string)=>[t("Where can I practise?","أين أجرّب؟"),description,t("Open skill tree","افتح شجرة المهارات"),skills];
+ let greeting:string,topics:string[][];
+ switch(host.id){
+ case "wave":
+  greeting=t("Welcome to Gaza’s Creative City. What would you like to explore?","أهلًا بك في مدينة غزة الإبداعية. ماذا تودّ أن تستكشف؟");
+  topics=[defaultIntro,lab("rukza"),practice(t("Choose React in the skill tree and start a focus session in Rukza.","اختر React من شجرة المهارات وابدأ جلسة تركيز في رُكزة."))];break;
+ case "spark":
+  greeting=t("Welcome to MenuPilot! Curious how an order reaches the team?","أهلًا بك في مقهى MenuPilot! كيف يصل الطلب إلى الفريق؟");
+  topics=[defaultIntro,lab("menupilot"),practice(t("Choose REST APIs to follow a simulated order from the guest to the café team.","اختر REST APIs لتتبع طلب محلي من الضيف إلى طاقم المقهى."))];break;
+ case "nabta":
+  greeting=t("Welcome to Khotwa’s fictional school. Let's look at the learning workflow.","أهلًا بك في مدرسة خطوة الخيالية. لنتعرّف على سير العمل التربوي.");
+  topics=[defaultIntro,lab("khotwa"),[t("How does the demo work?","كيف تعمل التجربة؟"),t("Review the fictional assessment evidence, save a proposed plan, then explicitly approve it as a human decision. It is an educational demonstration, not a diagnosis or real student data.","راجع أدلة التقييم الوهمي واحفظ خطة مقترحة ثم اعتمدها بقرار بشري صريح. هذه تجربة تعليمية وليست تشخيصًا أو بيانات طالب حقيقي."),t("Read the Khotwa case study","اقرأ دراسة حالة خطوة"),pagePath(lang,"khotwa")]];break;
+ case "midad":
+  greeting=t("Welcome to Rukza. A distraction is a chance to choose the next step.","أهلًا بك في رُكزة. التشتّت فرصة لاختيار الخطوة التالية.");
+  topics=[defaultIntro,lab("rukza"),practice(t("The local focus exercise asks you to set a goal, choose responses to interruptions and reflect. It neither measures real productivity nor sends data.","تتيح تجربة التركيز المحلية تحديد هدف واختيار الاستجابة للمقاطعات ثم المراجعة. لا تقيس الإنتاجية الحقيقية ولا ترسل بيانات."))];break;
+ case "vector":
+  greeting=t("Welcome to the skills academy. Explore how the tools connect.","أهلًا بك في أكاديمية المهارات. اكتشف كيف ترتبط الأدوات ببعضها.");
+  topics=[defaultIntro,[t("Skills in context","المهارات في سياقها"),t("JavaScript supports React components; Next.js adds routing and rendering. Axios and REST APIs connect interfaces to data, and Zustand handles shared state. The skill tree distinguishes examples from training in progress.","تدعم JavaScript مكوّنات React وتضيف Next.js التوجيه والعرض. يربط Axios وREST API الواجهات بالبيانات، ويدير Zustand الحالة المشتركة. تفصل شجرة المهارات الأمثلة عن التدريب قيد الإكمال."),t("See the skill tree","اعرض شجرة المهارات"),skills],practice(t("Try the fictional authentication API workflow to see request, response, authorization and user-interface state.","جرّب مسار المصادقة الوهمي لترى الطلب والاستجابة والصلاحيات وحالة الواجهة."))];break;
+ case "wasl":
+  greeting=t("Welcome to the contact tower. You can reach Ahmed without finishing the game.","أهلًا بك في برج التواصل. يمكنك التواصل مع أحمد دون إنهاء اللعبة.");
+  topics=[defaultIntro,[t("Curriculum vitae","السيرة الذاتية"),t("The downloadable CV contains Ahmed’s professional information and verified project references.","تتضمن السيرة الذاتية القابلة للتنزيل معلومات أحمد المهنية ومراجع مشاريعه."),t("Open CV PDF","افتح السيرة الذاتية PDF"),cvPath],[t("Projects and contact","المشاريع والتواصل"),t("Recruiter Mode is a concise overview of work, skills and ways to contact Ahmed. You can open it without loading the 3D city.","وضع التوظيف يعرض الأعمال والمهارات وطرق التواصل باختصار. يمكنك فتحه دون تحميل المدينة ثلاثية الأبعاد."),t("Open Recruiter Mode","افتح وضع التوظيف"),recruiter]];break;
+ }
+ return <dialog className="host-chat" dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={onClose} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
    <header><span style={{background:host.color}} aria-hidden="true">•‿•</span>
     <h2 id="host-title">{host[lang]} · {t("Fictional guide","دليل خيالي")}</h2>
     <button data-host-close onClick={()=>dialog.current?.close()} aria-label={t("Close conversation","أغلق الحوار")}>×</button>
    </header>
-   <p>{completed?t("Welcome back! Missions completed: ","أهلًا بعودتك! عدد المهام المكتملة: ")+completed:wave?t("Welcome to Gaza’s Creative City. What would you like to explore?","أهلًا بك في مدينة غزة الإبداعية. ماذا تودّ أن تستكشف؟"):t("Welcome to MenuPilot! Curious how an order reaches the team?","أهلًا بك في مقهى MenuPilot! كيف يصل الطلب إلى الفريق؟")}</p>
+   <p>{completed?t("Welcome back! Missions completed: ","أهلًا بعودتك! عدد المهام المكتملة: ")+completed:greeting}</p>
    <nav aria-label={t("Conversation topics","مواضيع الحوار")}>{topics.map(([label],i)=><button key={i} data-topic={i} aria-pressed={topic===i} onClick={()=>setTopic(i)}>{label}</button>)}</nav>
    <div aria-live="polite"><p>{topics[topic][1]}</p><a href={topics[topic][3]}>{topics[topic][2]}</a></div>
  </dialog>

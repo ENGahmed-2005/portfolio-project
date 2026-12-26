@@ -243,6 +243,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const streetFinish=addCityStreetFinish(scene);surfaceTextures.push(...streetFinish.textures);canvas.dataset.streetFinishTriangles=String(streetFinish.stats.triangles);
  // An abstract debugging arena: separate from the real-world-inspired memorial scenery.
  let arenaBests=normalizeArenaBests(null),arenaLegacyBest=0;try{arenaLegacyBest=arenaScore(Number(localStorage.getItem(LEGACY_ARENA_BEST_KEY)||0));arenaBests=normalizeArenaBests(JSON.parse(localStorage.getItem(ARENA_BEST_KEY)||"null"))}catch{}let arena=createArena({bestScore:arenaBests.standard});let savedArenaResult=false;const debugArt=createCityArenaScenery(scene);surfaceTextures.push(...debugArt.textures);canvas.dataset.arenaSceneryTriangles=String(debugArt.triangles);canvas.dataset.arenaFloor="original-local";
+ canvas.dataset.hostCount=String(hosts.length);
  const routeDotGeometry=new T.CircleGeometry(.27,8);routeDotGeometry.rotateX(-Math.PI/2);
  const routeDotMaterial=new T.MeshBasicMaterial({color:"#f7c973",side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  const routeDots=new T.InstancedMesh(routeDotGeometry,routeDotMaterial,128);routeDots.count=0;routeDots.visible=false;routeDots.frustumCulled=false;routeDots.renderOrder=2;scene.add(routeDots);
@@ -322,12 +323,12 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(const x of [-4.1,4.1])box("#b99c6e",x,1.85,83,.65,3.7,.66);
  box("#334b44",0,3.7,83,8.9,.8,.8); const archCanvas=document.createElement("canvas");archCanvas.width=1536;archCanvas.height=160;const ac=archCanvas.getContext("2d")!;ac.fillStyle="#334b44";ac.fillRect(0,0,1536,160);ac.fillStyle="#d7ab65";ac.fillRect(18,10,10,140);ac.textAlign="center";ac.font="bold 96px sans-serif";ac.fillStyle="#ffe4a4";ac.fillText("AMK  /  FROM GAZA TO THE WORLD",768,112,1450);const archTex=new T.CanvasTexture(archCanvas);archTex.colorSpace=T.SRGBColorSpace;textures.push(archTex);
  const arch=new T.Mesh(new T.PlaneGeometry(7.8,.7),new T.MeshBasicMaterial({map:archTex,side:T.DoubleSide}));arch.position.set(0,3.7,83.42);scene.add(arch);
- // Two non-solid floating robots, batched with the scenery.
+ // Original non-solid station docents, batched with the scenery.
  for(const {id,x,z,color} of hosts){
-  const wave=id==="wave",ink="#132e35",ivory="#fff1b9";
+  const wave=id==="wave",ink="#132e35",ivory="#fff1b9";const direction=x<0?1:-1;
   const part=(dx:number,y:number,dz:number,w:number,h:number,d:number,c:string)=>{
-   const o=box(c,x+dx*.8-dz*.6,y,z+dx*.6+dz*.8,w,h,d);
-   o.rotation.y=-Math.atan2(.6,.8);return o;
+   const o=box(c,x+dx*.8+direction*dz*.6,y,z-direction*dx*.6+dz*.8,w,h,d);
+   o.rotation.y=direction*Math.atan2(.6,.8);return o;
   };
   cyl(ink,x,.18,z,.7,.05);cyl(color,x,.22,z,.61,.04);
   cyl(color,x,.79,z,.29,.18);
@@ -338,9 +339,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   for(const side of [-1,1]){
    part(side*.21,1.8,.414,.1,.19,.05,ivory);
    part(side*.54,1.18,0,.2,.43,.32,color).rotateZ(side*.42);
-   if(!wave)part(side*.48,2.15,0,.15,.45,.26,ivory).rotateZ(-side*.42);
+   if(id==="spark"||id==="vector")part(side*.48,2.15,0,.15,.45,.26,ivory).rotateZ(-side*.42);
   }
-  if(wave){cyl(ink,x,2.31,z,.04,.35);mesh(sphereG,ivory,x,2.53,z,.13,.13,.13)}
+  if(wave||id==="nabta"){cyl(ink,x,2.31,z,.04,.35);mesh(sphereG,ivory,x,2.53,z,.13,.13,.13)}
+  else if(id==="midad"){part(0,2.25,0,.42,.13,.45,ivory);part(0,2.40,0,.25,.22,.25,color)}
+  else if(id==="wasl"){part(0,2.29,0,.13,.34,.13,ivory);part(0,2.46,0,.56,.12,.19,color)}
   else part(0,2.43,0,.27,.27,.12,color).rotateZ(Math.PI/4);
   part(0,2.99,0,.94,.51,.13,ink);
   part(-.25,2.73,0,.18,.18,.1,ink).rotateZ(Math.PI/4);
