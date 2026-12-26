@@ -22,3 +22,5 @@
 .city-prof-lab-dialog::backdrop{background:#172f26ad}.city-prof-lab-dialog .city-panel-head{color:#244236;margin-bottom:8px}.city-prof-lab-dialog .city-panel-head button{min-width:44px;min-height:44px;background:#335748;color:#f5e8c7;border:1px solid #5b7863;border-radius:8px;font-weight:800;font-size:21px}
 .city-prof-lab-note{font-size:12px;color:#4a6655;margin:0 0 10px}
 @media(max-width:520px){.city-prof-zone-grid{grid-template-columns:minmax(0,1fr)}.city-prof-try{grid-template-columns:minmax(0,1fr)}.city-map-panel .city-prof-try button{min-height:57px;grid-template-columns:1fr auto;gap:3px 6px}.city-prof-try button small{grid-column:1}.city-prof-try button span{grid-row:1/span 2;grid-column:2;align-self:center}.city-prof-lab-dialog{padding:10px}}
+
+.city-map-panel .city-prof-extra{margin-top:6px;background:#e7d5a5;border-color:#bea36c;color:#283e32}

@@ -1,5 +1,5 @@
 import type {CityId} from "./city";
-export type DirectLabId="menupilot"|"khotwa"|"rukza";
+export type DirectLabId="menupilot"|"khotwa"|"rukza"|"haa";
 export type ProfessionalZone={
  id:string; ar:string;en:string;description:{ar:string;en:string};stations:readonly CityId[];
  /** Conceptual professional grouping, not a newly built physical landmark. */

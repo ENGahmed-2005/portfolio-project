@@ -37,7 +37,8 @@ import "./cityImmersive.css";
 
 const labIds=new Set<CityId>(["process","archive","skills","rukza","khotwa","menupilot","services"]);
 const EvidenceBoard=dynamic(()=>import("./EvidenceBoard"),{loading:()=> <p role="status">Loading… / جارٍ التحميل</p>});
-const loadedLabs=new Set<CityId>();
+const loadedLabs=new Set<CityId|DirectLabId>();
+const CityHaaLab=dynamic(()=>import("./CityHaaLab").then(m=>{loadedLabs.add("haa");return m}),{loading:()=> <p role="status">Loading practice / جاري تجهيز اللعبة…</p>});
 const CityStudioLab=dynamic(()=>import("./CityStudioLab").then(m=>{loadedLabs.add("process");return m}),{loading:()=> <p role="status">Loading lab / جاري تجهيز المختبر…</p>});
 const CityArchiveLab=dynamic(()=>import("./CityArchiveLab").then(m=>{loadedLabs.add("archive");return m}),{loading:()=> <p role="status">Loading archive / جاري تجهيز المعرض…</p>});
 const CityAuthLab=dynamic(()=>import("./CityAuthLab").then(m=>{loadedLabs.add("skills");return m}),{loading:()=> <p role="status">Loading lab / جاري تجهيز المختبر…</p>});
@@ -374,11 +375,11 @@ export function CreativeCity({lang}:{lang:Language}){
     <button data-close-evidence onClick={()=>boardRef.current?.close()}>{t("Close","إغلاق")} ×</button>
     {boardOpen&&<EvidenceBoard lang={lang} initialView={boardView}/>}
    </dialog><dialog ref={tryRef} className="city-prof-lab-dialog" data-prof-lab-dialog aria-labelledby="city-prof-lab-title" onKeyDown={e=>e.stopPropagation()} onClose={()=>{setTryLab(null);if(!selected&&!boardOpen&&!talking)engine.current?.setPaused(false)}}>
-    <div className="city-panel-head"><strong id="city-prof-lab-title">{tryLab===null?"":t("Try a project","جرّب المشروع")+" · "+(ar?projects[tryLab].ar.name:projects[tryLab].en.name)}</strong><button type="button" onClick={()=>tryRef.current?.close()} aria-label={t("Close sample","أغلق التجربة")}>×</button></div>
+    <div className="city-panel-head"><strong id="city-prof-lab-title">{tryLab===null?"":t("Try a project","جرّب المشروع")+" · "+(tryLab==="haa"?t("Super Haa Adventure","مغامرة الهاء الخارقة"):projects[tryLab][lang].name)}</strong><button type="button" onClick={()=>tryRef.current?.close()} aria-label={t("Close sample","أغلق التجربة")}>×</button></div>
     <p className="city-prof-lab-note">{t("Fictional local practice · no data sent, no XP awarded.","تدريب محلي وهمي · لا تُرسل بيانات ولا تُمنح نقاط.")}</p>
     {tryLab&&(!online&&!loadedLabs.has(tryLab)?<div className="city-lab-unavailable" data-city-offline-lab="offline" role="status"><strong>{t("This lab needs its first download","يحتاج المختبر إلى التحميل لأول مرة")}</strong><p>{t("Reconnect to open this practice. The map and your progress remain available.","أعد الاتصال لفتح التجربة. تبقى الخريطة وتقدّمك متاحين.")}</p></div>:<CityLabBoundary key={tryLab} lang={lang} online={online} onReload={()=>{save();window.location.reload()}}><>{tryLab==="menupilot"&&<div key="direct-menu"><CityOrderLab lang={lang} visitorMode rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}
     {tryLab==="khotwa"&&<div key="direct-khotwa"><CityKhotwaLab lang={lang} visitorMode rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}
-    {tryLab==="rukza"&&<div key="direct-rukza"><CityRukzaLab lang={lang} rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}</></CityLabBoundary>)}
+    {tryLab==="rukza"&&<div key="direct-rukza"><CityRukzaLab lang={lang} rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}{tryLab==="haa"&&<CityHaaLab lang={lang}/>}</></CityLabBoundary>)}
    </dialog>
    {nearby&&<button className="host-talk" onClick={()=>talk(nearby)}>T · {t("Talk to ","تحدّث مع ")}{nearby[lang]}</button>}
    {talking&&<CityConversation host={talking} lang={lang} completed={progress.completed.length} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
