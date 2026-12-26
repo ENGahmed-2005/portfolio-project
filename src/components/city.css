@@ -42,3 +42,5 @@
 
 .city-sea-touch{display:none}@media(pointer:coarse){.city-sea-keyboard{display:none}.city-sea-touch{display:inline}}
 
+
+.city-passport-toggle{display:block;min-height:44px;margin:12px 0 6px;background:#315a4c;color:#fff3db;border:1px solid #9cad90;border-radius:8px;font:inherit;font-weight:700;padding:8px 14px;text-align:start;cursor:pointer}.city-passport-toggle:focus-visible{outline:2px solid #d0aa67;outline-offset:3px}
