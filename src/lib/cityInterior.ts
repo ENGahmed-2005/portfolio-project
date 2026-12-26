@@ -37,3 +37,15 @@ export function interiorCameraPoint(x:number,y:number,z:number){return {x:Math.m
 
 export function isLandmarkInterior(id:InteriorId):id is CityId{return Object.prototype.hasOwnProperty.call(interiorProfiles,id)}
 export function roomProfile(id:InteriorId,kind?:OrdinaryRoomKind):InteriorProfile{if(isLandmarkInterior(id))return interiorProfiles[id];const number=id.slice("building-".length);return kind==="shop"?{ar:"متجر المدينة "+number,en:"City shop "+number,accent:"#b48d59",kind:"cafe"}:{ar:"بيت المدينة "+number,en:"City home "+number,accent:"#81978c",kind:"gallery"}}
+
+/** Deterministic original geometric interior palette, unrelated to real addresses. */
+export const ordinaryHomeDecor=Object.freeze([
+ {id:"olive",base:"#665b3c",edge:"#e0cca2",motif:"#b3825f",cloth:"#a5a28a"},
+ {id:"terracotta",base:"#803f38",edge:"#ecd4a9",motif:"#b98052",cloth:"#c8a189"},
+ {id:"sea",base:"#34565d",edge:"#e2d8b7",motif:"#8da6a0",cloth:"#aabfba"},
+ {id:"sand",base:"#786347",edge:"#eedab2",motif:"#a16048",cloth:"#cfba90"}
+] as const);
+export function homeDecor(id:string){
+ const number=Number(id.replace(/^building-/,""));
+ return ordinaryHomeDecor[Number.isSafeInteger(number)&&number>0?number%ordinaryHomeDecor.length:0];
+}
