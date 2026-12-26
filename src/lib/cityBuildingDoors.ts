@@ -23,3 +23,10 @@ function safeApproach(b:CityBuilding,index:number):BuildingDoor|null{
 export const buildingDoors=secondaryBuildings.map(safeApproach).filter((d):d is BuildingDoor=>!!d);
 export function nearestBuildingDoor(x:number,z:number,r=2.15){let best:BuildingDoor|undefined,d=r;for(const p of buildingDoors){const dist=Math.hypot(x-p.x,z-p.z);if(dist<d){best=p;d=dist}}return best}
 export function buildingDoor(id:string){return buildingDoors.find(p=>p.id===id)}
+
+/** Few closest approachable entrances for walking mini-map, not private addresses. */
+export function nearbyBuildingDoors(x:number,z:number,r=13.5,limit=5){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(r)||r<=0||!Number.isFinite(limit))return [];
+ const range=Math.min(15,r),count=Math.max(0,Math.min(6,Math.floor(limit)));
+ return buildingDoors.map(door=>({door,d:Math.hypot(door.x-x,door.z-z)})).filter(v=>v.d<=range).sort((a,b)=>a.d-b.d||a.door.number-b.door.number).slice(0,count).map(v=>v.door);
+}

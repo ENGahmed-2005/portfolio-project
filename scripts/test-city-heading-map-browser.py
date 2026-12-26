@@ -12,7 +12,7 @@ def start(page,lang='ar'):
 def panel(page):
  page.locator('.city-mini').click();expect(page.locator('.city-map-panel')).to_be_visible()
 def close(page):
- page.locator('.city-panel-head button').click();expect(page.locator('.city-map-panel')).to_have_count(0)
+ page.locator('.city-map-panel .city-panel-head button').click();expect(page.locator('.city-map-panel')).to_have_count(0)
 def rotation(map):return float(map.get_attribute('data-map-rotation'))
 def test_bearing(page,cv,map):
  info=map.evaluate('e=>({x:Number(e.dataset.guidanceX),z:Number(e.dataset.guidanceZ),r:Number(e.dataset.mapRotation),span:Number(e.dataset.localMapSpan)})')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
  b_info=test_bearing(page,cv,mini);shot(page,'heading-live-turn.png')
  assert page.evaluate("localStorage.getItem('amk-city-map-orientation-v1')")=='heading'
  page.reload(wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click();expect(mini).to_have_attribute('data-map-orientation','heading',timeout=90000)
- page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving',timeout=15000);expect(mini).to_have_attribute('data-local-map-span','50')
+ page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving',timeout=15000);expect(mini).to_have_attribute('data-local-map-span','50');expect(mini).to_have_attribute('data-local-door-count','0')
  drive_rotation=rotation(mini);drive_start=float(cv.get_attribute('data-travel-distance'));board.focus();page.keyboard.down('ArrowUp');page.keyboard.down('ArrowRight')
  try:page.wait_for_function("([r,d])=>{const c=document.querySelector('canvas[data-city-canvas]'),m=document.querySelector('.city-local-map');return Math.abs(Number(m.dataset.mapRotation)-r)>20&&Number(c.dataset.travelDistance)>d+1}",arg=[drive_rotation,drive_start],timeout=60000)
  finally:page.keyboard.up('ArrowRight');page.keyboard.up('ArrowUp')
@@ -73,5 +73,5 @@ with sync_playwright() as p:
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');mreq=[];mobile.on('request',lambda r:mreq.append(r.url))
  board,cv,mini=start(mobile,'en');mobile.locator('.city-mini').tap();expect(mobile.locator('.city-map-panel')).to_be_visible()
  choice=mobile.locator('[data-map-orientation-choice="heading"]');choice.tap();expect(choice).to_have_attribute('aria-pressed','true');assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
- assert mobile.locator('.city-map-row .city-route-glyph').count()==9;shot(mobile,'heading-touch-settings.png');mobile.locator('.city-panel-head button').tap();expect(mini).to_have_attribute('data-map-orientation','heading');expect(mobile.locator('[data-city-next-guide] .city-route-glyph')).to_be_visible();shot(mobile,'heading-touch-map.png')
+ expect(mobile.locator('[data-city-map-guide]')).to_have_count(9);assert all(v=='↗' for v in mobile.locator('[data-city-map-guide] span[aria-hidden=true]').all_text_contents());shot(mobile,'heading-touch-settings.png');mobile.locator('.city-map-panel .city-panel-head button').tap();expect(mini).to_have_attribute('data-map-orientation','heading');expect(mobile.locator('[data-city-next-guide] .city-route-glyph')).to_be_visible();shot(mobile,'heading-touch-map.png')
  assert not any('/models/' in u for u in mreq),mreq;print('English portrait touch orientation saved without model requests',flush=True);mobile.close();b.close()

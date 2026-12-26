@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import {nearbyBuildingDoors} from "@/lib/cityBuildingDoors";
 import {pocketPlantings} from "@/lib/cityPocketPlantingData";
 import { bounds, places, secondaryBuildings, hills, bridges, canals, crossRoadSpans, coastalAvenueX, sceneryStops, fragments, crates, cityNavDestination, type CityNavId } from "@/lib/city";
 import {commonsBounds,commonsPlanters,commonsBasin} from "@/lib/cityCommonsData";
@@ -92,9 +93,10 @@ export const CityLocalMap=memo(function CityLocalMap({lang,x,z,heading,progress,
  const localized=(en:string,ar:string)=>lang==="ar"?ar:en;
  // The scale line spans exactly 10 fictional world metres.
  const scaleWidth=1000/span;
- return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} data-map-orientation={orientation} data-map-rotation={rotation} data-guidance-x={waypoint?.x} data-guidance-z={waypoint?.z} role="img" aria-label={orientation==="heading"?localized("Heading-up local map, click for full map","خريطة محلية تتبع اتجاه التحكم، اضغط لعرض الخريطة الكاملة"):localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة")}>
+ const doors=walking?nearbyBuildingDoors(center.x,center.z):[];
+ return <svg className="city-local-map" viewBox="0 0 100 100" data-local-map-span={span} data-local-door-count={doors.length} data-map-orientation={orientation} data-map-rotation={rotation} data-guidance-x={waypoint?.x} data-guidance-z={waypoint?.z} role="img" aria-label={(orientation==="heading"?localized("Heading-up local map, click for full map","خريطة محلية تتبع اتجاه التحكم، اضغط لعرض الخريطة الكاملة"):localized("North-up local map, click for full map","خريطة محلية باتجاه الشمال، اضغط لعرض الخريطة الكاملة"))+(walking?localized(" · nearby entrances: "," · المداخل القريبة: ")+doors.length:"")}>
    <svg x="0" y="0" width="100" height="100" viewBox={[center.x-span/2,center.z-span/2,span,span].join(" ")} overflow="hidden">
-     <g data-local-map-world="" transform={`rotate(${rotation} ${center.x} ${center.z})`}><StaticLocalTerrain/><LocalPlaces completed={progress.completed} rotation={rotation}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><LocalRoute points={points} target={target}/></g>
+     <g data-local-map-world="" transform={`rotate(${rotation} ${center.x} ${center.z})`}><StaticLocalTerrain/><LocalPlaces completed={progress.completed} rotation={rotation}/><LocalCollectibles collected={progress.collected} destroyed={progress.destroyed}/><g aria-hidden="true" data-local-map-layer="doors">{doors.map((door,i)=><g key={door.id} data-local-door={door.id} transform={`translate(${door.x} ${door.z}) rotate(${-rotation})`}><rect x="-1.08" y="-1.30" width="2.16" height="2.60" rx=".28" fill={i===0?"#6b3d91":"#8e67ac"} stroke="#fff5dd" strokeWidth=".36"/><path d="M-.47 .92V-.72H.49V.92" stroke="#fff5dd" strokeWidth=".31" fill="none" strokeLinecap="round"/><circle cx=".22" cy=".19" r=".13" fill="#fff5dd"/></g>)}</g><LocalRoute points={points} target={target}/></g>
    </svg>
    {projectedWaypoint&&!edge&&<circle cx={projectedWaypoint.x} cy={projectedWaypoint.y} r="3.1" data-guidance-marker="" fill="#ffcf78" stroke="#233c31" strokeWidth="1.3" aria-hidden="true"/>}
    {edge&&<g transform={`translate(${edge.x} ${edge.y}) rotate(${edge.angle})`} data-local-map-edge="" aria-hidden="true"><path d="M0 -6 L5.1 4.2 L0 2.6 L-5.1 4.2Z" fill="#ffd07c" stroke="#243e32" strokeWidth="1.5" strokeLinejoin="round"/></g>}
