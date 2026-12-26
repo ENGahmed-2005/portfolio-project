@@ -11,6 +11,7 @@ import {createCityDynamicSky} from "./cityDynamicSky";
 import {addCityRain,createWeatherSky} from "./cityRain";
 import {addCityWetRoad} from "./cityWetRoad";
 import {addCityEntryArch} from "./cityEntryArch";
+import {addCityHostRobots} from "./cityHostRobots";
 import {addCityExhibit} from "./cityExhibits";
 import {CITY_EXHIBIT_RANGE,isCityExhibit,type CityExhibitId} from "@/lib/cityExhibits";
 import {normalizeWeather,weatherVisibility,type CityWeatherMode} from "@/lib/cityWeather";
@@ -324,32 +325,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  nightWindows.forEach(x=>x.material=windowsMat);
  // Original bilingual AMK gateway retains the existing traversal envelope.
  const entryArch=addCityEntryArch(scene);surfaceTextures.push(...entryArch.textures);canvas.dataset.entryArchTriangles=String(entryArch.stats.triangles);canvas.dataset.entryArchStyle="limestone-bilingual";
- // Original non-solid station docents, batched with the scenery.
- for(const {id,x,z,color} of hosts){
-  const wave=id==="wave",ink="#132e35",ivory="#fff1b9";const direction=x<0?1:-1;
-  const part=(dx:number,y:number,dz:number,w:number,h:number,d:number,c:string)=>{
-   const o=box(c,x+dx*.8+direction*dz*.6,y,z-direction*dx*.6+dz*.8,w,h,d);
-   o.rotation.y=direction*Math.atan2(.6,.8);return o;
-  };
-  cyl(ink,x,.18,z,.7,.05);cyl(color,x,.22,z,.61,.04);
-  cyl(color,x,.79,z,.29,.18);
-  part(0,1.14,0,.72,.56,.52,ivory);
-  part(0,1.14,.27,.39,.15,.04,color);
-  part(0,1.78,0,1.08,.75,.7,color);
-  part(0,1.77,.36,.91,.47,.08,ink);
-  for(const side of [-1,1]){
-   part(side*.21,1.8,.414,.1,.19,.05,ivory);
-   part(side*.54,1.18,0,.2,.43,.32,color).rotateZ(side*.42);
-   if(id==="spark"||id==="vector")part(side*.48,2.15,0,.15,.45,.26,ivory).rotateZ(-side*.42);
-  }
-  if(wave||id==="nabta"){cyl(ink,x,2.31,z,.04,.35);mesh(sphereG,ivory,x,2.53,z,.13,.13,.13)}
-  else if(id==="midad"){part(0,2.25,0,.42,.13,.45,ivory);part(0,2.40,0,.25,.22,.25,color)}
-  else if(id==="wasl"){part(0,2.29,0,.13,.34,.13,ivory);part(0,2.46,0,.56,.12,.19,color)}
-  else part(0,2.43,0,.27,.27,.12,color).rotateZ(Math.PI/4);
-  part(0,2.99,0,.94,.51,.13,ink);
-  part(-.25,2.73,0,.18,.18,.1,ink).rotateZ(Math.PI/4);
-  for(const dx of [-.24,0,.24])part(dx,2.99,.08,.11,.11,.04,ivory);
- }
+ // Original moving docents: two bounded local material batches per visible character.
+ const docents=addCityHostRobots(scene);canvas.dataset.hostTriangles=String(docents.triangles);
  // Bake immobile architecture into material batches: avoid hundreds of draw calls per frame.
  scene.updateMatrixWorld(true);
  const groups=new Map<string,{items:T.Mesh[];mat:T.Material;cast:boolean;receive:boolean}>();
@@ -676,7 +653,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    residents:visibleResidents().map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
-  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();
+  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficVisuals=JSON.stringify(traffic.visuals());canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();const time=performance.now();const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
   for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
   const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);if(!reduced){for(const water of waterSurfaces)water.update(time/1000);for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
@@ -838,7 +815,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const shoreMotion=!reduced&&coastalBirdsVisible(x,z,lightMode==="night",top)&&now-lastWaterDraw>280;
   let exhibitMotion=false;if(!reduced)for(const [id,exhibit] of exhibits){if(Math.abs(exhibit.fraction()-(openExhibit===id?1:0))>.009){exhibitMotion=true;break}}
   const weatherMotion=weatherMode==="rain"&&!reduced&&!top&&now-lastWaterDraw>85;
-  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||weatherMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
+  const hostMotion=!reduced&&!top&&docents.motionNear(x,z)&&now-lastWaterDraw>115;
+  const wantsFrame=forceDraw||changed||movingCam||ambientMotion||shoreMotion||weatherMotion||hostMotion||exhibitMotion||burstActive||(ambientMoving||pedestriansMoving)&&!reduced&&now-lastWaterDraw>180;
   if(wantsFrame){
    if(now-lastWaterDraw>(mobileTouch?32:software?38:13)){
     lastWaterDraw=now;if(reduced||forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()
