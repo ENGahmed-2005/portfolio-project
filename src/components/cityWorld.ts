@@ -1,3 +1,4 @@
+import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
 import {makeSurfaceTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
@@ -314,6 +315,30 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(const x of [-4.1,4.1])box("#b99c6e",x,1.85,83,.65,3.7,.66);
  box("#334b44",0,3.7,83,8.9,.8,.8); const archCanvas=document.createElement("canvas");archCanvas.width=1536;archCanvas.height=160;const ac=archCanvas.getContext("2d")!;ac.fillStyle="#334b44";ac.fillRect(0,0,1536,160);ac.fillStyle="#d7ab65";ac.fillRect(18,10,10,140);ac.textAlign="center";ac.font="bold 96px sans-serif";ac.fillStyle="#ffe4a4";ac.fillText("AMK  /  FROM GAZA TO THE WORLD",768,112,1450);const archTex=new T.CanvasTexture(archCanvas);archTex.colorSpace=T.SRGBColorSpace;textures.push(archTex);
  const arch=new T.Mesh(new T.PlaneGeometry(7.8,.7),new T.MeshBasicMaterial({map:archTex,side:T.DoubleSide}));arch.position.set(0,3.7,83.42);scene.add(arch);
+ // Two non-solid floating robots, batched with the scenery.
+ for(const {id,x,z,color} of hosts){
+  const wave=id==="wave",ink="#132e35",ivory="#fff1b9";
+  const part=(dx:number,y:number,dz:number,w:number,h:number,d:number,c:string)=>{
+   const o=box(c,x+dx*.8-dz*.6,y,z+dx*.6+dz*.8,w,h,d);
+   o.rotation.y=-Math.atan2(.6,.8);return o;
+  };
+  cyl(ink,x,.18,z,.7,.05);cyl(color,x,.22,z,.61,.04);
+  cyl(color,x,.79,z,.29,.18);
+  part(0,1.14,0,.72,.56,.52,ivory);
+  part(0,1.14,.27,.39,.15,.04,color);
+  part(0,1.78,0,1.08,.75,.7,color);
+  part(0,1.77,.36,.91,.47,.08,ink);
+  for(const side of [-1,1]){
+   part(side*.21,1.8,.414,.1,.19,.05,ivory);
+   part(side*.54,1.18,0,.2,.43,.32,color).rotateZ(side*.42);
+   if(!wave)part(side*.48,2.15,0,.15,.45,.26,ivory).rotateZ(-side*.42);
+  }
+  if(wave){cyl(ink,x,2.31,z,.04,.35);mesh(sphereG,ivory,x,2.53,z,.13,.13,.13)}
+  else part(0,2.43,0,.27,.27,.12,color).rotateZ(Math.PI/4);
+  part(0,2.99,0,.94,.51,.13,ink);
+  part(-.25,2.73,0,.18,.18,.1,ink).rotateZ(Math.PI/4);
+  for(const dx of [-.24,0,.24])part(dx,2.99,.08,.11,.11,.04,ivory);
+ }
  // Bake immobile architecture into material batches: avoid hundreds of draw calls per frame.
  scene.updateMatrixWorld(true);
  const groups=new Map<string,{items:T.Mesh[];mat:T.Material;cast:boolean;receive:boolean}>();

@@ -1,0 +1,13 @@
+.host-chat{margin:auto;width:min(475px,94vw);max-height:90dvh;overflow:auto;border:1px solid #679c89;border-radius:20px;background:#102f29;color:#fff5db;padding:clamp(15px,3vw,26px);font-size:16px;text-align:start;line-height:1.6}
+.host-chat::backdrop{background:#061a197a}
+.host-chat header,.host-chat nav,.city-host-list{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.host-chat header span{border-radius:15px;padding:4px 10px;color:#082420;font-weight:bold}
+.host-chat header h2{margin:0;font-size:18px;flex:1}
+.host-chat p{margin:16px 0;color:inherit}
+.host-chat button,.city-host-list button,.city-stage .host-talk{padding:9px 13px;min-height:44px;background:#204b42;color:#fff5db;border:1px solid #649383;border-radius:12px;cursor:pointer;font:inherit}
+.host-chat button[aria-pressed=true],.city-stage .host-talk{background:#ffda8c;color:#162d27;font-weight:700}
+.host-chat>div{background:#1b4039;padding:4px 14px 18px;margin-top:16px;border-radius:12px}
+.host-chat a{color:#ffda8c;text-decoration:underline;text-underline-offset:4px}
+.city-host-list{margin:10px 0}
+.city-host-list button{flex:1;font-size:14px}
+.city-stage .host-talk{position:absolute;z-index:6;bottom:24%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;box-shadow:0 3px 14px #10282266}
