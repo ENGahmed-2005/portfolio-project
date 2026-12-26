@@ -42,3 +42,10 @@ export function stepPedestrian(path:PedestrianPath,state:PedestrianState,dt:numb
  if(next<=path.minZ){next=path.minZ;newDir=1;newSpeed=0}
  return {z:next,direction:newDir,speed:newSpeed,yielding};
 }
+
+/** Facing is visual only: a talking resident stays in the same path position. */
+export function pedestrianFacingYaw(path:PedestrianPath,state:PedestrianState,subject:CityXZ,engaged=false){
+ const normal=state.direction>0?Math.PI:0,dx=subject.x-path.x,dz=subject.z-state.z;
+ if(!engaged||!finite(subject)||!Number.isFinite(state.z)||Math.hypot(dx,dz)<.08||Math.hypot(dx,dz)>3.4)return normal;
+ return Math.atan2(-dx,-dz);
+}

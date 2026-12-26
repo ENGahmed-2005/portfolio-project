@@ -22,6 +22,7 @@ try{
  // Long run bounces at the safe route ends; no position can leave the path.
  for(let i=0;i<3000;i++){st=p.stepPedestrian(m,st,.05,{x:100,z:0});assert(st.z>=m.minZ&&st.z<=m.maxZ)}
  const before=st;assert.deepEqual(p.stepPedestrian(m,st,NaN,at),before);
+ const facing={...p.startPedestrian(m),direction:1};const side={x:m.x+1,z:facing.z};assert.equal(p.pedestrianFacingYaw(m,facing,side,true),-Math.PI/2);assert.equal(p.pedestrianFacingYaw(m,facing,side,false),Math.PI);assert.equal(p.pedestrianFacingYaw(m,facing,{x:m.x+10,z:facing.z},true),Math.PI);assert.equal(p.pedestrianFacingYaw(m,facing,{x:NaN,z:0},true),Math.PI);assert.equal(facing.z,m.startZ);
  const cam={x:4.18,z:92.9},player={x:4.18,z:83.74},cache={x:3.8,z:87};
  assert.equal(l.cityFloatingLabel(cam,player,cache,2.5,.7),'subject-occluded');
  assert.equal(l.cityFloatingLabel({x:0,z:98.2},{x:0,z:89},cache,2.5,.7),'show');

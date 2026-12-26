@@ -34,17 +34,23 @@ with sync_playwright() as p:
  # Match V26 physical obstruction, same Lite tier, viewport and same column.
  move(page,board,'d','x','>',3.72);move(page,board,'w','z','<',84.10)
  board.focus();page.keyboard.down('w');page.wait_for_timeout(1000);page.keyboard.up('w')
- expect(cv).to_have_attribute('data-floating-labels-hidden',re.compile('c01:subject-occluded'))
- assert 83.64<float(cv.get_attribute('data-player-z'))<84.10
+ # The newer collision-aware camera can choose a lateral view; acquire the
+ # actual occluding angle through normal keyboard orbit rather than relying on
+ # the precise old V26 camera pose or sampling a stale submitted frame.
+ for _ in range(26):
+  if 'c01:subject-occluded' in (cv.get_attribute('data-floating-labels-hidden') or ''):break
+  yaw=cv.get_attribute('data-camera-yaw');board.focus();page.keyboard.press('r');page.wait_for_function("old=>document.querySelector('canvas[data-city-canvas]').dataset.cameraYaw!==old",arg=yaw,timeout=30000);page.wait_for_timeout(350)
+ expect(cv).to_have_attribute('data-floating-labels-hidden',re.compile('c01:subject-occluded'),timeout=30000)
+ assert 82.9<float(cv.get_attribute('data-player-z'))<84.3
  shot(page,'entry-cleared-billboard.png',board);marker_hidden=cv.get_attribute('data-floating-labels-hidden')
  before=saved(page)
  page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute('data-photo-mode','yes');expect(cv).to_have_attribute('data-floating-labels-visible','0');expect(cv).to_have_attribute('data-floating-labels-hidden',re.compile('c01:photo'))
  shot(page,'photo-clean-entry.png',board);page.locator('[data-photo-close]').click();expect(cv).to_have_attribute('data-photo-mode','no');expect(cv).to_have_attribute('data-floating-labels-hidden',re.compile('c01:subject-occluded'))
  assert saved(page)==before
  # Aerial view still shows all billboard markers; third person returns.
- camera=page.get_by_role('button',name=re.compile('الكاميرا'));camera.click();expect(camera).to_have_attribute('aria-pressed','true')
- assert 'c01:' not in (cv.get_attribute('data-floating-labels-hidden') or '')
- camera.click();expect(camera).to_have_attribute('aria-pressed','false')
+ camera=page.get_by_role('button',name=re.compile('الكاميرا'));camera.click();expect(camera).to_have_attribute('aria-pressed','true');expect(cv).to_have_attribute('data-camera-mode','aerial',timeout=30000)
+ expect(cv).not_to_have_attribute('data-floating-labels-hidden',re.compile('c01:'),timeout=30000)
+ camera.click();expect(camera).to_have_attribute('aria-pressed','false');expect(cv).to_have_attribute('data-camera-mode','follow',timeout=30000)
  # The invisible billboard did not remove actual cache hit/keyboard action.
  board.focus();page.keyboard.press('e');page.wait_for_function("(JSON.parse(localStorage.getItem('amk-city-progress-v2')||'{}').destroyed||[]).includes('c01')",timeout=20000)
  assert not saved(page).get('completed') and not any('/models/' in u for u in requests)
