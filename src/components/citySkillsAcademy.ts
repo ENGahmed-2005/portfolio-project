@@ -10,10 +10,11 @@ const pale="#f0dfbd",dark="#233a3b",bronze="#a77c54",rust="#b67550",steel="#467e
 function signAtlas(){
  const c=document.createElement("canvas");c.width=1024;c.height=1024;const g=c.getContext("2d")!;
  const base=(row:number,color:string)=>{const y=row*256;g.fillStyle=color;g.fillRect(0,y,1024,256);g.fillStyle="#d4b478";g.fillRect(12,y+12,1000,5);g.fillRect(12,y+239,1000,5);g.fillStyle="#f5e7c7";g.textBaseline="middle";g.textAlign="center";g.direction="ltr";return y};
- let y=base(0,"#233a3b");g.font="bold 71px Arial,sans-serif";g.fillText("AMK · SKILLS ACADEMY",512,y+78,954);g.direction="rtl";g.fillStyle="#e9c77f";g.font="bold 65px Arial,sans-serif";g.fillText("أكاديمية المهارات",512,y+177,954);
- y=base(1,"#243e42");g.font="bold 62px monospace";g.fillText("REQUEST  →  RESPONSE",512,y+85,950);g.font="bold 44px Arial,sans-serif";g.fillStyle="#9bd2ce";g.fillText("REST / AUTH  ·  PRACTICE LAB",512,y+177,950);
+ let y=base(0,"#233a3b");g.font="bold 71px Arial,sans-serif";g.fillText("AMK · PERN ACADEMY",512,y+78,954);g.direction="rtl";g.fillStyle="#e9c77f";g.font="bold 65px Arial,sans-serif";g.fillText("أكاديمية المهارات",512,y+177,954);
+ y=base(1,"#243e42");g.font="bold 62px monospace";g.fillText("REQUEST  →  RESPONSE",512,y+85,950);g.font="bold 44px Arial,sans-serif";g.fillStyle="#9bd2ce";g.fillText("REST · AUTH · CRUD  /  LAB",512,y+177,950);
  y=base(2,"#273a39");g.textAlign="left";g.font="bold 47px monospace";g.fillStyle="#a2d4c7";g.fillText("GET  /profile",58,y+57);g.fillStyle="#f5e7c7";g.fillText("200  OK",58,y+121);g.fillStyle="#edbd7f";g.fillText("401  UNAUTHORIZED",58,y+188);g.fillStyle="#c4d9cc";g.font="26px Arial,sans-serif";g.textAlign="right";g.fillText("FICTIONAL EXAMPLES",955,y+222);
- y=base(3,"#344d42");g.font="bold 53px Arial,sans-serif";g.fillText("REACT · NEXT.JS · TYPESCRIPT",512,y+80,948);g.fillStyle="#f1d395";g.font="bold 46px Arial,sans-serif";g.fillText("CSS · JAVASCRIPT · REST API",512,y+174,948);
+ y=base(3,"#344d42");const stack=[["P","PostgreSQL"],["E","Express.js"],["R","React"],["N","Node.js"]];
+ for(let i=0;i<4;i++){const mx=24+i*247,cx=mx+116;g.fillStyle=i%2?"#29413a":"#2c4443";g.fillRect(mx,y+27,232,202);g.fillStyle="#f1d395";g.font="bold 91px Arial,sans-serif";g.fillText(stack[i][0],cx,y+98,211);g.fillStyle="#f5e7c7";g.font="bold 31px Arial,sans-serif";g.fillText(stack[i][1],cx,y+173,214)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t;
 }
 function sandstone(){

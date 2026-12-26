@@ -155,7 +155,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  // Reusable local sign atlas: true station identity, not fabricated project screenshots.
  const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d")!;
  ctx.fillStyle="#1d3931";ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle="#e8cd93";ctx.lineWidth=8;ctx.strokeRect(12,12,1000,488);
- ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e3c58b";ctx.font="bold 34px Arial";ctx.fillText("AMK / INTERIOR",512,72);
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#e3c58b";ctx.font="bold 34px Arial";ctx.fillText(id==="skills"?"PERN / DEVELOPMENT":"AMK / INTERIOR",512,72);
  ctx.fillStyle="#fff2d0";ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
  const signGeo=new T.PlaneGeometry(ordinaryHome||ordinaryShop?3.5:8.4,ordinaryHome||ordinaryShop?1.75:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome||ordinaryShop?3.15:2.49,-9.82);root.add(sign);
