@@ -37,3 +37,10 @@ export const LOOK_SENSITIVITY_KEY="amk-city-look-sensitivity-v1";
 export type LookSensitivity="slow"|"standard"|"fast";
 export function normalizeLookSensitivity(v:unknown):LookSensitivity{return v==="slow"||v==="fast"?v:"standard";}
 export function lookSensitivityScale(v:LookSensitivity){return v==="slow"?.55:v==="fast"?1.55:1;}
+
+/** Interior lens and arm requests, clamped again by the existing room bounds. */
+export function interiorFollowRequest(preset:FollowCameraPreset,zoom=1,pitch=0){
+ const mode=normalizeFollowCamera(preset),z=normalizeFollowZoom(zoom),p=clamp(finite(pitch),-2,2);
+ const base=mode==="near"?{distance:3.6,height:2.7,fov:55}:mode==="wide"?{distance:6.9,height:3.65,fov:69}:{distance:5.1,height:3.15,fov:62};
+ return {distance:base.distance*z,height:clamp(base.height+(z-1)*.7+p*.18,2.55,3.95),fov:base.fov};
+}

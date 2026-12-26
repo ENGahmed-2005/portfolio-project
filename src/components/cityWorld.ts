@@ -19,7 +19,7 @@ import {CITY_EXHIBIT_RANGE,isCityExhibit,type CityExhibitId} from "@/lib/cityExh
 import {normalizeWeather,weatherVisibility,type CityWeatherMode} from "@/lib/cityWeather";
 import {CITY_PHOTO_DEFAULT,normalizeCityPhotoPose,type CityPhotoPose} from "@/lib/cityPhoto";
 import {chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCameraFraming";
-import {followCameraRequest,normalizeFollowCamera,advanceFollowZoom,normalizeLookSensitivity,lookSensitivityScale,type LookSensitivity,type FollowCameraPreset} from "@/lib/cityFollowCamera";
+import {followCameraRequest,interiorFollowRequest,normalizeFollowCamera,advanceFollowZoom,normalizeLookSensitivity,lookSensitivityScale,type LookSensitivity,type FollowCameraPreset} from "@/lib/cityFollowCamera";
 import {createCityCameraQuery,type CameraTree} from "@/lib/cityCameraQuery";
 import {olivePositions} from "@/lib/cityOliveGardenData";
 import {makeArenaRadar,type ArenaRadar} from "@/lib/cityArenaRadar";
@@ -721,7 +721,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   canvas.dataset.followPreset=followPreset;canvas.dataset.followZoom=followZoom.toFixed(3);canvas.dataset.cameraPitch=cameraPitch.toFixed(3);canvas.dataset.cameraYaw=view.toFixed(4);
   canvas.dataset.cameraMode=photoPose?"photo":inspect?"inspect":top?"aerial":"follow";
   if(boatRide){const swim=boatRide.kind==="swim",d=(swim?(followPreset==="near"?4.6:followPreset==="wide"?10:7.2):(followPreset==="near"?6.8:followPreset==="wide"?15:10.8))*followZoom,angle=yaw+carOrbit;camGoal.set(x+Math.sin(angle)*d,(swim?3.7:5.1)+cameraPitch*.25,z+Math.cos(angle)*d);look.set(x-Math.sin(angle)*1.1,swim?.18:.95,z-Math.cos(angle)*1.1);followFov=58;canvas.dataset.cameraMode=swim?"swim":"boat"}
-  else if(inside){const p=interiorCameraPoint(x+dirX*5.1,3.15+cameraPitch*.18,z+dirZ*5.1);camGoal.set(p.x,p.y,p.z);look.set(x-dirX*.7,1.35+jumpY*.45,z-dirZ*.7);followFov=62;canvas.dataset.cameraMode="interior"}
+  else if(inside){const request=interiorFollowRequest(followPreset,followZoom,cameraPitch),p=interiorCameraPoint(x+dirX*request.distance,request.height,z+dirZ*request.distance);camGoal.set(p.x,p.y,p.z);look.set(x-dirX*.7,1.35+jumpY*.45,z-dirZ*.7);followFov=request.fov;canvas.dataset.cameraMode="interior";canvas.dataset.interiorCameraRequested=request.distance.toFixed(2);canvas.dataset.interiorCameraArm=Math.hypot(p.x-x,p.z-z).toFixed(2);canvas.dataset.interiorCameraFov=String(request.fov)}
   else if(photoPose){
    const p=photoPose,carSubject=p.subject==="car"&&car.visible,tx=carSubject?parked.x:x,tz=carSubject?parked.z:z,ty=heightAt(tx,tz),angle=(carSubject?parked.yaw:view)+p.yaw*Math.PI/180;
    const anchor=carSubject?.8:walking?(p.fov<=27?1.58:1.3)+jumpY:1.05;
