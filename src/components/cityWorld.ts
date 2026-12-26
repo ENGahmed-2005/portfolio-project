@@ -126,7 +126,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;
  const fenceGl="fenceSync" in gl?gl as WebGL2RenderingContext:null;let renderFence:WebGLSync|null=null,skippedGpuFrames=0,fenceIssuedAt=0,gpuFenceTimeouts=0;
  const canvas=renderer.domElement;canvas.setAttribute("aria-label","AMK Creative City 3D");canvas.setAttribute("data-city-canvas","");canvas.dataset.renderProfile=software?"software-adaptive":"hardware";canvas.style.display="block";host.appendChild(canvas);
- const scene=new T.Scene();const practiceVisual=addPracticeProps(scene);const boatVisual=addPlayerBoat(scene);const swimWake=addSwimWake(scene);const entrances=addBuildingEntranceMarkers(scene);canvas.dataset.buildingDoors=String(entrances.count);canvas.dataset.buildingDoorDetail=entrances.detail;scene.background=new T.Color("#bdd6e2");scene.fog=new T.Fog("#cbc9bd",200,780);
+ const scene=new T.Scene();const practiceVisual=addPracticeProps(scene);const boatVisual=addPlayerBoat(scene);const swimWake=addSwimWake(scene);const entrances=addBuildingEntranceMarkers(scene);canvas.dataset.buildingDoors=String(entrances.count);canvas.dataset.buildingDoorDetail=entrances.detail;canvas.dataset.buildingDoorNumbers=String(entrances.numberCount);scene.background=new T.Color("#bdd6e2");scene.fog=new T.Fog("#cbc9bd",200,780);
  const camera=new T.PerspectiveCamera(54,1,.1,1100);
  const ambient=new T.HemisphereLight("#d7e5f4","#c3a580",1.12);scene.add(ambient);
  const lightDirection=new T.Vector3(...cityLightProfiles.morning.direction).normalize();const sun=new T.DirectionalLight("#ffe0b4",2.65);sun.position.copy(lightDirection).multiplyScalar(70);sun.castShadow=true;
@@ -151,7 +151,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function captureProp(start:number,kind:PropKind,x:number,z:number,scale:number,rotation:number){const children=scene.children.slice(start),fallback=new T.Group();scene.add(fallback);for(const c of children)fallback.add(c);detailedProps.push({kind,x,z,scale,rotation,fallback})}
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
- const surfaceTextures:T.Texture[]=[...practiceVisual.textures];
+ const surfaceTextures:T.Texture[]=[...practiceVisual.textures,...entrances.textures];
  function localSurface(kind:SurfaceKind){
   const tex=new T.DataTexture(makeSurfaceTile(kind),SURFACE_SIZE,SURFACE_SIZE,T.RGBAFormat);
   tex.colorSpace=kind==="sand"?T.NoColorSpace:T.SRGBColorSpace;
