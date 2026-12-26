@@ -103,6 +103,7 @@ import {addBuildingEntranceMarkers} from "./cityBuildingEntranceScene";
 import {boatPier,boatSpawn,boatCanBoard,boatCanDock,boatStep,boatBob,type BoatPose} from "@/lib/cityBoating";
 import {addPlayerBoat} from "./cityPlayerBoat";
 import {addSwimWake} from "./citySwimWake";
+import {swimVisual} from "@/lib/citySwimVisual";
 import {createPushBodies,pushAt,driftBodies,tickPracticeProps,physicsCubeStarts,physicsPracticeStarts,type PracticeProp} from "@/lib/cityPlayPhysics";
 import {addPracticeProps} from "./cityPracticePropScene";
 export type CitySnapshot={x:number;z:number;speed:number;blocked?:boolean;heading?:number;jumpHeight?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot;arenaRadar?:ArenaRadar|null;interior?:InteriorDescriptor;door?:{id:BuildingRoomId;kind:OrdinaryRoomKind;number:number};boating?:boolean;swimming?:boolean;boatBoard?:boolean;boatDock?:boolean;boatDockDistance?:number;physicsZone?:boolean;glitchActive?:boolean;residentNear?:string|null};
@@ -926,7 +927,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
    const bob=boatBob(x,z,now/1000,reduced);person.visible=true;
    if(swimming){
-    person.position.set(x+Math.sin(yaw)*.8,-.25+bob.y*.25,z+Math.cos(yaw)*.8);person.rotation.set(-1.37,yaw,0,"YXZ");
+    const floatPose=swimVisual(speed,bob.y,reduced);person.position.set(x+Math.sin(yaw)*floatPose.offset,floatPose.y,z+Math.cos(yaw)*floatPose.offset);person.rotation.set(floatPose.pitch,yaw,0,"YXZ");canvas.dataset.swimFloatBlend=floatPose.blend.toFixed(3);canvas.dataset.swimFloatY=floatPose.y.toFixed(3);
     personPhase+=dt*(1.8+Math.abs(speed)*2);for(let i=0;i<2;i++){const phase=personPhase+i*Math.PI;legs[i].rotation.x=reduced?.06:Math.sin(phase)*.24;knees[i].rotation.x=.18;arms[i].rotation.x=reduced?-.75:-.65+Math.sin(phase)*.85;elbows[i].rotation.x=.25+Math.abs(Math.sin(phase))*.35}
     avatarMotion("Swim",dt,speed);canvas.dataset.playerMotion="Swimming";
    }else{
@@ -1066,10 +1067,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function boardSwim(){
   if(disposed||boatRide||inside||photoPose||arena.state.status!=="idle"||!boatCanBoard(x,z,walking))return false;
   const restore={x,z,yaw,walkAngle,carOrbit};clear();clearGuide();invalidateTravel();jumpY=0;jumpV=0;top=false;inspect=false;framingCache=null;
-  boatRide={kind:"swim",pose:{...swimSpawn},restore};({x,z,yaw,speed}=boatRide.pose);walking=false;carOrbit=0;cameraPitch=0;person.visible=true;person.position.set(x+Math.sin(yaw)*.8,-.25,z+Math.cos(yaw)*.8);person.rotation.set(-1.37,yaw,0,"YXZ");paused=false;requestRender(true);publish();return true;
+  boatRide={kind:"swim",pose:{...swimSpawn},restore};({x,z,yaw,speed}=boatRide.pose);walking=false;carOrbit=0;cameraPitch=0;person.visible=true;const floatPose=swimVisual(0,0,reduced);person.position.set(x+Math.sin(yaw)*floatPose.offset,floatPose.y,z+Math.cos(yaw)*floatPose.offset);person.rotation.set(floatPose.pitch,yaw,0,"YXZ");canvas.dataset.swimFloatBlend="0.000";canvas.dataset.swimFloatY=floatPose.y.toFixed(3);paused=false;requestRender(true);publish();return true;
  }
  function returnBoat(){
-  if(!boatRide)return false;const old=boatRide;boatRide=null;clear();clearGuide();invalidateTravel();({x,z,yaw,walkAngle,carOrbit}=old.restore);
+  if(!boatRide)return false;const old=boatRide;boatRide=null;canvas.dataset.swimFloatBlend="0.000";canvas.dataset.swimFloatY="";clear();clearGuide();invalidateTravel();({x,z,yaw,walkAngle,carOrbit}=old.restore);
   walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.set(0,yaw,0,"XYZ");speed=0;top=false;inspect=false;framingCache=null;cameraPitch=0;paused=false;requestRender(true);publish();return true
  }
  function dockBoat(){return Boolean(boatRide&&(boatRide.kind==="swim"?swimCanReturn(boatRide.pose):boatCanDock(boatRide.pose))&&returnBoat())}
