@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import type {CityBuilding} from "@/lib/city";
+import {storefrontOpeningOverlap} from "@/lib/cityStorefront";
 
 type BatchName="stone"|"concrete"|"solid"|"metal"|"glass";
 type Rng=()=>number;
@@ -34,7 +35,7 @@ const ground=.115;
  * player action/target or a recreation of an event. All added debris is
  * contained inside the supplied collision footprints.
  */
-export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuilding[],options:{quality?:boolean}={}){
+export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuilding[],options:{quality?:boolean;storefronts?:ReadonlyMap<CityBuilding,{face:number;width:number}>}={}){
  const group=new T.Group();group.name="Gaza-inspired architecture";scene.add(group);
  const stoneMap=texture(true),concreteMap=texture(false);
  const windowMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.06,emissive:"#ffc995",emissiveIntensity:0});
@@ -71,7 +72,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
  const solid=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>box("solid",c,x,y,z,w,h,d);
- let damagedCount=0,windowsCount=0;
+ let damagedCount=0,windowsCount=0,retailOpenings=0;
  for(const [index,p] of buildings.entries()){
   const rand=seeded(p.x,p.z),int=(n:number)=>Math.floor(rand()*n);
   const masonry=rand()>.43,batch=masonry?"stone":"concrete";
@@ -172,12 +173,15 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     const u=(i-(bays-1)/2)*bay;
     for(let level=0;level<levels;level++){
      const y=ground+floorH*(level+.58);
+     const opening=options.storefronts?.get(p),overlap=storefrontOpeningOverlap(face,level,u,ww+.22,opening);
      if(level===0&&i===Math.floor(bays/2)&&face===1){
+      if(overlap){retailOpenings++;continue;}
       const dh=Math.min(2.02,floorH*.88);
       patch("solid",trim,u,ground+dh*.50,.02,Math.min(1.24,bay*.73),dh,.04);
       patch("solid","#5e625d",u,ground+dh*.48,.055,Math.min(1.02,bay*.61),dh*.90,.05);
       continue;
      }
+     if(overlap){retailOpenings++;if(rand()>.83)rand();continue;}
      windowsCount++;
      patch("solid",shadow,u,y,.025,ww+.14,wh+.14,.07);
      patch("glass",window,u,y,.072,ww-.09,wh-.10,.035);
@@ -223,5 +227,5 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   faces+=geometry.getAttribute("position").count/3;batches++;
  }
  boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap],stats:{buildings:buildings.length,damagedCount,windowsCount,batches,faces}};
+ return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,batches,faces}};
 }
