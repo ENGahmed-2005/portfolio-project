@@ -15,9 +15,10 @@ export type CitySoundOptions = {
   effects?: boolean;
   morning?: boolean;
   rain?: boolean;
+  indoors?: boolean;
 };
 
-export type CityCue = "collect" | "open" | "wrong" | "correct" | "stage" | "burst";
+export type CityCue = "collect" | "open" | "wrong" | "correct" | "stage" | "burst" | "door-enter" | "door-exit" | "light-switch";
 
 const contextType = () =>
   window.AudioContext ??
@@ -52,7 +53,9 @@ function setup(ctx: AudioContext) {
   };
   const master = makeGain(ctx.destination);
   const music = makeGain(master);
-  const nature = makeGain(master);
+  // Interior acoustics: retain the exterior ambience softly behind the walls.
+  const natureLowpass=filter("lowpass",18000,master,.62);
+  const nature = makeGain(natureLowpass);
   const keyboardSpace=spatial(master);
   const keyboard = makeGain(keyboardSpace.dest);
   const engine = makeGain(master);
@@ -142,6 +145,16 @@ function setup(ctx: AudioContext) {
     scuff.start(at, Math.random() * 1.8, 0.135);
   }
 
+  // Original short latch/switch textures; no downloaded recordings or music.
+  const latchFilter=filter("bandpass",1730,cues,.88);
+  function latch(at:number,life:number,level:number){
+    const src=ctx.createBufferSource();src.buffer=noise;
+    const env=makeGain(latchFilter);src.connect(env);
+    env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(level,at+.003);
+    env.gain.exponentialRampToValueAtTime(.0001,at+life*.94);
+    src.onended=()=>{src.disconnect();env.disconnect()};
+    src.start(at,.46,life);
+  }
   // Rain is original filtered noise, mixed into the existing nature channel.
   const rainLevel=makeGain(nature);
   air.connect(filter("bandpass",3650,rainLevel,.52));
@@ -178,7 +191,9 @@ function setup(ctx: AudioContext) {
     const now = ctx.currentTime;
     blend(master.gain, audible ? 0.52 : 0, now);
     blend(music.gain, o.music !== false ? 0.61 : 0, now);
-    blend(nature.gain, o.nature !== false ? 0.51 : 0, now);
+    blend(nature.gain,o.nature!==false?(o.indoors?.14:.51):0,now,.12);
+    blend(natureLowpass.frequency,o.indoors?780:18000,now,.18);
+    blend(footFilter.frequency,o.indoors?970:590,now,.12);
     blend(surfDistance.gain,o.nature!==false?o.field.waterLevel:0,now,.24);
     if(waterSpace.pan)blend(waterSpace.pan,o.field.waterPan,now,.18);
     if(keyboardSpace.pan)blend(keyboardSpace.pan,o.field.typingPan,now,.15);
@@ -210,7 +225,7 @@ function setup(ctx: AudioContext) {
       });
       nextPad = now + 7.8;
     }
-    if (o.nature !== false && o.morning!==false && !o.rain && now >= nextBird) {
+    if (o.nature !== false && o.morning!==false && !o.rain && !o.indoors && now >= nextBird) {
       const shift = Math.random() * 350;
       tone(nature, "sine", 1920 + shift, at, 0.18, 0.023, 2740 + shift);
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
@@ -238,6 +253,13 @@ function setup(ctx: AudioContext) {
   }
   function cue(kind:CityCue){
     const at=ctx.currentTime+.016;
+    if(kind==="door-enter"||kind==="door-exit"){
+      const entering=kind==="door-enter";
+      latch(at,.064,.13);latch(at+.09,.11,.09);
+      // A restrained, damped wood-like resonance, not a melody.
+      tone(cues,"sine",entering?128:112,at+.09,.12,.035,90);return;
+    }
+    if(kind==="light-switch"){latch(at,.038,.095);return;}
     // Stylized digital particles: icy glass-like tones, not a firearm or explosion.
     if(kind==="burst"){
       tone(cues,"sine",840,at,.12,.045,1320);
@@ -356,8 +378,8 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, field, speed, walking, waterTravel, music, nature, effects, morning, rain } = options;
-  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, waterTravel, music, nature, effects, morning, rain]);
+  const { enabled, active, field, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors } = options;
+  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors]);
   const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
     setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
