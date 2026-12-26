@@ -3,9 +3,11 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-pedestrian-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityPedestrian.ts','src/lib/cityFloatingLabels.ts','src/lib/city.ts','--module','commonjs','--target','es2020','--outDir',dir,'--skipLibCheck']);
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityPedestrian.ts','src/lib/cityHosts.ts','src/lib/cityFloatingLabels.ts','src/lib/city.ts','--module','commonjs','--target','es2020','--outDir',dir,'--skipLibCheck']);
  const c=require(path.join(dir,'city.js')),p=require(path.join(dir,'cityPedestrian.js')),l=require(path.join(dir,'cityFloatingLabels.js'));
  for(const route of p.pedestrianPaths)for(let z=route.minZ;z<=route.maxZ;z+=.15)assert(!c.collides(route.x,z,.42),[route.id,z]);
+ const hosts=require(path.join(dir,'cityHosts.js'));assert.equal(p.pedestrianPaths.length,10);for(const route of p.pedestrianPaths)assert(hosts.residentConversation(route.id),route.id);assert.equal(hosts.residentConversation('workshop-east').station,'services');assert.equal(hosts.residentConversation('academy-east').station,'skills');assert.equal(hosts.residentConversation('archive-east').station,'archive');assert.equal(hosts.residentConversation('library-west').station,'rukza');assert.equal(hosts.residentConversation('studio-west').station,'process');assert.equal(hosts.residentConversation('unknown'),undefined);
+ for(const [x,z,id] of [[49,67,'academy-east'],[50,-68,'workshop-east'],[-51,-71,'archive-east'],[-8,-5,'library-west'],[-8,-33,'studio-west']])assert(p.selectPedestrianPaths({x,z},true).some(v=>v.id===id),id);
  const at={x:-84.23,z:38.85};
  assert.deepEqual(p.selectPedestrianPaths(at,true).map(x=>x.id),['market-west','market-east']);
  assert.equal(p.selectPedestrianPaths(at,false).length,0);
@@ -31,5 +33,5 @@ try{
  assert.equal(l.cityFloatingLabel(cam,player,cache,2.5,.7,true),'show');
  assert.equal(l.cityFloatingLabel(cam,player,cache,2.5,.7,true,true),'photo');
  assert.equal(l.cityFloatingLabel(cam,player,{x:NaN,z:0},2.5,.7),'camera-near');
- console.log('Five collision-sampled pedestrian routes, max two local identities, yield/resume, bounded bounce, reduced motion and label occlusion cases pass.');
+ console.log('Ten collision-sampled pedestrian routes, max two local identities, yield/resume, bounded bounce, reduced motion and label occlusion cases pass.');
 } finally{fs.rmSync(dir,{recursive:true,force:true})}

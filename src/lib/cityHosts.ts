@@ -17,7 +17,19 @@ export function nearbyHost(x:number,z:number,walking:boolean){
 export type ResidentHost={id:"resident";station:CityId;en:string;ar:string;x:number;z:number;color:string;zone:{en:string;ar:string}};
 export type ConversationHost=Host|ResidentHost;
 export function residentConversation(id:string|undefined|null):ResidentHost|undefined{
- if(!id||!["central-west","central-east","market-west","market-east","harbour"].includes(id))return;
- const market=id.startsWith("market"),harbour=id==="harbour";
- return {id:"resident",station:market?"menupilot":harbour?"archive":"experience",en:"City resident",ar:"أحد سكان المدينة",x:0,z:0,color:"#b8a47a",zone:market?{en:"Coastal market",ar:"سوق الساحل"}:harbour?{en:"Harbour",ar:"الميناء"}:{en:"Central plaza",ar:"الساحة المركزية"}};
+ if(!id)return;
+ const districts:Readonly<Record<string,{station:CityId;zone:{en:string;ar:string}}>>={
+  "central-west":{station:"experience",zone:{en:"Central plaza",ar:"الساحة المركزية"}},
+  "central-east":{station:"experience",zone:{en:"Central plaza",ar:"الساحة المركزية"}},
+  "market-west":{station:"menupilot",zone:{en:"Coastal market",ar:"سوق الساحل"}},
+  "market-east":{station:"menupilot",zone:{en:"Coastal market",ar:"سوق الساحل"}},
+  harbour:{station:"archive",zone:{en:"Harbour",ar:"الميناء"}},
+  "library-west":{station:"rukza",zone:{en:"Rukza library",ar:"مكتبة رُكزة"}},
+  "studio-west":{station:"process",zone:{en:"Design studio",ar:"استوديو التصميم"}},
+  "academy-east":{station:"skills",zone:{en:"Developer academy",ar:"أكاديمية المهارات"}},
+  "archive-east":{station:"archive",zone:{en:"Project archive",ar:"معرض المشاريع"}},
+  "workshop-east":{station:"services",zone:{en:"Creative workshop",ar:"ورشة الخدمات"}},
+ };
+ const district=districts[id];if(!district)return;
+ return {id:"resident",...district,en:"City resident",ar:"أحد سكان المدينة",x:0,z:0,color:"#b8a47a"};
 }

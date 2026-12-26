@@ -7,6 +7,12 @@ export const pedestrianPaths:readonly PedestrianPath[]=[
  {id:"market-west",x:-83.35,minZ:24.2,maxZ:38.1,startZ:34.5,direction:1,shirt:"#ba8e66"},
  {id:"market-east",x:-75.7,minZ:23.9,maxZ:38.4,startZ:29.8,direction:-1,shirt:"#839578"},
  {id:"harbour",x:-121.2,minZ:24,maxZ:51,startZ:42,direction:1,shirt:"#b0966d"},
+ // Additional sampled pedestrian lanes beside the professional districts.
+ {id:"library-west",x:-8.9,minZ:-16,maxZ:6,startZ:-10,direction:1,shirt:"#879a83"},
+ {id:"studio-west",x:-8.9,minZ:-41,maxZ:-30,startZ:-39,direction:1,shirt:"#84788e"},
+ {id:"academy-east",x:48.5,minZ:60,maxZ:73,startZ:71.5,direction:-1,shirt:"#7794a4"},
+ {id:"archive-east",x:-49,minZ:-74,maxZ:-57,startZ:-63,direction:1,shirt:"#ae9275"},
+ {id:"workshop-east",x:49,minZ:-74,maxZ:-52,startZ:-58.5,direction:-1,shirt:"#8f9868"},
 ] as const;
 export type PedestrianState={z:number;direction:1|-1;speed:number;yielding:boolean};
 export type CityXZ={x:number;z:number};
