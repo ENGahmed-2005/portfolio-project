@@ -30,3 +30,5 @@ export {default as CityProjectCard} from "./CityProjectCard";
 export {default as CityStationShare} from "./CityStationShare";
 export {default as CityPassportBackup} from "./CityPassportBackup";
 export {default as EvidenceBoard} from "./EvidenceBoard";
+
+export {default as CityGraphicsAdvice} from "./CityGraphicsAdvice";
