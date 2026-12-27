@@ -11,3 +11,18 @@ for(const [id,p] of Object.entries(cityLightProfiles)){
 assert(cityLightProfiles.sunset.direction[0]<0,"western coastal sunset");
 assert(cityLightProfiles.night.streetLamps>cityLightProfiles.sunset.streetLamps);
 console.log("PASS finite distinct time profiles, cycle and western fictional sunset");
+const {cityLightRig}=await import("../src/lib/cityLighting.ts");
+for(const mode of ["morning","sunset","night"])for(const weather of ["clear","overcast","rain"]){
+ const profile=cityLightProfiles[mode],wet=weather!=="clear";
+ const lite=cityLightRig(mode,weather,false),hd=cityLightRig(mode,weather,true);
+ assert.deepEqual(lite,{ambient:profile.ambient*(wet?.89:1),sun:profile.sun*(wet?(weather==="rain"?.43:.65):1),fill:profile.fill*(wet?.88:1),environment:profile.environment*(wet?.66:1),hdrBackground:1,exposure:profile.exposure});
+ for(const v of Object.values(hd))assert(Number.isFinite(v)&&v>0);
+ assert.equal(hd.exposure,profile.exposure);
+ if(mode==="night")assert.deepEqual(hd,lite);
+ else{
+  assert(hd.ambient<lite.ambient&&hd.fill<lite.fill&&hd.environment<lite.environment);
+  assert(hd.sun<=lite.sun&&hd.sun>=lite.sun*.96);
+  assert(hd.hdrBackground===(mode==="morning"&&!wet?.9:1));
+ }
+}
+console.log("PASS quality-aware daylight calibration, unchanged Lite/night and photographer exposure");

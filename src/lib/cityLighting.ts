@@ -19,3 +19,23 @@ export const cityLightProfiles:Record<CityLightMode,CityLightProfile>={
 };
 export function normalizeCityLightMode(value:unknown):CityLightMode{return value==="sunset"||value==="night"?value:"morning"}
 export function nextCityLightMode(value:unknown):CityLightMode{const mode=normalizeCityLightMode(value);return mode==="morning"?"sunset":mode==="sunset"?"night":"morning"}
+
+/** HD adds image-based illumination to the direct and fill lights already
+ * present in Lite. Balance daylight energy instead of adding a look filter
+ * or changing the photographer's exposure. Night keeps the original rig. */
+export function cityLightRig(mode:CityLightMode,weather:"clear"|"overcast"|"rain",highQuality:boolean){
+ const p=cityLightProfiles[mode],wet=weather!=="clear",day=highQuality&&mode!=="night";
+ const morning=mode==="morning";
+ const a=day?(wet?.95:morning?.84:.89):1;
+ const s=day?(wet?1:morning?.98:.97):1;
+ const f=day?(wet?.95:morning?.82:.90):1;
+ const e=day?(wet?.87:morning?.72:.80):1;
+ return {
+  ambient:p.ambient*(wet?.89:1)*a,
+  sun:p.sun*(wet?(weather==="rain"?.43:.65):1)*s,
+  fill:p.fill*(wet?.88:1)*f,
+  environment:p.environment*(wet?.66:1)*e,
+  hdrBackground:day&&morning&&!wet?.90:1,
+  exposure:p.exposure,
+ };
+}

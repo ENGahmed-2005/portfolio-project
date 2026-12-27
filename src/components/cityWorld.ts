@@ -9,7 +9,7 @@ import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows} from "./cityContactShadows";
 import {selectCityProps,shouldRefreshCityProps,type CityPropView} from "@/lib/cityPropSelection";
 import {foliageBlocksLine,type FoliageBounds} from "@/lib/cityFoliageOcclusion";
-import {cityLightProfiles,normalizeCityLightMode,type CityLightMode} from "@/lib/cityLighting";
+import {cityLightProfiles,cityLightRig,normalizeCityLightMode,type CityLightMode} from "@/lib/cityLighting";
 import {paintCoastalClouds} from "@/lib/citySkyClouds";
 import {createCityDynamicSky} from "./cityDynamicSky";
 import {addCityRain,createWeatherSky} from "./cityRain";
@@ -130,15 +130,17 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const canvas=renderer.domElement;canvas.setAttribute("aria-label","AMK Creative City 3D");canvas.setAttribute("data-city-canvas","");canvas.dataset.renderProfile=software?"software-adaptive":"hardware";canvas.style.display="block";host.appendChild(canvas);
  const scene=new T.Scene();const practiceVisual=addPracticeProps(scene);const boatVisual=addPlayerBoat(scene);canvas.dataset.playerBoatTrimTriangles=String(boatVisual.trimTriangles);const swimWake=addSwimWake(scene);const entrances=addBuildingEntranceMarkers(scene);canvas.dataset.buildingDoors=String(entrances.count);canvas.dataset.buildingDoorDetail=entrances.detail;canvas.dataset.buildingDoorNumbers=String(entrances.numberCount);scene.background=new T.Color("#bdd6e2");scene.fog=new T.Fog("#cbc9bd",200,780);
  const camera=new T.PerspectiveCamera(54,1,.1,1100);
- const ambient=new T.HemisphereLight("#d7e5f4","#c3a580",1.12);scene.add(ambient);
- const lightDirection=new T.Vector3(...cityLightProfiles.morning.direction).normalize();const sun=new T.DirectionalLight("#ffe0b4",2.65);sun.position.copy(lightDirection).multiplyScalar(70);sun.castShadow=true;
+ const firstRig=cityLightRig("morning","clear",callbacks.tier==="hd"||!callbacks.tier&&Boolean(callbacks.quality));
+ const ambient=new T.HemisphereLight("#d7e5f4","#c3a580",firstRig.ambient);scene.add(ambient);
+ const lightDirection=new T.Vector3(...cityLightProfiles.morning.direction).normalize();const sun=new T.DirectionalLight("#ffe0b4",firstRig.sun);sun.position.copy(lightDirection).multiplyScalar(70);sun.castShadow=true;
  sun.shadow.mapSize.set(software?512:1024,software?512:1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=130;sun.shadow.normalBias=.055;scene.add(sun);scene.add(sun.target);
- const fill=new T.DirectionalLight("#b4d5e5",.53);fill.position.set(42,22,-25);scene.add(fill);
+ const fill=new T.DirectionalLight("#b4d5e5",firstRig.fill);fill.position.set(42,22,-25);scene.add(fill);
  const envCanvas=document.createElement("canvas");envCanvas.width=384;envCanvas.height=192;const ec=envCanvas.getContext("2d")!;
  const gradient=ec.createLinearGradient(0,0,0,192);gradient.addColorStop(0,"#82abc6");gradient.addColorStop(.42,"#f5d6ae");gradient.addColorStop(.53,"#b9a48b");gradient.addColorStop(1,"#535f5d");ec.fillStyle=gradient;ec.fillRect(0,0,384,192);
  const glow=ec.createRadialGradient(89,83,1,89,83,55);glow.addColorStop(0,"#fff4d6");glow.addColorStop(1,"#f7d5a500");ec.fillStyle=glow;ec.fillRect(0,0,384,192);
  const skyCanvas=document.createElement("canvas");skyCanvas.width=512;skyCanvas.height=256;const sc=skyCanvas.getContext("2d")!;const sg=sc.createLinearGradient(0,0,0,256);sg.addColorStop(0,"#6395c1");sg.addColorStop(.40,"#abcfe0");sg.addColorStop(.53,"#e1ded1");sg.addColorStop(1,"#e8dcca");sc.fillStyle=sg;sc.fillRect(0,0,512,256);paintCoastalClouds(sc,512,256,"morning");const sky=new T.CanvasTexture(skyCanvas);sky.colorSpace=T.SRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;scene.background=sky;canvas.dataset.skySource="local-clouds";
- const environment=new T.CanvasTexture(envCanvas);environment.colorSpace=T.SRGBColorSpace;environment.mapping=T.EquirectangularReflectionMapping;scene.environment=callbacks.quality?environment:null;scene.environmentIntensity=.72;
+ const environment=new T.CanvasTexture(envCanvas);environment.colorSpace=T.SRGBColorSpace;environment.mapping=T.EquirectangularReflectionMapping;scene.environment=callbacks.quality?environment:null;scene.environmentIntensity=firstRig.environment;
+ canvas.dataset.lightRig=JSON.stringify(firstRig);
  const cache=new Map<string,T.MeshStandardMaterial>();
  const mats=(color:string)=>{let m=cache.get(color);if(!m){m=new T.MeshStandardMaterial({color,roughness:.82});cache.set(color,m)}return m};
  const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(1,1,1,12),sphereG=new T.SphereGeometry(1,12,8),coneG=new T.ConeGeometry(1,1,5);
@@ -1118,15 +1120,14 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   if(!lightSky&&lightMode!=="morning"){try{lightSky=createCityDynamicSky(lightMode);dynamicSkies.set(lightMode,lightSky);surfaceTextures.push(lightSky)}catch{/* gradient fallback */}}
   scene.background=lightSky??new T.Color(profile.fog);canvas.dataset.skySource=lightSky===hdrSky&&hdrSky?"licensed-hdr":lightSky?lightMode==="night"?"local-night":"local-clouds":"fallback";
   scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
-  scene.environmentIntensity=profile.environment;
   applyWeatherAtmosphere();
   waterSurfaces.forEach(w=>{const weatherSky=weatherMode!=="clear"?weatherSkies.get(lightMode):undefined;w.setSky(highQuality?(weatherSky??lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setAtmosphere(weatherMode==="clear"?profile.waterSky:profile.night?"#425873":"#9caaad",weatherMode==="clear"?profile.waterSun:profile.night?"#8299b3":"#c4ced0")})
  }
- function applyWeatherAtmosphere(){const profile=cityLightProfiles[lightMode],wet=weatherMode!=="clear",raining=weatherMode==="rain";
+ function applyWeatherAtmosphere(){const profile=cityLightProfiles[lightMode],wet=weatherMode!=="clear",raining=weatherMode==="rain",rig=cityLightRig(lightMode,weatherMode,highQuality);
   wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
-  ambient.color.set(wet?(lightMode==="night"?"#8195b3":"#b5c3ca"):profile.ambientSky);ambient.intensity=wet?profile.ambient*.89:profile.ambient;sun.intensity=wet?profile.sun*(weatherMode==="rain"?.43:.65):profile.sun;fill.intensity=wet?profile.fill*.88:profile.fill;
+  ambient.color.set(wet?(lightMode==="night"?"#8195b3":"#b5c3ca"):profile.ambientSky);ambient.intensity=rig.ambient;sun.intensity=rig.sun;fill.intensity=rig.fill;scene.environmentIntensity=rig.environment;scene.backgroundIntensity=highQuality&&hdrSky&&scene.background===hdrSky?rig.hdrBackground:1;canvas.dataset.lightRig=JSON.stringify(rig);
   if(scene.fog instanceof T.Fog)scene.fog.color.set(wet?(lightMode==="night"?"#34475e":"#b3bdc1"):profile.fog);
-  if(wet){let tex=weatherSkies.get(lightMode);if(!tex){tex=createWeatherSky(lightMode);weatherSkies.set(lightMode,tex);surfaceTextures.push(tex)}scene.background=tex;if(highQuality)scene.environment=tex;canvas.dataset.skySource="local-overcast";scene.environmentIntensity=profile.environment*.66;}
+  if(wet){let tex=weatherSkies.get(lightMode);if(!tex){tex=createWeatherSky(lightMode);weatherSkies.set(lightMode,tex);surfaceTextures.push(tex)}scene.background=tex;if(highQuality)scene.environment=tex;canvas.dataset.skySource="local-overcast";scene.backgroundIntensity=1;}
   canvas.dataset.weatherMode=weatherMode;
  }
  function setWeather(value:CityWeatherMode){const next=normalizeWeather(value);if(disposed||next===weatherMode)return;weatherMode=next;shadowDirty=true;applyLightEnvironment();requestRender(true)}
