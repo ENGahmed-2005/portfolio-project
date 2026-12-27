@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {coastalFinishMeters} from "@/lib/cityCoastalFinish";
+import {harbourSails,sailGrid,sailPoint,buildSailRibbons,type SailSpec} from "@/lib/cityCanopyFabric";
 import {buildStreetTreeGeometry} from "./cityStreetTreeGeometry";
 import type {makeStreetTreeMaterials} from "./cityStreetTree";
 
@@ -52,7 +53,7 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
  const raw=[new T.BoxGeometry(1,1,1),new T.CylinderGeometry(.5,.43,1,8),new T.IcosahedronGeometry(.5,0),new T.PlaneGeometry(1,1)];
  const [cube,cyl,leaf,plane]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
  const foliageVolumes=new T.IcosahedronGeometry(.5,1);const smoothBush=foliageVolumes.index?foliageVolumes.toNonIndexed():foliageVolumes.clone();
- const shrubCards:T.BufferGeometry[]=[];let shrubCardCount=0,sailTriangles=0;
+ const shrubCards:T.BufferGeometry[]=[];let shrubCardCount=0,sailTriangles=0,sailBindingTriangles=0;
  const plantsRandom=random(648294);
  function shrubSprays(x:number,y:number,z:number,plant:number){
   if(!treeMaterials.leaves)return;
@@ -215,9 +216,9 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   add(cyl,"timber","#796b53",x,1.57,z,.13,2.76,.13);
   box("timber","#bda27a",x,2.98,z,.20,.12,.20);
  }
- function sail(x0:number,x1:number,z0:number,z1:number,color:string,phase:number){
-  const n=12,m=6,verts:number[]=[],normal:number[]=[],uv:number[]=[];
-  const v=(i:number,j:number)=>{const u=i/n,t=j/m;return [x0+(x1-x0)*u+.09*Math.sin(t*Math.PI),3.02+(3.64-3.02)*t-.29*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)+.065*Math.sin(Math.PI*2*u+phase)*Math.sin(Math.PI*t),z0+(z1-z0)*t+.12*Math.sin(Math.PI*u+t)];};
+ function sail(spec:SailSpec){
+  const {n,m}=sailGrid,verts:number[]=[],normal:number[]=[],uv:number[]=[];
+  const v=(i:number,j:number)=>sailPoint(spec,i/n,j/m);
   const point=(i:number,j:number)=>{
    const a=v(i,j),du=new T.Vector3(...v(i+.001,j)).sub(new T.Vector3(...v(i-.001,j)));
    const dt=new T.Vector3(...v(i,j+.001)).sub(new T.Vector3(...v(i,j-.001)));
@@ -225,13 +226,11 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
    verts.push(...a);normal.push(norm.x,norm.y,norm.z);uv.push(a[0]*2,a[2]*2);
   };
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){point(i,j);point(i+1,j);point(i+1,j+1);point(i,j);point(i+1,j+1);point(i,j+1);}
-  const cloth=new T.BufferGeometry();cloth.setAttribute("position",new T.Float32BufferAttribute(verts,3));cloth.setAttribute("normal",new T.Float32BufferAttribute(normal,3));cloth.setAttribute("uv",new T.Float32BufferAttribute(uv,2));paint(cloth,"cloth",color,.012);
+  const cloth=new T.BufferGeometry();cloth.setAttribute("position",new T.Float32BufferAttribute(verts,3));cloth.setAttribute("normal",new T.Float32BufferAttribute(normal,3));cloth.setAttribute("uv",new T.Float32BufferAttribute(uv,2));paint(cloth,"cloth",spec.color,.012);
   sailTriangles+=verts.length/9;
-  beam("timber","#8f7758",v(0,0),v(n,0),.065);
+  beam("timber","#8f7758",[...v(0,0)],[...v(n,0)],.065);
  }
- sail(-100.02,-96.15,54.28,56.5,"#dbc69f",.1);
- sail(-96.15,-92.15,54.28,56.5,"#bcae88",1.4);
- sail(-92.15,-88.28,54.35,56.48,"#809990",2.4);
+ for(const spec of harbourSails)sail(spec);
  // Plaque bridging the two center piers above the arch, clear of the walk.
  box("stone",pale,-94.22,3.74,56.26,3.0,.89,.26);
  if(labels)add(plane,"sign","#ffffff",-94.22,3.74,56.11,2.83,.78,1,0,Math.PI);
@@ -242,6 +241,11 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   box("timber","#665a46",x,2.1,56.225,.12,.08,.14);
   box("timber","#8a7a5b",x,1.96,56.10,.16,.32,.15);
   box("stone","#e3c68b",x,1.97,56.005,.12,.21,.028);
+ }
+ // Reinforced cloth binding uses the same original linen and the existing
+ // cloth batch. Added only after previous geometry so authored variation is unchanged.
+ for(const spec of harbourSails)for(const ribbon of buildSailRibbons(spec)){
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ribbon.positions,3));g.setAttribute("uv",new T.Float32BufferAttribute(ribbon.uv,2));g.computeVertexNormals();paint(g,"cloth",ribbon.color);sailBindingTriangles+=ribbon.triangles;
  }
  let batches=oliveLeaves?2:1,count=oliveTriangles;
  if(shrubCards.length&&treeMaterials.leaves){
@@ -255,5 +259,5 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   const mesh=new T.Mesh(g,materials[b]);mesh.castShadow=b==="stone"||b==="cloth"||b==="plant";mesh.receiveShadow=true;group.add(mesh);batches++;
  }
  [...raw,cube,cyl,leaf,plane,foliageVolumes,smoothBush].forEach(g=>g.dispose());
- return {group,olive,surfaceMaterial:materials.surface,textures:[labels,linen].filter((t):t is T.CanvasTexture=>Boolean(t)),stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length,shrubCards:shrubCardCount,sailTriangles,linen:Boolean(linen)},obstacles:coastalPlazaObstacles};
+ return {group,olive,surfaceMaterial:materials.surface,textures:[labels,linen].filter((t):t is T.CanvasTexture=>Boolean(t)),stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length,shrubCards:shrubCardCount,sailTriangles,sailBindingTriangles,linen:Boolean(linen)},obstacles:coastalPlazaObstacles};
 }
