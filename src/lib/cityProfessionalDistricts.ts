@@ -23,3 +23,38 @@ const emptyZone:readonly CityId[]=[];
 export function zoneStations(id:string|null):readonly CityId[]{
  const z=professionalZones.find(z=>z.id===id);return z?(z.stations.length?z.stations:z.related??emptyZone):emptyZone;
 }
+
+/** Local bilingual directory matching. No remote search, route or progress. */
+const searchTerms:Record<string,string>={
+ experience:"about أحمد تعريف",
+ menupilot:"منيو بايلوت restaurant qr قائمة",
+ khotwa:"step خطوة تعليم تقييم تربية خاصة",
+ rukza:"تركيز focus study",
+ archive:"portfolio case study أعمال أدلة",
+ process:"design ui ux تصميم",
+ skills:"pern postgresql express react next.js javascript node.js typescript api برمجة تقنيات",
+ services:"frontend landing dashboard واجهات مواقع",
+ contact:"cv resume السيرة الذاتية",
+ education:"certificate university training شهادة جامعة تدريب",
+ achievements:"evidence شهادات إنجازات",
+ experiments:"pern api coding مختبر",
+ haa:"super haa الهاء الخارقة",
+};
+const cleanSearch=(s:string)=>s.normalize("NFD").replace(/[\p{M}ـ]/gu,"").replace(/ى/g,"ي").toLowerCase().trim();
+export function filterProfessionalContent(query:string,placeNames:readonly {id:CityId;ar:string;en:string}[]){
+ const terms=cleanSearch(query).split(/\s+/).filter(Boolean);
+ const match=(...fields:string[])=>{const s=cleanSearch(fields.join(" "));return terms.every(t=>s.includes(t))};
+ const labelMatch=(id:CityId)=>{
+  const p=placeNames.find(p=>p.id===id);
+  return match(id,p?.ar??"",p?.en??"",searchTerms[id]??"");
+ };
+ const labs=directLabs.filter(x=>match(x.id,x.ar,x.en,x.hint.ar,x.hint.en,searchTerms[x.id]??""));
+ const zones=professionalZones.flatMap(zone=>{
+  const areaMatch=match(zone.id,zone.ar,zone.en,searchTerms[zone.id]??"");
+  const stations=zone.stations.filter(id=>areaMatch||labelMatch(id));
+  const haa=zone.id==="experiments"&&(match(zone.id,zone.ar,zone.en)||match("haa",searchTerms.haa??""));
+  if(!areaMatch&&!stations.length&&!haa)return [];
+  return [{zone,stations,action:areaMatch&&zone.action,haa}];
+ });
+ return {labs,zones,active:terms.length>0,count:labs.length+zones.reduce((n,x)=>n+x.stations.length+Number(Boolean(x.action))+Number(x.haa),0)};
+}

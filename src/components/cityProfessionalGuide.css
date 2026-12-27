@@ -24,3 +24,4 @@
 @media(max-width:520px){.city-prof-zone-grid{grid-template-columns:minmax(0,1fr)}.city-prof-try{grid-template-columns:minmax(0,1fr)}.city-map-panel .city-prof-try button{min-height:57px;grid-template-columns:1fr auto;gap:3px 6px}.city-prof-try button small{grid-column:1}.city-prof-try button span{grid-row:1/span 2;grid-column:2;align-self:center}.city-prof-lab-dialog{padding:10px}}
 
 .city-map-panel .city-prof-extra{margin-top:6px;background:#e7d5a5;border-color:#bea36c;color:#283e32}
+.city-prof-search{display:grid;gap:4px;font-size:12px;font-weight:700}.city-prof-search input{width:100%;min-width:0;min-height:44px;border:1px solid #8da691;border-radius:7px;background:#fffaf0;color:#213e33;padding:8px;font:inherit}.city-prof-search-result{display:flex;align-items:center;justify-content:space-between;gap:6px}.city-prof-search-result button{min-height:44px}
