@@ -1,6 +1,7 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
+import {roomPropPlan} from "@/lib/cityRoomProps";
 import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,homeDecor,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
@@ -11,6 +12,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const box=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;root.add(m);return m};
  const ordinaryHome=!isLandmarkInterior(id)&&kind==="home",ordinaryShop=!isLandmarkInterior(id)&&kind==="shop";
  const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
+ const props=roomPropPlan(layout);
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
  if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
@@ -193,19 +195,66 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
     const h=.26+.11*((j+row+i)%3),colors=[spec.accent,"#ba8f62","#c9baa1","#47655f"];
     const variant=(j+row+i)%4,x=o.x-side*.18,y=.83+row*.58+h/2,z=o.z-o.d*.36+(j+.5)*o.d*.12,d=o.d*.09;
     if(ordinaryShop){box(stockColors[variant],x,y,z,.34,h,d);addStockLabel(side,x,y,z,h,d,variant)}
-    else box(colors[(j+row)%4],x,y,z,.34,h,d);
+    else if(!props)box(colors[(j+row)%4],x,y,z,.34,h,d);
    }
   }else{
    // Classroom tables, studio benches and museum plinths are distinct.
    const desk=layout==="school"||layout==="studio"||layout==="workshop";
    if(desk){for(let x of [-1,1])for(let z of [-1,1])box(metal,o.x+x*o.w*.36,.47,o.z+z*o.d*.38,.10,.94,.10);
     box(wood,o.x,.98,o.z,o.w,.10,o.d);
-    for(let j=0;j<3;j++){box(j%2?spec.accent:linen,o.x,.06+1.04,o.z-o.d*.31+j*o.d*.31,.52,.035,.33);if(layout==="workshop")box(metal,o.x,.18+1.04,o.z-o.d*.31+j*o.d*.31,.22,.25,.21)}
+    if(!props)for(let j=0;j<3;j++){box(j%2?spec.accent:linen,o.x,.06+1.04,o.z-o.d*.31+j*o.d*.31,.52,.035,.33);if(layout==="workshop")box(metal,o.x,.18+1.04,o.z-o.d*.31+j*o.d*.31,.22,.25,.21)}
    }else{box("#ccb998",o.x,.48,o.z,o.w*.84,.96,o.d*.88);
     box(linen,o.x,1.0,o.z,o.w*.88,.1,o.d*.9);
     for(let j=0;j<3;j++)box(spec.accent,o.x,1.25,o.z-o.d*.29+j*o.d*.29,.47,.39,.39);
    }
   }
+ }
+ // Room-specific original props, batched by material. Nothing extends
+ // beyond the existing furniture footprints, every object has no new collision.
+ if(props){
+  const batches=new Map<string,typeof props.boxes>();
+  for(const b of props.boxes){const list=batches.get(b.color)??[];list.push(b);batches.set(b.color,list)}
+  const dummy=new T.Object3D();
+  for(const [color,boxes] of batches){
+   const mesh=new T.InstancedMesh(geo,mat(color),boxes.length);mesh.name="AMK original room props / "+color;
+   boxes.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.scale.set(b.w,b.h,b.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;root.add(mesh);furnitureInstances.push(mesh);
+  }
+  const atlas=document.createElement("canvas");atlas.width=props.tiles.length*192;atlas.height=192;
+  const ctx=atlas.getContext("2d");
+  if(ctx){
+   for(const [i,tile] of props.tiles.entries()){
+    const x=i*192;ctx.fillStyle=tile.color;ctx.fillRect(x,0,192,192);
+    if(props.theme==="bookcase"){
+     ctx.strokeStyle="#d8c69a";ctx.lineWidth=3;ctx.strokeRect(x+12,8,168,176);
+     ctx.fillStyle="#d8c69a";ctx.fillRect(x+23,17,146,7);ctx.fillRect(x+23,165,146,5);
+     ctx.save();ctx.translate(x+96,94);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.textBaseline="middle";ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillText(tile.title,0,0,128);ctx.restore();
+     ctx.textAlign="center";ctx.font="bold 18px Arial";ctx.fillText(tile.subtitle,x+96,153);
+    }else if(props.theme==="learning"){
+     ctx.fillStyle="#f7f1dc";ctx.fillRect(x+8,8,176,176);ctx.strokeStyle="#8b9f87";ctx.lineWidth=3;ctx.strokeRect(x+16,16,160,160);
+     ctx.fillStyle="#314d44";ctx.direction="rtl";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 92px Arial";ctx.fillText(tile.title,x+96,72);
+     ctx.direction="ltr";ctx.font="bold 19px Arial";ctx.fillText(tile.subtitle,x+96,145,155);
+    }else{
+     ctx.fillStyle="#adc8b4";ctx.fillRect(x+9,12,174,3);ctx.textAlign="left";ctx.textBaseline="middle";ctx.direction="ltr";
+     ctx.fillStyle="#e8d3a0";ctx.font="bold 21px Arial";ctx.fillText(tile.title,x+12,40,168);
+     ctx.fillStyle="#eff0d9";ctx.font="bold 16px monospace";ctx.fillText(tile.subtitle,x+12,90,168);
+     ctx.fillStyle="#739b8c";for(let j=0;j<3;j++)ctx.fillRect(x+12,122+j*14,106-j*20,3);
+    }
+   }
+   const tex=new T.CanvasTexture(atlas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;tex.name="AMK original "+props.theme+" atlas";textures.push(tex);
+   const faceMaterial=new T.MeshStandardMaterial({map:tex,roughness:.88,emissive:props.theme==="workbench"?"#ffffff":"#000000",emissiveMap:props.theme==="workbench"?tex:null,emissiveIntensity:props.theme==="workbench"?.19:0});
+   unique.push(faceMaterial);
+   const pos:number[]=[],uv:number[]=[],idx:number[]=[];
+   for(const f of props.faces){
+    const k=pos.length/3,halfZ=f.width/2,halfY=f.height/2;
+    pos.push(f.x,f.y-halfY,f.z-f.side*halfZ,f.x,f.y-halfY,f.z+f.side*halfZ,f.x,f.y+halfY,f.z+f.side*halfZ,f.x,f.y+halfY,f.z-f.side*halfZ);
+    const u=(f.tile*192+2)/atlas.width,v=((f.tile+1)*192-2)/atlas.width;
+    uv.push(u,.014,v,.014,v,.986,u,.986);idx.push(k,k+1,k+2,k,k+2,k+3);
+   }
+   const labels=new T.BufferGeometry();labels.setAttribute("position",new T.Float32BufferAttribute(pos,3));labels.setAttribute("uv",new T.Float32BufferAttribute(uv,2));labels.setIndex(idx);labels.computeVertexNormals();decorGeometries.push(labels);
+   const mesh=new T.Mesh(labels,faceMaterial);mesh.name="AMK original "+props.theme+" printed faces";mesh.receiveShadow=true;root.add(mesh);root.userData.roomPropAtlas="ready";
+  }else root.userData.roomPropAtlas="fallback";
+  root.userData.roomProps=props.theme;root.userData.roomPropItems=props.items;root.userData.roomPropChairs=props.chairs;root.userData.roomPropBatches=batches.size;
  }
  // One instance batch per fabric colour instead of one draw per cushion.
  if(rounded)for(const [material,transforms] of clothMatrices){

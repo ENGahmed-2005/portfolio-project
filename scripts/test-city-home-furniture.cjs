@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
  fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
  fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -48,6 +48,16 @@ try{
   const runner=room.root.children.find(o=>o.name==="Original woven room runner");
   assert(floor&&runner&&floor.material.map.image.width===128&&runner.material.map.image.width===128);
   room.dispose();
+ }
+ for(const [id,theme,items,chairs] of [['rukza','bookcase',96,0],['khotwa','learning',12,4],['skills','workbench',8,4],['process','workbench',8,4]]){
+  const scene=new T.Scene(),room=createInteriorScene(scene,id);
+  const meshes=room.root.children.filter(o=>o.isInstancedMesh&&o.name.startsWith('AMK original room props /'));
+  const label=room.root.children.find(o=>o.name==='AMK original '+theme+' printed faces');
+  assert(meshes.length>0&&meshes.length<=12);assert(label&&label.geometry.index.count===items*6&&label.material.map);
+  assert.equal(room.root.userData.roomProps,theme);assert.equal(room.root.userData.roomPropItems,items);assert.equal(room.root.userData.roomPropChairs,chairs);
+  assert.equal(room.root.userData.roomPropAtlas,'ready');
+  let disposed=0;label.geometry.addEventListener('dispose',()=>disposed++);label.material.map.addEventListener('dispose',()=>disposed++);meshes[0].addEventListener('dispose',()=>disposed++);
+  room.dispose();assert.equal(disposed,3);assert.equal(scene.children.length,0);
  }
  console.log('PASS all four original home palettes, bounded furniture and existing non-home rooms');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
