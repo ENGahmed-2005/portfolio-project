@@ -20,6 +20,7 @@ import {addCityExhibit} from "./cityExhibits";
 import {CITY_EXHIBIT_RANGE,isCityExhibit,type CityExhibitId} from "@/lib/cityExhibits";
 import {normalizeWeather,weatherVisibility,type CityWeatherMode} from "@/lib/cityWeather";
 import {CITY_PHOTO_DEFAULT,normalizeCityPhotoPose,type CityPhotoPose} from "@/lib/cityPhoto";
+import {readCityPhotoAsync,type CityPhotoReadback} from "@/lib/cityPhotoReadback";
 import {guardCameraBlend,chooseCityCameraFraming,type CityCameraFramingResult} from "@/lib/cityCameraFraming";
 import {followCameraRequest,interiorFollowRequest,normalizeFollowCamera,advanceFollowZoom,normalizeLookSensitivity,lookSensitivityScale,type LookSensitivity,type FollowCameraPreset} from "@/lib/cityFollowCamera";
 import {createCityCameraQuery,type CameraTree} from "@/lib/cityCameraQuery";
@@ -582,8 +583,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let weatherMode:CityWeatherMode="clear";const weatherSkies=new Map<CityLightMode,T.Texture>(),rain=addCityRain(scene);
  const dynamicSkies=new Map<CityLightMode,T.Texture>();
  let photoPose:CityPhotoPose|null=null;
- let photoPending:{resolve:(blob:Blob)=>void;reject:(error:Error)=>void}|null=null;
- function cancelPhotoCapture(){if(photoPending){photoPending.reject(new Error("Photo mode closed"));photoPending=null}}
+ let photoPending:{resolve:(blob:Blob)=>void;reject:(error:Error)=>void;reading:boolean;readback?:CityPhotoReadback}|null=null;
+ function cancelPhotoCapture(){if(photoPending){const pending=photoPending;photoPending=null;pending.readback?.cancel();pending.reject(new Error("Photo mode closed"));canvas.dataset.photoCapturePhase="cancelled"}}
  function setPhotoOpen(open:boolean){
    if(open&&(boatRide||inside||disposed||paused||arena.state.status!=="idle"))return false;
    if(open&&photoPose)return true;
@@ -597,12 +598,19 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function capturePhoto():Promise<Blob>{
    if(!photoPose||disposed||!active||document.hidden)return Promise.reject(new Error("Photo mode unavailable"));
    if(photoPending)return Promise.reject(new Error("Photo pending"));
-   return new Promise((resolve,reject)=>{photoPending={resolve,reject};forceDraw=true;forceCameraSnap=true})
+   return new Promise((resolve,reject)=>{photoPending={resolve,reject,reading:false};canvas.dataset.photoCapturePhase="queued";forceDraw=true;forceCameraSnap=true})
  }
  function finishPhotoCapture(){
-   const pending=photoPending;if(!pending)return;photoPending=null;
-   try{canvas.toBlob(blob=>{if(blob&&blob.size>0)pending.resolve(blob);else pending.reject(new Error("PNG failed"))},"image/png")}catch{pending.reject(new Error("PNG failed"))}
+   const pending=photoPending;if(!pending||pending.reading)return;pending.reading=true;
+   const done=(blob:Blob)=>{if(photoPending!==pending)return;photoPending=null;canvas.dataset.photoCapturePhase="ready";pending.resolve(blob)};
+   const failed=(error:Error)=>{if(photoPending!==pending)return;photoPending=null;canvas.dataset.photoCapturePhase="error";pending.reject(error)};
+   // Canvas.toBlob can synchronously stall a slow software WebGL GPU during
+   // readback. Use a pixel pack buffer/fence on WebGL2, then CPU PNG encoding.
+   // Keep the old native path only for a non-WebGL2 renderer.
+   if(fenceGl){const readback=readCityPhotoAsync(fenceGl,phase=>{if(photoPending===pending)canvas.dataset.photoCapturePhase=phase});pending.readback=readback;void readback.promise.then(done,failed);return}
+   try{canvas.dataset.photoCapturePhase="native";canvas.toBlob(blob=>{if(blob&&blob.size>0)done(blob);else failed(new Error("PNG failed"))},"image/png")}catch{failed(new Error("PNG failed"))}
  }
+
  let motion=idleCityMotion;
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
  function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetSteering()}
@@ -1002,7 +1010,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
 
  function loop(now:number){
   if(disposed)return;frame=requestAnimationFrame(loop);if(!active||document.hidden){last=now;if(photoPending)cancelPhotoCapture();return}
-  const dt=Math.min(.18,(now-(last||now))/1000);last=now;if(photoPose){if(forceDraw||photoPending){forceDraw=false;forceCameraSnap=false;setCamera(true);draw();finishPhotoCapture()}return}if(paused){if(forceDraw){if(forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()}return}
+  const dt=Math.min(.18,(now-(last||now))/1000);last=now;if(photoPose){if(photoPending?.reading)return;if((forceDraw||photoPending)&&gpuReady()){forceDraw=false;forceCameraSnap=false;setCamera(true);draw();finishPhotoCapture()}return}if(paused){if(forceDraw&&gpuReady()){if(forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()}return}
   const beforeMoveX=x,beforeMoveZ=z;
   const turn=clamp(Number(keys.right)-Number(keys.left)+stickX,-1,1),throttle=clamp(Number(keys.up)-Number(keys.down)-stickY,-1,1);let changed=false;
   if(boatRide){

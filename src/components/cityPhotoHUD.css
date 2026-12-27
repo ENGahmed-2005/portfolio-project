@@ -33,3 +33,12 @@
  .cph-range input{min-height:26px}
  .cph-panel p{font-size:9px}
 }
+
+
+.cph-presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;padding-block:6px;border-block:1px solid #b6c1a536}
+.cph-presets>span{font-size:11px;color:#f2ce8d;margin-inline-end:3px}
+.cph-presets button{font-size:11px;min-height:36px;padding:5px 9px}
+.cph-presets button[aria-pressed=true]{border-color:#e7c37d;background:#536b4a;color:#fff4d4}
+@media(max-width:520px){.cph-presets{gap:4px;margin-top:5px;padding-block:4px}.cph-presets button{min-height:36px;padding:4px 6px}.cph-presets>span{flex:0 0 100%}}
+
+.cph-message>p{margin:0}.cph-message>button{margin-block-start:5px;min-height:38px}

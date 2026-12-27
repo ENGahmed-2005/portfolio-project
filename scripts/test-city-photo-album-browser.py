@@ -27,7 +27,7 @@ with sync_playwright() as p:
  direct.value.save_as(OUT/"direct-original.png");original_png=Image.open(OUT/"direct-original.png");original_png.load();assert original_png.format=="PNG"
  page.locator("[data-photo-album-open]").click();expect(page.locator(".city-album-empty")).to_be_visible();page.locator("[data-album-close]").click()
  # First real frame offline, no network needed after the world and its controls loaded.
- ctx.set_offline(True);capture(page)
+ before_offline=len(req);ctx.set_offline(True);page.wait_for_function('!navigator.onLine');capture(page);expect(cv).to_have_attribute('data-photo-capture-phase','ready')
  page.locator("[data-photo-light]").click();expect(cv).to_have_attribute("data-light-mode","sunset");capture(page)
  # Four additional real frames (same local browser only) exercise the exact six-slot cap.
  for i in range(4):
@@ -38,7 +38,7 @@ with sync_playwright() as p:
  expect(album.locator(".city-album-count")).to_contain_text("6/6")
  expect(album.locator("img").first).to_be_visible();page.wait_for_function("()=>Array.from(document.querySelectorAll('.city-album-card img')).every(i=>i.complete&&i.naturalWidth>0)")
  labels=album.locator(".city-album-meta strong").all_text_contents();assert all("شاطئ المتوسط" in x for x in labels),labels
- screenshot(page,"album-offline-six.png")
+ screenshot(page,"album-offline-six.png");assert not page.evaluate("navigator.onLine")
  ids=album.locator(".city-album-card").evaluate_all("els=>els.map(e=>e.dataset.albumId)")
  # Download original saved image, verify it decodes, and compare bytes to blob URL.
  first=album.locator(".city-album-card").first
@@ -50,12 +50,12 @@ with sync_playwright() as p:
  first.locator("[data-album-delete]").click();first.get_by_role("button",name="إلغاء",exact=True).click();expect(album.locator(".city-album-card")).to_have_count(6)
  first.locator("[data-album-delete]").click();first.locator("[data-album-confirm-delete]").click();expect(album.locator(".city-album-card")).to_have_count(5)
  after_ids=album.locator(".city-album-card").evaluate_all("els=>els.map(e=>e.dataset.albumId)");assert set(after_ids)==set(ids[1:])
- screenshot(page,"album-after-delete.png")
+ screenshot(page,"album-after-delete.png");assert not page.evaluate("navigator.onLine")
  page.keyboard.press("Escape");expect(album).to_have_count(0);expect(cv).to_have_attribute("data-photo-mode","yes")
  final=state(cv);assert all(final[k]==origin[k] for k in ["x","z","travel","epoch","mode"])
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress
  page.locator("[data-photo-close]").click()
- ctx.set_offline(False);page.reload(wait_until="domcontentloaded");page.locator('[data-city-start="lite"]').click();expect(stage).to_have_attribute("data-city-mode","world",timeout=120000)
+ assert not page.evaluate("navigator.onLine");assert not any("/_next/static/" in u or "/media/" in u or "/api/" in u for u in req[before_offline:]),req[before_offline:];ctx.set_offline(False);page.reload(wait_until="domcontentloaded");page.locator('[data-city-start="lite"]').click();expect(stage).to_have_attribute("data-city-mode","world",timeout=120000)
  page.locator("[data-city-photo-toggle]").click();page.locator("[data-photo-album-open]").click();expect(album.locator(".city-album-card")).to_have_count(5)
  reloaded=album.locator(".city-album-card").evaluate_all("els=>els.map(e=>e.dataset.albumId)");assert set(reloaded)==set(after_ids)
  screenshot(page,"album-reload.png");assert not errs,errs

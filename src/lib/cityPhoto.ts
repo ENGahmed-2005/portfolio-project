@@ -12,3 +12,20 @@ export function normalizeCityPhotoPose(value:unknown):CityPhotoPose{
  return {yaw:valid(v.yaw,CITY_PHOTO_DEFAULT.yaw,-180,180),distance:valid(v.distance,CITY_PHOTO_DEFAULT.distance,4,24),height:valid(v.height,CITY_PHOTO_DEFAULT.height,2,12),fov:valid(v.fov,CITY_PHOTO_DEFAULT.fov,19,75),exposure:valid(v.exposure,CITY_PHOTO_DEFAULT.exposure,-1,1),subject:v.subject==="car"?"car":"player"};
 }
 export function photoFilename(now:Date){return "AMK-Creative-City-"+now.toISOString().replace(/[:.]/g,"-")+".png"}
+
+
+/** Photographer's compositions; no simulation, time, or exposure changes. */
+export const cityPhotoPresets=[
+ {id:"panorama",ar:"مشهد واسع",en:"Wide scene",pose:{yaw:-24,distance:20,height:5.5,fov:63,subject:"player"}},
+ {id:"street",ar:"مستوى الشارع",en:"Street level",pose:{yaw:-24,distance:10,height:2.5,fov:41,subject:"player"}},
+ {id:"roadster",ar:"لقطة السيارة",en:"Roadster",pose:{yaw:135,distance:7,height:2.5,fov:31,subject:"car"}},
+] as const;
+export type CityPhotoPresetId=typeof cityPhotoPresets[number]["id"];
+export function applyCityPhotoPreset(id:CityPhotoPresetId,pose:CityPhotoPose):CityPhotoPose{
+ const selected=cityPhotoPresets.find(item=>item.id===id);
+ return selected?normalizeCityPhotoPose({...selected.pose,exposure:pose.exposure}):normalizeCityPhotoPose(pose);
+}
+export function matchesCityPhotoPreset(id:CityPhotoPresetId,pose:CityPhotoPose){
+ const selected=cityPhotoPresets.find(item=>item.id===id);
+ return Boolean(selected&&Object.entries(selected.pose).every(([key,value])=>pose[key as keyof CityPhotoPose]===value));
+}

@@ -1,12 +1,12 @@
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 from PIL import Image
-import os,json,base64
+import os,json
 BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(parents=True,exist_ok=True)
 STRICT=os.environ.get('WIDGET_STRICT','1')=='1'
 ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
-def snap(cdp,name):
- cap=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True});(OUT/name).write_bytes(base64.b64decode(cap['data']))
+def snap(page,name):
+ page.screenshot(path=str(OUT/name));assert not page.evaluate('navigator.onLine')
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS);results=[]
  for name,selector in [('photo','.city-photo-hud'),('garage','.city-garage-hud'),('arena','[data-arena-radar]')]:
@@ -15,20 +15,20 @@ with sync_playwright() as p:
   page.locator('[data-city-start="lite"]').tap();board=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]')
   expect(board).to_have_attribute('data-city-mode','world',timeout=90000);expect(page.locator('.city-local-map')).to_be_visible(timeout=30000);expect(page.locator('.city-courier-hud')).to_be_visible(timeout=30000)
   assert page.locator(selector).count()==0
-  cdp=ctx.new_cdp_session(page);before=len(requests);ctx.set_offline(True);page.wait_for_function('!navigator.onLine')
+  before=len(requests);ctx.set_offline(True);page.wait_for_function('!navigator.onLine')
   if name=='photo':page.locator('[data-city-photo-toggle]').tap()
   elif name=='garage':page.get_by_role('button',name='معاينة السيارة').tap()
   else:page.locator('[data-arena-relaxed]').tap()
   page.wait_for_timeout(1800)
   result={'name':name,'online':page.evaluate('navigator.onLine'),'stage':board.count()>0,'widget':page.locator(selector).count()>0,'uncaught':list(errs),'newRequests':requests[before:],'failed':failed}
-  results.append(result);snap(cdp,name+'-offline.png')
+  results.append(result);snap(page,name+'-offline.png')
   if STRICT:
    assert not result['online'] and result['stage'] and result['widget'] and not errs,result
    expect(page.locator('[data-city-network="offline"]')).to_be_visible();expect(page.locator('[data-city-quality-toggle]')).to_be_disabled()
    if name=='photo':
     expect(cv).to_have_attribute('data-photo-mode','yes');page.locator('[data-photo-subject="car"]').tap();expect(cv).to_have_attribute('data-photo-subject','car')
     with page.expect_download(timeout=30000) as d:page.locator('[data-photo-capture]').tap()
-    path=OUT/'offline-camera.png';d.value.save_as(path);assert path.stat().st_size>1000
+    path=OUT/'offline-camera.png';d.value.save_as(path);assert path.stat().st_size>1000;raw=Image.open(path).convert('RGB');assert raw.size==tuple(cv.evaluate('(c)=>[c.width,c.height]'));assert len(set(raw.resize((64,64)).getdata()))>70;expect(cv).to_have_attribute('data-photo-capture-phase','ready');assert not page.evaluate('navigator.onLine')
     with page.expect_download(timeout=30000) as story:page.locator('[data-photo-story]').tap()
     card=OUT/'offline-story.png';story.value.save_as(card);assert Image.open(card).size==(1080,1920);result['storyCardOffline']=True
     page.locator('[data-photo-close]').tap();expect(cv).to_have_attribute('data-photo-mode','no');expect(page.locator('.city-joystick')).to_be_visible()
