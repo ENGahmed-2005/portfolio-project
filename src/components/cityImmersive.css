@@ -216,3 +216,10 @@
    the internal rendering resolution, not network or actual device FPS. */
 .city-tools .city-quality-tag:not([data-adaptive-scale="100"]){font-variant-numeric:tabular-nums;white-space:nowrap;outline:1px solid #e3be7c}
 
+
+/* Toolbar controls remain legible with fallback fonts, and icon-only touch
+   controls keep their actual button name. The original color/pressed states
+   apply to the SVG strokes as well as the desktop labels. */
+.city-tools button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.city-tools [data-city-tool-glyph]{flex:none;display:block;pointer-events:none}
+@media(max-width:520px){.city-tools [data-city-tool-glyph]{width:17px;height:17px}}
