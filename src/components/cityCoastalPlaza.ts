@@ -1,6 +1,8 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {coastalFinishMeters} from "@/lib/cityCoastalFinish";
+import {buildStreetTreeGeometry} from "./cityStreetTreeGeometry";
+import type {makeStreetTreeMaterials} from "./cityStreetTree";
 
 import {arcadeZ,piers,islands,coastalPlazaObstacles,coastalPlazaBounds} from "@/lib/cityCoastalPlazaData";
 export {coastalPlazaObstacles,coastalPlazaBounds};
@@ -20,7 +22,7 @@ function plaque(){
 }
 function random(seed=136523){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 
-export function addCityCoastalPlaza(scene:T.Object3D){
+export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<typeof makeStreetTreeMaterials>,quality:boolean){
  const group=new T.Group();group.name="Harbour courtyard / coastal plaza";scene.add(group);
  const labels=plaque(),rng=random(),materials:Record<Batch,T.MeshStandardMaterial>={
   surface:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
@@ -109,17 +111,7 @@ export function addCityCoastalPlaza(scene:T.Object3D){
    // inner soil face is not transparent through the ring
   }
   polygon("stone","#877758",ang.slice(0,N).map(a=>coord(a,o.rx-.18,o.rz-.18)),.46,.10);
-  if(index===0){
-   // A single weather-bent olive with asymmetrical crown and visible trunk.
-   const y=.46,root=[o.x,y,o.z],fork=[o.x-.12,y+1.18,o.z+.09];
-   beam("timber","#7c6a4e",root,fork,.30,.30,cyl);
-   for(let j=0;j<6;j++){
-    const a=j*2.399,r=.57+rng()*.28,xx=o.x+Math.cos(a)*r,zz=o.z+Math.sin(a)*r,yy=y+1.71+rng()*.28;
-    beam("timber","#89775a",fork,[xx,yy,zz],.13,.13,cyl);
-    add(leaf,"plant",["#607650","#8b9b6e","#789269","#a0aa75"][j%4],xx,yy+.37,zz,1.18,.90,1.12,.16,a,.15,.26);
-   }
-   add(leaf,"plant","#81916b",o.x-.18,y+2.34,o.z+.12,1.34,1.04,1.28,.16,.5,.12,.25);
-  }else{
+  if(index!==0){
    for(let j=0;j<7;j++){
     const a=j*2.399,xx=o.x+Math.cos(a)*o.rx*.46,zz=o.z+Math.sin(a)*o.rz*.43;
     add(leaf,"plant",["#68815b","#859268","#a1a777","#71906e"][j%4],xx,.70+(j%3)*.08,zz,.54,.64,.52,.3,a,.2,.22);
@@ -128,6 +120,24 @@ export function addCityCoastalPlaza(scene:T.Object3D){
   }
  }
  islands.forEach(island);
+ // Original sculpted branch geometry and olive leaf-spray material, shared
+ // with street vegetation. Fit to the raised planter, not a new obstacle.
+ const planter=islands[0],oliveBaseY=.46;
+ const oliveGeometry=buildStreetTreeGeometry(planter.x,planter.z,quality);
+ const geometryBounds=oliveGeometry.solid.boundingBox!.clone().union(oliveGeometry.leaves.boundingBox!);
+ const envelope=geometryBounds.getSize(new T.Vector3());
+ const radius=Math.max(Math.abs(geometryBounds.min.x),Math.abs(geometryBounds.max.x),Math.abs(geometryBounds.min.z),Math.abs(geometryBounds.max.z));
+ const fit=Math.min(2.42/envelope.y,1.25/radius);
+ const oliveGroup=new T.Group();oliveGroup.name="Courtyard olive / original foliage";oliveGroup.position.set(planter.x,oliveBaseY-geometryBounds.min.y*fit,planter.z);oliveGroup.scale.setScalar(fit);group.add(oliveGroup);
+ const oliveSolid=new T.Mesh(oliveGeometry.solid,treeMaterials.solid);oliveSolid.castShadow=true;oliveSolid.receiveShadow=true;oliveGroup.add(oliveSolid);
+ let oliveLeaves:T.Mesh|undefined;
+ if(treeMaterials.leaves){oliveLeaves=new T.Mesh(oliveGeometry.leaves,treeMaterials.leaves);oliveLeaves.castShadow=false;oliveLeaves.receiveShadow=true;oliveGroup.add(oliveLeaves)}else oliveGeometry.leaves.dispose();
+ oliveGroup.updateMatrixWorld(true);
+ const canopyBounds=oliveGeometry.canopy.clone().applyMatrix4(oliveGroup.matrixWorld);
+ const oliveFoliage={node:oliveSolid,leafMesh:oliveLeaves,full:oliveGeometry.solid,trunk:oliveGeometry.trunk,bounds:{min:{x:canopyBounds.min.x,y:canopyBounds.min.y,z:canopyBounds.min.z},max:{x:canopyBounds.max.x,y:canopyBounds.max.y,z:canopyBounds.max.z}},hidden:false};
+ const oliveTriangles=(oliveGeometry.solid.getAttribute("position").count+(oliveLeaves?oliveLeaves.geometry.getAttribute("position").count:0))/3;
+ const olive={group:oliveGroup,foliage:oliveFoliage,x:planter.x,z:planter.z,baseY:oliveBaseY,triangles:oliveTriangles,cards:oliveLeaves?oliveGeometry.cards:0};
+
  // Back retaining seat-wall framing the low arcaded breezeway. The back is
  // closed only here: front and both side entrances remain open.
  box("stone","#b5a17c",-92.55,.34,57.38,15.28,.43,.37);
@@ -189,7 +199,7 @@ export function addCityCoastalPlaza(scene:T.Object3D){
   box("timber","#8a7a5b",x,1.96,56.10,.16,.32,.15);
   box("stone","#e3c68b",x,1.97,56.005,.12,.21,.028);
  }
- let batches=0,count=0;
+ let batches=oliveLeaves?2:1,count=oliveTriangles;
  for(const b of Object.keys(pieces) as Batch[]){
   const list=pieces[b];if(!list.length){materials[b].dispose();continue;}
   const g=mergeGeometries(list);list.forEach(item=>item.dispose());if(!g){materials[b].dispose();continue;}
@@ -197,5 +207,5 @@ export function addCityCoastalPlaza(scene:T.Object3D){
   const mesh=new T.Mesh(g,materials[b]);mesh.castShadow=b==="stone"||b==="cloth"||b==="plant";mesh.receiveShadow=true;group.add(mesh);batches++;
  }
  [...raw,cube,cyl,leaf,plane].forEach(g=>g.dispose());
- return {group,surfaceMaterial:materials.surface,textures:labels?[labels]:[],stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length},obstacles:coastalPlazaObstacles};
+ return {group,olive,surfaceMaterial:materials.surface,textures:labels?[labels]:[],stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length},obstacles:coastalPlazaObstacles};
 }

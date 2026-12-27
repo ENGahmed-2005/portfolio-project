@@ -162,7 +162,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const waterSurfaces:ReturnType<typeof createCityWater>[]=[];let waterClock=initialWaterClock;
  type PropKind="palm"|"olive"|"boat";
  const cameraTrees:CameraTree[]=[];const streetCameraTrunks=new Map<string,number>();const localFoliage:ReturnType<typeof addStreetTree>["foliage"][]=[];
- const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean;restX:number;restZ:number}}[]=[];
+ const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;baseY?:number;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean;restX:number;restZ:number}}[]=[];
  function captureProp(start:number,kind:PropKind,x:number,z:number,scale:number,rotation:number){const children=scene.children.slice(start),fallback=new T.Group();scene.add(fallback);for(const c of children)fallback.add(c);detailedProps.push({kind,x,z,scale,rotation,fallback})}
 
  const worldWidth=bounds.maxX-bounds.minX, worldLength=bounds.maxZ-bounds.minZ, centerX=(bounds.maxX+bounds.minX)/2, centerZ=(bounds.maxZ+bounds.minZ)/2;
@@ -271,10 +271,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);canvas.dataset.harborFinish="local-limestone-cedar";canvas.dataset.harborBenchSlats=String(harbor.stats.benchSlats);canvas.dataset.harborFinishBatches=String(harbor.stats.drawCalls);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
- const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);
+ const streetTreeMaterials=makeStreetTreeMaterials();if(streetTreeMaterials.texture)surfaceTextures.push(streetTreeMaterials.texture);
+ const plaza=addCityCoastalPlaza(scene,streetTreeMaterials,Boolean(callbacks.quality));surfaceTextures.push(...plaza.textures);
+ localFoliage.push(plaza.olive.foliage);
+ const plazaOliveSlot:typeof detailedProps[number]={kind:"olive",x:plaza.olive.x,z:plaza.olive.z,scale:.39,rotation:.15,baseY:plaza.olive.baseY,fallback:plaza.olive.group};detailedProps.push(plazaOliveSlot);
+ canvas.dataset.plazaOlive="local-organic";canvas.dataset.plazaOliveTriangles=String(plaza.olive.triangles);canvas.dataset.plazaOliveCards=String(plaza.olive.cards);
  const coastalFinishMaterials={pavers:[mats("#c8b99d"),plaza.surfaceMaterial],pier:[mats("#a69b88")]};const coastalFinishAll=[...coastalFinishMaterials.pavers,...coastalFinishMaterials.pier];const coastBaseColors=coastalFinishAll.map(m=>m.color.clone()),coastBaseRoughness=coastalFinishAll.map(m=>m.roughness);let coastalFinishLoading=false,coastalFinishLoaded=false;canvas.dataset.coastalFinish="flat";canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
  const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);canvas.dataset.marketGoodsAtlas=String(market.stats.goodsAtlas);canvas.dataset.marketDrawBatches=String(market.stats.batches);
- const streetTreeMaterials=makeStreetTreeMaterials();if(streetTreeMaterials.texture)surfaceTextures.push(streetTreeMaterials.texture);
  let streetTreeCount=0,streetTreeTriangles=0,streetTreeCards=0,streetTreeOliveSlots=0;
  function tree(x:number,z:number){if(librarySightlineClear(x,z))return;const start=scene.children.length;
   const t=addStreetTree(scene,x,z,Boolean(callbacks.quality),streetTreeMaterials);
@@ -744,7 +747,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let qualityTier:CityQualityTier=callbacks.tier??(callbacks.quality?"hd":"lite"),highQuality=qualityTier==="hd",lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true,hdAssetLoading=false,hdAssetReady=false;let hdrSky:T.Texture|null=null;const propLoads=new Set<PropKind>();const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();let followPreset=normalizeFollowCamera(callbacks.followPreset);let framingCache:{preset:FollowCameraPreset;x:number;y:number;z:number;view:number;pitch:number;zoom:number;jump:number;walking:boolean;parkedX:number;parkedZ:number;carVisible:boolean;result:CityCameraFramingResult}|null=null;const look=new T.Vector3(),lookSmooth=new T.Vector3();let cameraGuardSnaps=0;let scaleState=initialRenderScale,scaleAdjustments=0,renderMsAverage=0,drawSamples=0;let pendingScale:{ratio:number;reason:"slow-motion"|"recovery"}|null=null,pendingQualityReset=false;const mobileTouch=matchMedia("(pointer: coarse)").matches;
  const contacts=createCityContactShadows(scene);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
  const cameraBuildings=[...wayfindingCameraObstacles,...pocketPlantingCameraObstacles,...studioCameraObstacles,...libraryCameraObstacles,...academyCameraObstacles,...projectArchiveCameraObstacles,...contactTowerCameraObstacles,...servicesWorkshopCameraObstacles,...commonsCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}];
- const cameraObstacles=[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat").map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))];
+ const cameraObstacles=[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat"&&p.baseY===undefined).map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))];
  const cameraQuery=createCityCameraQuery({buildings:cameraBuildings,trees:cameraObstacles,terrain:heightAt});
  // Follow view uses solid street-tree trunks, not the conservative full canopy
  // cylinder used by the photo camera. Actual close foliage is handled by V108.
@@ -947,12 +950,12 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   lastPropView=view;propRefreshCount++;const visibleProps=selectCityProps(detailedProps,view,previousSelected);previousSelected=visibleProps;
   const visibleCounts={palm:0,olive:0,boat:0};let quietPalm=false;
   for(const slot of detailedProps){const source=propSources.get(slot.kind),near=visibleProps.has(slot);
-   if(highQuality&&near&&source&&!slot.model){const model=new T.Group();const clone=source.clone(true);model.add(clone);model.position.set(slot.x,slot.kind==="boat"?-.115-1.3*slot.scale:heightAt(slot.x,slot.z)+.12,slot.z);model.scale.setScalar(slot.scale);model.rotation.y=slot.rotation;scene.add(model);slot.model=model;
+   if(highQuality&&near&&source&&!slot.model){const model=new T.Group();const clone=source.clone(true);model.add(clone);model.position.set(slot.x,slot.kind==="boat"?-.115-1.3*slot.scale:heightAt(slot.x,slot.z)+(slot.baseY??.12),slot.z);model.scale.setScalar(slot.scale);model.rotation.y=slot.rotation;scene.add(model);slot.model=model;
     if(slot.kind!=="boat"){model.updateMatrixWorld(true);const node=clone.getObjectByName(slot.kind==="olive"?"Leaves":"Crown");if(node){const b=new T.Box3().setFromObject(node);if(!b.isEmpty())slot.foliage={node,trunk:clone.getObjectByName("Trunk"),bounds:{min:{x:b.min.x,y:b.min.y,z:b.min.z},max:{x:b.max.x,y:b.max.y,z:b.max.z}},hidden:false,restX:node.rotation.x,restZ:node.rotation.z}}}
     shadowDirty=true}
    const show=Boolean(highQuality&&near&&slot.model);
    if(slot.fallback.visible===show||(slot.model&&slot.model.visible!==show))shadowDirty=true;
-   slot.fallback.visible=!show;if(slot.model)slot.model.visible=show;
+   slot.fallback.visible=!show;if(slot.model)slot.model.visible=show;if(slot===plazaOliveSlot)canvas.dataset.plazaOlive=show?"licensed-hd":"local-organic";
    if(show){visibleCounts[slot.kind]++;if(slot.kind==="palm"&&Math.abs(slot.x+120.4)<.1&&Math.abs(slot.z-87)<.1)quietPalm=true}
   }
   canvas.dataset.propSelectionRefreshes=String(propRefreshCount);canvas.dataset.hdVisiblePalms=String(visibleCounts.palm);canvas.dataset.hdVisibleOlives=String(visibleCounts.olive);canvas.dataset.hdVisibleBoats=String(visibleCounts.boat);canvas.dataset.hdQuietPalm=quietPalm?"yes":"no";
