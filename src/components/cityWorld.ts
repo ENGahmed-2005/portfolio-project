@@ -77,6 +77,7 @@ import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cit
 import {addCityRoofSolar} from "./cityRoofSolarVisual";
 import {addCityFacadeLamps} from "./cityFacadeLampVisual";
 import {addCityStreetLamps} from "./cityStreetLamps";
+import {createStreetNearLightRig} from "./cityStreetNearLight";
 import {addCityNeighbourhoodGround} from "./cityNeighbourhoodGround";
 import {addCityOuterGround} from "./cityOuterGround";
 import {addCityJunctionMarks} from "./cityRoadJunctions";
@@ -317,7 +318,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  
  box("#c4ab7b",-141,.2,-75,9,.4,10);
  cyl("#d7d3c0",-141,4,-75,1.45,7.7);cyl("#b76d53",-141,3.4,-75,1.48,.65);cyl("#b76d53",-141,5.8,-75,1.48,.6);cyl("#ded4b9",-141,8.1,-75,1.75,.32);cyl("#daca8d",-141,8.7,-75,1.0,1.1);mesh(coneG,"#4e665c",-141,9.55,-75,1.55,1.0,1.55);
- const streetLamps=addCityStreetLamps(scene,bounds,{canals,heightAt});surfaceTextures.push(...streetLamps.textures);for(const {x,z} of streetLamps.positions)cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});canvas.dataset.streetLampCount=String(streetLamps.positions.length);canvas.dataset.streetLampBatches=String(streetLamps.batches);canvas.dataset.streetLampTriangles=String(streetLamps.triangles);canvas.dataset.streetLampEmissive="0.00";canvas.dataset.streetLampPoolCount=String(streetLamps.pools.length);canvas.dataset.streetLampPoolOpacity="0.00";
+ const streetLamps=addCityStreetLamps(scene,bounds,{canals,heightAt});surfaceTextures.push(...streetLamps.textures);for(const {x,z} of streetLamps.positions)cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});canvas.dataset.streetLampCount=String(streetLamps.positions.length);canvas.dataset.streetLampBatches=String(streetLamps.batches);canvas.dataset.streetLampTriangles=String(streetLamps.triangles);canvas.dataset.streetLampEmissive="0.00";canvas.dataset.streetLampPoolCount=String(streetLamps.pools.length);canvas.dataset.streetLampPoolOpacity="0.00";const streetNearLight=createStreetNearLightRig(scene,streetLamps.positions);
  const wayfinding=addCityWayfinding(scene);surfaceTextures.push(...wayfinding.textures);canvas.dataset.wayfindingCount=String(wayfinding.count);canvas.dataset.wayfindingTriangles=String(wayfinding.triangles);canvas.dataset.wayfindingBatches=String(wayfinding.batches);
  const hillside=addCityHillLandscape(scene,streetTreeMaterials.texture);surfaceTextures.push(...hillside.textures);canvas.dataset.hillLandscapeTriangles=String(hillside.triangles);canvas.dataset.hillTrees=String(hillside.trees);canvas.dataset.hillLeafCards=String(hillside.detailCards);canvas.dataset.hillShrubs=String(hillside.shrubs);
  const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);canvas.dataset.gardenLeaves=String(garden.stats.leafCount);canvas.dataset.gardenTwigs=String(garden.stats.twigCount);canvas.dataset.gardenBatches=String(garden.stats.batches);
@@ -996,6 +997,8 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   // modifying the scene's local simulation or existing visibility states.
   if(inside)shareRoomRenderLayer(person);
   canvas.dataset.roomRenderLayer=String(setCityRoomCameraLayer(camera,Boolean(inside)));
+  const localLamp=streetNearLight.update(x,z,lightMode,highQuality&&!inside&&!top);
+  canvas.dataset.streetNearLightCount=String(localLamp.count);canvas.dataset.streetNearLightPower=localLamp.power.toFixed(2);canvas.dataset.streetNearLightPositions=JSON.stringify(localLamp.positions);canvas.dataset.streetNearLightShadows=String(localLamp.shadows);
   renderer.render(scene,camera);
   if(software&&fenceGl){if(renderFence)fenceGl.deleteSync(renderFence);renderFence=fenceGl.fenceSync(fenceGl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceIssuedAt=performance.now();if(renderFence)fenceGl.flush()}
   if(photoPose){routeDots.visible=routeWasVisible;routeEnd.visible=routeEndWasVisible}

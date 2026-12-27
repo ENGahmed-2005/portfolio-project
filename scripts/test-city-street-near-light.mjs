@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {selectStreetNearLights,createStreetNearLightRig,STREET_LOCAL_POWER} from '../src/components/cityStreetNearLight.ts';
+const poles=[];for(let z=-204;z<204;z+=14)for(const x of [-6,6])poles.push({x,z});
+assert.equal(poles.length,60);
+for(const disabled of [['morning',true],['night',false]])assert.equal(selectStreetNearLights(poles,3.4,25.7,...disabled).length,0);
+assert.deepEqual(selectStreetNearLights(poles,53,-56,'night',true),[]);
+const at=selectStreetNearLights(poles,6,20,'night',true);assert.equal(at[0].power,STREET_LOCAL_POWER.night);assert.equal(at[0].x,6);assert.equal(at[0].z,20);
+assert(at.every(v=>v.power<=STREET_LOCAL_POWER.night&&v.power>0));assert(at.length<=2);
+const near=selectStreetNearLights(poles,3.4,25.7,'night',true);assert.equal(near.length,2);assert(near[0].power>near[1].power);
+const sunset=selectStreetNearLights(poles,3.4,25.7,'sunset',true);assert(sunset.every((p,i)=>p.power<near[i].power));
+const scene=new T.Scene(),rig=createStreetNearLightRig(scene,poles);assert.equal(rig.root.children.length,4);assert(rig.lights.every(l=>l instanceof T.SpotLight&&l.castShadow===false&&l.distance===10&&l.decay===2&&l.angle<Math.PI/2));
+assert.equal(rig.update(3.4,25.7,'night',true).count,2);assert(rig.root.visible);assert(rig.lights.some(l=>l.intensity>0));for(const l of rig.lights)assert(l.position.y>l.target.position.y&&l.position.x===l.target.position.x&&l.position.z===l.target.position.z);
+assert.equal(rig.update(3.4,25.7,'morning',true).count,0);assert(!rig.root.visible);assert(rig.lights.every(l=>l.intensity===0));
+assert.equal(rig.update(53,-56,'night',true).count,0);
+assert.equal(rig.update(3.4,25.7,'night',false).count,0);
+console.log('PASS bounded local existing-lamp selection, smooth fade, day/far/Lite off, two no-shadow lights');
