@@ -1,3 +1,4 @@
+import "./cityWorldHud.css";
 // The lightweight world is not declared ready until its local controls are loaded.
 // Map-only visitors never import this module.
 export {default as CityArenaRadar} from "./CityArenaRadar";
