@@ -2,6 +2,7 @@ import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {roomPropPlan} from "@/lib/cityRoomProps";
+import {roomContactPlan,roomContactPixels,roomContactOpacity,type RoomContactPatch} from "@/lib/cityRoomContact";
 import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,homeDecor,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
@@ -109,6 +110,24 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  }
  for(const side of [-1,1])box("#d3be82",side*2.04,.029,.8,.055,.008,12.9);
  root.userData.roomLayout=layout;
+ // Low-cost local ambient contact shadows under the already-existing
+ // furniture. Floor-aligned, below the runner, no extra real-time lights.
+ const contactPatches=roomContactPlan(layout);
+ const contactMap=new T.DataTexture(roomContactPixels(),64,64,T.RGBAFormat);
+ contactMap.name="AMK original room contact shading";contactMap.colorSpace=T.SRGBColorSpace;contactMap.minFilter=T.LinearFilter;contactMap.magFilter=T.LinearFilter;contactMap.generateMipmaps=false;contactMap.needsUpdate=true;textures.push(contactMap);
+ const contactGeo=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);decorGeometries.push(contactGeo);
+ const contactMaterials:{kind:RoomContactPatch["kind"];material:T.MeshBasicMaterial}[]=[];
+ for(const kind of ["soft","foot"] as const){
+  const patches=contactPatches.filter(p=>p.kind===kind);if(!patches.length)continue;
+  const material=new T.MeshBasicMaterial({map:contactMap,transparent:true,opacity:roomContactOpacity(kind,true),depthWrite:false,toneMapped:false});
+  unique.push(material);contactMaterials.push({kind,material});
+  const mesh=new T.InstancedMesh(contactGeo,material,patches.length);mesh.name="AMK room furniture contact / "+kind;
+  const dummy=new T.Object3D();
+  patches.forEach((p,i)=>{dummy.position.set(p.x,.009,p.z);dummy.scale.set(p.width,1,p.depth);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=false;mesh.renderOrder=1;root.add(mesh);furnitureInstances.push(mesh);
+ }
+ root.userData.roomContactCount=contactPatches.length;root.userData.roomContactBatches=contactMaterials.length;
+ root.userData.roomContactLight=String(true);
  // Original geometric textile details: local canvas, no external photos/patterns.
  let textileMaterial:T.MeshStandardMaterial|null=null;
  if(decor){
@@ -331,7 +350,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  }else{
   box("#896c3e",1.92,1.22,-5.65,.18,.40,.18);box("#e2c791",1.92,1.47,-5.65,.35,.19,.35).material=lampMaterial;
  }
- let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanels.forEach(m=>m.color.set(lightOn?"#fff1c7":"#716957"));return lightOn}
+ let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanels.forEach(m=>m.color.set(lightOn?"#fff1c7":"#716957"));for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
  
  return {root,id,toggleLight,dispose(){scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
