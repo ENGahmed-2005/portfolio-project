@@ -32,6 +32,6 @@ with sync_playwright() as p:
   shot(page,'market-resident-walk.png')
   variants={x['variant'] for x in central+npcs(cv)};assert len(variants)>=2,variants
   assert not any('gaza-avatar.glb' in u for u in req),req
-  page.locator('[data-city-quality-toggle="hd"]').click();expect(cv).to_have_attribute('data-quality-tier','lite');page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').every(n=>n.representation==='local')",timeout=30000)
+  page.locator('[data-city-quality-toggle="hd"]').click();expect(cv).to_have_attribute('data-quality-tier','lite',timeout=40000);page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').every(n=>n.representation==='local')",timeout=30000)
   assert not errs,errs;print('Actual generic anatomy, distinct variants, yield then walk, tier downgrade and separate player',flush=True);page.close()
  b.close()

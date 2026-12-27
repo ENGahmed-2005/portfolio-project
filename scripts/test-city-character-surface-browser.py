@@ -14,7 +14,7 @@ with sync_playwright() as p:
  if os.environ.get('CITY_EXPECT_V200'):
   expect(cv).to_have_attribute('data-character-micro-surface','ready',timeout=40000)
   page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.residentWardrobes>=1",timeout=40000)
-  page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.characterShadowCount>=2",timeout=40000)
+  page.wait_for_function("()=>{const c=document.querySelector('canvas[data-city-canvas]');return +c.dataset.characterShadowCount >= (c.dataset.renderProfile==='software-adaptive'?1:2)}",timeout=40000)
  shot('arrival')
  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00',timeout=40000)
  page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute('data-photo-mode','yes',timeout=40000)

@@ -90,6 +90,7 @@ import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from 
 import {createCityTraffic} from "./cityTraffic";
 import {createLocalAvatar,createLocalResident} from "./cityLocalAvatar";
 import {createCharacterSurface} from "./cityCharacterSurface";
+import {coastalFinishMeters} from "@/lib/cityCoastalFinish";
 import {cityIdlePose} from "@/lib/cityIdlePose";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
 import {addCityUrbanDetails} from "./cityUrbanDetails";
@@ -147,7 +148,14 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const cache=new Map<string,T.MeshStandardMaterial>();
  const mats=(color:string)=>{let m=cache.get(color);if(!m){m=new T.MeshStandardMaterial({color,roughness:.82});cache.set(color,m)}return m};
  const boxG=new T.BoxGeometry(1,1,1),cylG=new T.CylinderGeometry(1,1,1,12),sphereG=new T.SphereGeometry(1,12,8),coneG=new T.ConeGeometry(1,1,5);
- function mesh(g:T.BufferGeometry,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,parent:T.Object3D=scene,cast=true){if(color==="#505553"&&g===boxG){g=g.clone();const uv=g.attributes.uv,pos=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(x+pos.getX(i)*sx)/5,(z+pos.getZ(i)*sz)/5)}const o=new T.Mesh(g,mats(color));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+ function mesh(g:T.BufferGeometry,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number,parent:T.Object3D=scene,cast=true){
+  if((color==="#505553"||color==="#c8b99d"||color==="#a69b88")&&g===boxG){g=g.clone();const uv=g.attributes.uv,pos=g.attributes.position,norm=g.attributes.normal;
+   const tile=color==="#c8b99d"?coastalFinishMeters.pavers:color==="#a69b88"?coastalFinishMeters.pier:5;
+   for(let i=0;i<uv.count;i++){const wx=x+pos.getX(i)*sx,wy=y+pos.getY(i)*sy,wz=z+pos.getZ(i)*sz;
+    if(color==="#505553"||Math.abs(norm.getY(i))>.5)uv.setXY(i,wx/tile,wz/tile);
+    else if(Math.abs(norm.getX(i))>.5)uv.setXY(i,wz/tile,wy/tile);else uv.setXY(i,wx/tile,wy/tile);
+   }
+  }const o=new T.Mesh(g,mats(color));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
  function box(color:string,x:number,y:number,z:number,w:number,h:number,d:number,parent:T.Object3D=scene,cast=true){return mesh(boxG,color,x,y,z,w,h,d,parent,cast)}
  function cyl(color:string,x:number,y:number,z:number,r:number,h:number,parent:T.Object3D=scene){return mesh(cylG,color,x,y,z,r,h,r,parent)}
  const grass="#a4a57a",sand="#d5ba91",walk="#c5bca9",road="#505553";
@@ -263,7 +271,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);canvas.dataset.harborFinish="local-limestone-cedar";canvas.dataset.harborBenchSlats=String(harbor.stats.benchSlats);canvas.dataset.harborFinishBatches=String(harbor.stats.drawCalls);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
- const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
+ const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);
+ const coastalFinishMaterials={pavers:[mats("#c8b99d"),plaza.surfaceMaterial],pier:[mats("#a69b88")]};const coastalFinishAll=[...coastalFinishMaterials.pavers,...coastalFinishMaterials.pier];const coastBaseColors=coastalFinishAll.map(m=>m.color.clone()),coastBaseRoughness=coastalFinishAll.map(m=>m.roughness);let coastalFinishLoading=false,coastalFinishLoaded=false;canvas.dataset.coastalFinish="flat";canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
  const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);canvas.dataset.marketGoodsAtlas=String(market.stats.goodsAtlas);canvas.dataset.marketDrawBatches=String(market.stats.batches);
  const streetTreeMaterials=makeStreetTreeMaterials();if(streetTreeMaterials.texture)surfaceTextures.push(streetTreeMaterials.texture);
  let streetTreeCount=0,streetTreeTriangles=0,streetTreeCards=0,streetTreeOliveSlots=0;
@@ -702,7 +711,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     const state=stateFor(path);neighbour.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);
     neighbour.rotation.y=state.direction>0?Math.PI:0;scene.add(neighbour);
     const shirtMaterials=new Map<T.Material,T.Material>();
-    copy.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;const tint=(m:T.Material)=>{
+    copy.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=!software;const tint=(m:T.Material)=>{
       if(!(m instanceof T.MeshStandardMaterial)||!["CC0 sand collared shirt and jeans","AMK sculpt skin","CC0 textured short hair"].includes(m.name))return m;
       const old=shirtMaterials.get(m);if(old)return old;const dyed=m.clone();
       if(m.name==="CC0 sand collared shirt and jeans"){if(!characterSurface.wardrobe(dyed,path.shirt))dyed.color.set(path.shirt).lerp(new T.Color("#ffffff"),.60);canvas.dataset.residentWardrobes=String(characterSurface.stats().wardrobes)}
@@ -893,9 +902,10 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
 
   // Refresh the actual skinned silhouettes when nearby bodies move, not just
   // when the player traverses two metres. This is bounded independently of
-  // input and keeps software rendering on a conservative cadence.
+  // input. Software rendering keeps the previous static-map cadence and
+  // lightweight resident contact shading to avoid repeated slow skin passes.
   const shadowKey=highQuality?[person.visible&&walking?[(x*4).toFixed(0),(z*4).toFixed(0),(walkAngle*8).toFixed(0),(jumpY*8).toFixed(0),motion.speed>.12?Math.floor(time/220):0].join(":"):"hidden",...residentsForFrame.filter(n=>n.representation==="hd").map(n=>[n.path.id,(n.state.z*4).toFixed(0),(n.root.rotation.y*8).toFixed(0),n.state.speed>.085?Math.floor(time/220):0].join(":"))].join("|"):"";
-  const animatedShadow=highQuality&&shadowKey!==lastCharacterShadowKey&&time-lastCharacterShadowAt>=(software?750:180);
+  const animatedShadow=highQuality&&!software&&shadowKey!==lastCharacterShadowKey&&time-lastCharacterShadowAt>=180;
   let shadowRefresh=false;if(highQuality&&(shadowDirty||Math.hypot(x-shadowX,z-shadowZ)>1.9||animatedShadow)){shadowRefresh=true;shadowDirty=false;lastCharacterShadowAt=time;lastCharacterShadowKey=shadowKey;shadowX=x;shadowZ=z;sun.target.position.set(x,heightAt(x,z),z);sun.position.set(x+lightDirection.x*70,heightAt(x,z)+lightDirection.y*70,z+lightDirection.z*70);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
   const start=performance.now();canvas.dataset.prepareMs=(start-prepareStart).toFixed(2);
   const routeWasVisible=routeDots.visible,routeEndWasVisible=routeEnd.visible;
@@ -904,7 +914,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   if(software&&fenceGl){if(renderFence)fenceGl.deleteSync(renderFence);renderFence=fenceGl.fenceSync(fenceGl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceIssuedAt=performance.now();if(renderFence)fenceGl.flush()}
   if(photoPose){routeDots.visible=routeWasVisible;routeEnd.visible=routeEndWasVisible}
   const cost=performance.now()-start;renderMsAverage=drawSamples===0?cost:renderMsAverage*.93+cost*.07;drawSamples++;
-  canvas.dataset.renderCount=String(drawSamples);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.shadowRefresh=shadowRefresh?"yes":"no";canvas.dataset.shadowResolution=highQuality?String(sun.shadow.mapSize.x):"off";canvas.dataset.characterShadowCount=highQuality?String(residentsForFrame.filter(n=>n.representation==="hd").length+(person.visible&&walking?1:0)):"0";canvas.dataset.renderMs=cost.toFixed(2);canvas.dataset.renderMeanMs=renderMsAverage.toFixed(2);canvas.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);
+  canvas.dataset.renderCount=String(drawSamples);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.shadowRefresh=shadowRefresh?"yes":"no";canvas.dataset.shadowResolution=highQuality?String(sun.shadow.mapSize.x):"off";canvas.dataset.characterShadowCount=highQuality?String((software?0:residentsForFrame.filter(n=>n.representation==="hd").length)+(person.visible&&walking?1:0)):"0";canvas.dataset.renderMs=cost.toFixed(2);canvas.dataset.renderMeanMs=renderMsAverage.toFixed(2);canvas.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);
   // Use actual consecutive movement frames, not idle gaps, for a modest
   // adaptive rendering-buffer reduction at the selected quality tier.
   const ratio=renderer.getPixelRatio(),cap=qualityPixelRatio(highQuality);
@@ -977,7 +987,35 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   canvas.dataset.foliageOccluded=String(hidden.length);canvas.dataset.foliageOccludedTrees=hidden.join(";");canvas.dataset.foliageOccludedTrunks=String(trunks);
  }
  function recordSurfaceSources(){canvas.dataset.roadSurface=roadMat.map===localRoad?"local-asphalt":"licensed-pbr";canvas.dataset.beachSurface=beachMat.map===localSand?"local-sand":"licensed-pbr";}
- function applyQualityMaterials(v:boolean){for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources()}
+ function applyCoastalFinish(v:boolean){
+  let installed=0;coastalFinishAll.forEach((m,i)=>{
+   const on=v&&Boolean(m.userData.hdMap);
+   const map=on?m.userData.hdMap:null,normal=on?m.userData.hdNormal:null;
+   if(m.map!==map||m.normalMap!==normal){m.map=map;m.normalMap=normal;m.needsUpdate=true}
+   m.color.copy(coastBaseColors[i]);m.roughness=coastBaseRoughness[i];
+   if(on){installed++;m.normalScale.set(.58,.58);m.roughness=weatherMode==="rain"?.69:.93;if(weatherMode==="rain")m.color.multiplyScalar(.86);}
+  });
+  canvas.dataset.coastalFinish=installed===3?"world-scaled-pbr":installed>0?"partial":"flat";
+  canvas.dataset.coastalFinishWet=String(installed>0&&weatherMode==="rain");canvas.dataset.coastalFinishMaterials=String(installed);
+ }
+ async function loadCoastalFinish(){
+  if(coastalFinishLoading||coastalFinishLoaded||disposed)return;coastalFinishLoading=true;
+  try{
+   const load=(kind:"pavers"|"pier",normal:boolean)=>new T.TextureLoader().loadAsync("/models/environment/coastal-"+kind+(normal?"-normal":"-albedo")+".webp").then(tex=>{
+    tex.colorSpace=normal?T.NoColorSpace:T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return tex;
+   });
+   const results=await Promise.allSettled((["pavers","pier"] as const).map(async kind=>{
+    if(coastalFinishMaterials[kind][0].userData.hdMap)return true;
+    const maps=await Promise.allSettled([load(kind,false),load(kind,true)]);
+    if(disposed||maps.some(m=>m.status!=="fulfilled")){for(const m of maps)if(m.status==="fulfilled")m.value.dispose();return false}
+    const [albedo,normal]=maps.map(m=>(m as PromiseFulfilledResult<T.Texture>).value);surfaceTextures.push(albedo,normal);
+    for(const material of coastalFinishMaterials[kind]){material.userData.hdMap=albedo;material.userData.hdNormal=normal}
+    return true;
+   }));
+   if(!disposed){coastalFinishLoaded=results.every(r=>r.status==="fulfilled"&&r.value);applyCoastalFinish(highQuality);requestRender(true)}
+  }finally{coastalFinishLoading=false}
+ }
+ function applyQualityMaterials(v:boolean){for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
  // Frame owner: coalesce state/asset/resize changes, never submit WebGL
  // from a key handler, React commit, ResizeObserver, or loader callback.
  function requestRender(snap=false){if(disposed)return;forceDraw=true;forceCameraSnap=forceCameraSnap||snap}
@@ -1131,7 +1169,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   waterSurfaces.forEach(w=>{const weatherSky=weatherMode!=="clear"?weatherSkies.get(lightMode):undefined;w.setSky(highQuality?(weatherSky??lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setRain(weatherMode==="rain");w.setAtmosphere(weatherMode==="clear"?profile.waterSky:profile.night?"#425873":"#9caaad",weatherMode==="clear"?profile.waterSun:profile.night?"#8299b3":"#c4ced0")})
  }
  function applyWeatherAtmosphere(){const profile=cityLightProfiles[lightMode],wet=weatherMode!=="clear",raining=weatherMode==="rain",rig=cityLightRig(lightMode,weatherMode,highQuality);
-  wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
+  applyCoastalFinish(highQuality);wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
   ambient.color.set(wet?(lightMode==="night"?"#8195b3":"#b5c3ca"):profile.ambientSky);ambient.intensity=rig.ambient;sun.intensity=rig.sun;fill.intensity=rig.fill;scene.environmentIntensity=rig.environment;scene.backgroundIntensity=highQuality&&hdrSky&&scene.background===hdrSky?rig.hdrBackground:1;canvas.dataset.lightRig=JSON.stringify(rig);
   if(scene.fog instanceof T.Fog)scene.fog.color.set(wet?(lightMode==="night"?"#34475e":"#b3bdc1"):profile.fog);
   if(wet){let tex=weatherSkies.get(lightMode);if(!tex){tex=createWeatherSky(lightMode);weatherSkies.set(lightMode,tex);surfaceTextures.push(tex)}scene.background=tex;if(highQuality)scene.environment=tex;canvas.dataset.skySource="local-overcast";scene.backgroundIntensity=1;}
@@ -1242,7 +1280,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
   qualityTier=tier;highQuality=tier==="hd";const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
-  applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials()}
+  applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials();void loadCoastalFinish()}
   waterSurfaces.forEach(w=>w.setQuality(highQuality));
   if(highQuality&&!residentLoaded)void loadResident();
   if(avatarRoot||realAvatarRoot)chooseHumanVisibility();else if(tier==="lite"){canvas.dataset.avatarModel="lite";canvas.dataset.avatarPortrait="amk-stylized-local"}
@@ -1254,6 +1292,6 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   pendingQualityReset=true;scaleState=initialRenderScale;pendingScale=null;scaleAdjustments=0;canvas.dataset.renderScaleReason="quality-selected";renderer.shadowMap.enabled=highQuality;resize();
  }
  function dispose(){if(disposed)return;motionQuery.removeEventListener("change",syncMotionPreference);window.removeEventListener("online",kioskReconnected);if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());characterSurface.dispose();traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});for(const leaf of localFoliage){geo.add(leaf.full);geo.add(leaf.trunk)}geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();if(renderFence)fenceGl?.deleteSync(renderFence);renderFence=null;renderer.dispose();canvas.remove()}
- window.addEventListener("online",kioskReconnected);canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();applyPendingViewport();setCamera(true);forceDraw=false;forceCameraSnap=false;draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadResident();void loadRealHuman();void loadHDMaterials()}else if(qualityTier==="balanced")void loadRealHuman();else canvas.dataset.avatarModel="lite";
+ window.addEventListener("online",kioskReconnected);canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();applyPendingViewport();setCamera(true);forceDraw=false;forceCameraSnap=false;draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadResident();void loadRealHuman();void loadHDMaterials();void loadCoastalFinish()}else if(qualityTier==="balanced")void loadRealHuman();else canvas.dataset.avatarModel="lite";
  return {keys,enterInterior,exitInterior,interactInterior,boardBoat,boardSwim,dockBoat,returnBoat,waypoint,scenery,reset,restorePractice,jump,setGuideRoute,setGaragePaint,setPhotoOpen,setPhotoPose,capturePhoto,setCalmMotion,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setLightMode,setWeather,toggleExhibit,setTop(v){if(boatRide||inside)return;top=v;inspect=false;requestRender(true)},setFollowPreset(v){if(disposed||photoPose)return;followPreset=normalizeFollowCamera(v);followZoom=1;framingCache=null;top=false;inspect=false;requestRender(true)},resetFollowView,setResidentConversation,setLookSensitivity(v){lookSensitivity=normalizeLookSensitivity(v);canvas.dataset.lookSensitivity=lookSensitivity},setInspect(v){if(boatRide||inside)return;inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true},setPaused(v,publishState=false){if(v)releaseLook();paused=v;canvas.dataset.simulationPaused=String(v);clear();if(publishState)publish();if(!v)requestRender()},setActive(v){if(!v)releaseLook();if(active===v)return;active=v;canvas.dataset.simulationActive=String(v);if(!v)clear();else requestRender(true)},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);requestRender()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);requestRender();publish()},breakCrate(id){return destroyCrate(id)},orbit(delta){if(photoPose)return;if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
 }

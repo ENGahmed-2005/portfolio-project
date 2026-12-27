@@ -1,9 +1,10 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {coastalFinishMeters} from "@/lib/cityCoastalFinish";
 
 import {arcadeZ,piers,islands,coastalPlazaObstacles,coastalPlazaBounds} from "@/lib/cityCoastalPlazaData";
 export {coastalPlazaObstacles,coastalPlazaBounds};
-type Batch="paving"|"stone"|"timber"|"cloth"|"plant"|"sign";
+type Batch="surface"|"paving"|"stone"|"timber"|"cloth"|"plant"|"sign";
 type Vec={x:number;z:number};
 const pale="#e1d1b0",honey="#c3ad89",light="#eee0c1",warm="#ad966f",teal="#607a72";
 
@@ -22,6 +23,7 @@ function random(seed=136523){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1
 export function addCityCoastalPlaza(scene:T.Object3D){
  const group=new T.Group();group.name="Harbour courtyard / coastal plaza";scene.add(group);
  const labels=plaque(),rng=random(),materials:Record<Batch,T.MeshStandardMaterial>={
+  surface:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   paving:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   stone:new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),
   timber:new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),
@@ -29,7 +31,7 @@ export function addCityCoastalPlaza(scene:T.Object3D){
   plant:new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),
   sign:new T.MeshStandardMaterial({vertexColors:true,map:labels,roughness:.9}),
  };
- const pieces:Record<Batch,T.BufferGeometry[]>={paving:[],stone:[],timber:[],cloth:[],plant:[],sign:[]};
+ const pieces:Record<Batch,T.BufferGeometry[]>={surface:[],paving:[],stone:[],timber:[],cloth:[],plant:[],sign:[]};
  const raw=[new T.BoxGeometry(1,1,1),new T.CylinderGeometry(.5,.43,1,8),new T.IcosahedronGeometry(.5,0),new T.PlaneGeometry(1,1)];
  const [cube,cyl,leaf,plane]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
  const matrix=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),tint=new T.Color();
@@ -49,7 +51,7 @@ export function addCityCoastalPlaza(scene:T.Object3D){
  }
  function triangles(b:Batch,c:string,verts:number[],variance=0){
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));const uv=new Float32Array(verts.length*2/3);
-  for(let i=0;i<verts.length/3;i++){uv[i*2]=verts[i*3]*.2;uv[i*2+1]=verts[i*3+2]*.2;}
+  for(let i=0;i<verts.length/3;i++){uv[i*2]=verts[i*3]*(b==="surface"?1/coastalFinishMeters.pavers:.2);uv[i*2+1]=verts[i*3+2]*(b==="surface"?1/coastalFinishMeters.pavers:.2);}
   g.setAttribute("uv",new T.BufferAttribute(uv,2));g.computeVertexNormals();paint(g,b,c,variance);
  }
  function polygon(b:Batch,color:string,ring:Vec[],y:number,variance=0){
@@ -61,9 +63,9 @@ export function addCityCoastalPlaza(scene:T.Object3D){
  }
  // An oblique, chamfered piazzetta, connected by the existing sidewalk.
  const outline=[{x:-101.05,z:49.05},{x:-99.2,z:47.22},{x:-89.25,z:47.17},{x:-84.30,z:49.22},{x:-84.45,z:55.95},{x:-86.12,z:57.66},{x:-99.80,z:57.60},{x:-100.91,z:55.56}];
- polygon("paving",warm,outline,.117,.045);
+ polygon("surface",warm,outline,.117,.045);
  const inset=outline.map(v=>({x:-92.9+(v.x+92.9)*.955,z:52.45+(v.z-52.45)*.93}));
- polygon("paving","#d6c5a3",inset,.126,.045);
+ polygon("surface","#d6c5a3",inset,.126,.045);
  // Stone paving bands in an accent tone; seams are decorative, flush and
  // deliberately spaced in irregular lengths rather than a city-wide grid.
  for(let i=0;i<outline.length;i++){
@@ -195,5 +197,5 @@ export function addCityCoastalPlaza(scene:T.Object3D){
   const mesh=new T.Mesh(g,materials[b]);mesh.castShadow=b==="stone"||b==="cloth"||b==="plant";mesh.receiveShadow=true;group.add(mesh);batches++;
  }
  [...raw,cube,cyl,leaf,plane].forEach(g=>g.dispose());
- return {group,textures:labels?[labels]:[],stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length},obstacles:coastalPlazaObstacles};
+ return {group,surfaceMaterial:materials.surface,textures:labels?[labels]:[],stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length},obstacles:coastalPlazaObstacles};
 }
