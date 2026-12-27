@@ -1,0 +1,44 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
+try{
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
+ fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
+ fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
+ // No renderer here: mock canvas drawing only; inspect the actual Three
+ // geometry/material objects. Separate Chromium tests prove real pixels.
+ const noop=()=>{},ctx=new Proxy({}, {get:(o,k)=>k==='createLinearGradient'?()=>({addColorStop:noop}):o[k]??noop,set:(o,k,v)=>(o[k]=v,true)});
+ global.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+ const {createInteriorScene}=require(path.join(dir,'components/cityInteriorScene.js'));
+ const {interiorObstacles,INTERIOR_ORIGIN}=require(path.join(dir,'lib/cityInterior.js'));
+ for(const id of ['building-89','building-90','building-91','building-92']){
+  const scene=new T.Scene(),room=createInteriorScene(scene,id,'home'),meshes=[];
+  room.root.updateMatrixWorld(true);room.root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  const rounded=meshes.filter(o=>o.geometry.type==='RoundedBoxGeometry');
+  assert(rounded.length<=4&&rounded.length>=3);assert.equal(rounded.reduce((sum,m)=>sum+m.count,0),44);assert.equal(new Set(rounded.map(m=>m.geometry)).size,1);
+  for(const m of rounded){
+   assert(m.isInstancedMesh);
+   m.geometry.computeBoundingBox();const matrix=new T.Matrix4();
+   for(let i=0;i<m.count;i++){
+    m.getMatrixAt(i,matrix);const box=m.geometry.boundingBox.clone().applyMatrix4(matrix);
+    assert(interiorObstacles.slice(1).some(o=>box.min.x>=o.x-o.w/2-.002&&box.max.x<=o.x+o.w/2+.002&&box.min.z>=o.z-o.d/2-.002&&box.max.z<=o.z+o.d/2+.002),box);
+   }
+   assert(m.material.map&&m.material.roughness===.98);
+   const pos=m.geometry.attributes.position;assert(Array.from(pos.array).every(Number.isFinite));
+  }
+  const triangles=rounded.reduce((sum,m)=>sum+m.count*m.geometry.attributes.position.count/3,0);assert(triangles<=5000,triangles);
+  const lamps=meshes.filter(o=>o.geometry.type==='CylinderGeometry'&&o.position.x===1.92);
+  assert.equal(lamps.length,3);const shade=lamps.find(m=>m.material.emissiveIntensity===.75);assert(shade&&shade.geometry.parameters.openEnded);
+  const light=room.root.children.find(o=>o.isPointLight);assert.equal(light.intensity,40);
+  assert(!room.toggleLight());assert.equal(light.intensity,5);assert.equal(shade.material.emissiveIntensity,0);
+  assert(room.toggleLight());assert.equal(light.intensity,40);assert.equal(shade.material.emissiveIntensity,.75);
+  let disposed=0;const g=rounded[0].geometry;g.addEventListener('dispose',()=>disposed++);const cloth=rounded[0].material.map;cloth.addEventListener('dispose',()=>disposed++);rounded[0].addEventListener('dispose',()=>disposed++);
+  room.dispose();assert.equal(disposed,3);assert.equal(scene.children.length,0);
+  console.log(id,rounded.length,triangles,'shared bounded upholstery, lamp, disposal');
+ }
+ for(const [id,kind] of [['building-88','shop'],['skills',undefined],['menupilot',undefined]]){
+  const scene=new T.Scene(),room=createInteriorScene(scene,id,kind);let rounded=0;room.root.traverse(o=>{if(o.isMesh&&o.geometry.type==='RoundedBoxGeometry')rounded++});
+  assert.equal(rounded,0);assert(!room.root.userData.homeFurnishing);room.dispose();
+ }
+ console.log('PASS all four original home palettes, bounded furniture and existing non-home rooms');
+}finally{fs.rmSync(dir,{recursive:true,force:true})}

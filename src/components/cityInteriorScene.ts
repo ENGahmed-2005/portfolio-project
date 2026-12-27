@@ -1,4 +1,5 @@
 import * as T from "three";
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,homeDecor,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
@@ -12,6 +13,38 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
  if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
+ // Home furnishings are a local, original design. A shared low-segment
+ // bevel softens upholstery; the two tiny procedural textures use no assets.
+ const rounded=ordinaryHome?new RoundedBoxGeometry(1,1,1,1,.13):null;
+ if(rounded)decorGeometries.push(rounded);
+ let woven:T.CanvasTexture|null=null,glass:T.MeshStandardMaterial|null=null;
+ const clothMaterials=new Map<string,T.MeshStandardMaterial>(),clothMatrices=new Map<T.MeshStandardMaterial,T.Matrix4[]>(),furnitureInstances:T.InstancedMesh[]=[];
+ if(ordinaryHome){
+  const cloth=document.createElement("canvas");cloth.width=cloth.height=128;
+  const c=cloth.getContext("2d");
+  if(c){
+   c.fillStyle="#cfcac0";c.fillRect(0,0,128,128);
+   for(let i=0;i<128;i+=2){c.fillStyle=i%4?"#dcd8d0":"#bcb8af";c.fillRect(i,0,1,128);c.fillStyle="#ffffff24";c.fillRect(0,i,128,1)}
+   woven=new T.CanvasTexture(cloth);woven.colorSpace=T.SRGBColorSpace;woven.wrapS=woven.wrapT=T.RepeatWrapping;woven.repeat.set(3,3);textures.push(woven);
+  }
+  const pane=document.createElement("canvas");pane.width=128;pane.height=192;const g=pane.getContext("2d");
+  if(g){
+   const grad=g.createLinearGradient(0,0,0,192);grad.addColorStop(0,"#dae3de");grad.addColorStop(.54,"#b6c4ba");grad.addColorStop(1,"#9ba9a0");g.fillStyle=grad;g.fillRect(0,0,128,192);
+   // Frosted, diffuse glazing; deliberately not a simulation of a view outside.
+   g.fillStyle="#f7f5de30";g.beginPath();g.moveTo(0,0);g.lineTo(51,0);g.lineTo(96,192);g.lineTo(61,192);g.closePath();g.fill();
+   let seed=90211;for(let i=0;i<2400;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=(seed>>>9)%128;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const y=(seed>>>9)%192;g.fillStyle=i%2?"#ffffff15":"#5c6e6412";g.fillRect(x,y,1,1)}
+   const t=new T.CanvasTexture(pane);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;textures.push(t);glass=new T.MeshStandardMaterial({map:t,roughness:.88});unique.push(glass);
+  }
+  root.userData.homeFurnishing="rounded-cloth-v1";
+ }
+ function soft(c:string,x:number,y:number,z:number,w:number,h:number,d:number,tilt=0){
+  if(!rounded){box(c,x,y,z,w,h,d);return}
+  let material=clothMaterials.get(c);if(!material){material=new T.MeshStandardMaterial({color:c,map:woven,roughness:.98});clothMaterials.set(c,material);unique.push(material)}
+  const transforms=clothMatrices.get(material)??[];
+  transforms.push(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),tilt),new T.Vector3(w,h,d)));
+  clothMatrices.set(material,transforms);
+ }
+
  // Locally painted generic shelf labels; one atlas and batched label mesh.
  const stockColors=["#9e6b3e","#42644a","#d2b476","#657f91"];
  const stockArt=[["قهوة","COFFEE"],["شاي","TEA"],["أرز","RICE"],["صابون","SOAP"]];
@@ -86,7 +119,19 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
    if(layout==="home"){
     // Dining and writing surface, a runner and books.
     box(spec.accent,0,1.07,o.z,2.9,.025,.64);
-    for(const x of [-1.25,.95]){box("#cfaf79",x,1.12,o.z,.42,.09,.31);box(linen,x+.02,1.18,o.z,.33,.04,.24)}
+    // Recessed plinth, four framed cabinet fronts and small metal pulls.
+    const face=o.z+o.d*.445;
+    box("#5e4934",o.x,.092,face,o.w*.87,.13,.045);
+    for(const dx of [-1.56,-.52,.52,1.56]){
+     box("#9f7950",o.x+dx,.52,face,1.00,.72,.04);
+     box("#b28d61",o.x+dx,.52,face+.022,.77,.50,.02);
+     box("#513f30",o.x+dx,.52,face+.036,.16,.043,.037);
+    }
+    for(const x of [-1.25,.95]){
+     box("#d4c6a9",x,1.105,o.z,.43,.055,.315);
+     box("#9a6947",x,1.14,o.z,.44,.018,.324);box("#9a6947",x,1.07,o.z,.44,.014,.324);
+     box("#e6dcc5",x+.02,1.17,o.z,.33,.04,.24);box("#6c8270",x+.02,1.196,o.z,.34,.014,.25)
+    }
    }else if(layout==="cafe"||layout==="shop"){
     // Service counter, in-world point of sale and ceramic cups.
     box("#253d3b",-1.25,1.23,o.z,.65,.39,.15);
@@ -103,11 +148,25 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
    }
   }else if(layout==="home"||layout==="contact"||layout==="cafe"){
    // Upholstered seating faces the aisle. Fit within existing obstacle.
-   box(darkWood,o.x,.24,o.z,o.w*.91,.44,o.d*.88);
-   box(linen,o.x,.53,o.z,o.w*.76,.21,o.d*.86);
-   box(spec.accent,o.x+side*o.w*.35,.93,o.z,.34,.75,o.d*.90);
-   for(let end of [-1,1])box(spec.accent,o.x,.72,o.z+end*o.d*.39,o.w*.84,.30,.20);
-   for(let j=0;j<3;j++)box(j%2?spec.accent:"#c5b28d",o.x+side*.2,.70,o.z+(j-1)*o.d*.24,.32,.30,.42);
+   if(ordinaryHome){
+    box(darkWood,o.x,.18,o.z,o.w*.89,.25,o.d*.87);
+    for(const dx of [-.32,.32])for(const dz of [-.34,.34])box("#725138",o.x+dx*o.w,.075,o.z+dz*o.d,.13,.15,.13);
+    soft(decor?.cloth??linen,o.x,.39,o.z,o.w*.89,.25,o.d*.88);
+    // Individual seat cushions, gently rounded backrests and broad armrests.
+    for(let j=0;j<3;j++){
+     const z=o.z+(j-1)*o.d*.265;
+     soft(linen,o.x-side*.06,.57,z,o.w*.66,.21,o.d*.252);
+     soft(decor?.cloth??spec.accent,o.x+side*o.w*.31,.94,z,.30,.68,o.d*.255);
+    }
+    for(const end of [-1,1])soft(decor?.cloth??spec.accent,o.x,.72,o.z+end*o.d*.411,o.w*.88,.42,o.d*.15);
+    for(const end of [-1,1])soft(end===1?decor?.edge??linen:decor?.motif??spec.accent,o.x+side*.18,.81,o.z+end*o.d*.26,.31,.37,.39,end*.10);
+   }else{
+    box(darkWood,o.x,.24,o.z,o.w*.91,.44,o.d*.88);
+    box(linen,o.x,.53,o.z,o.w*.76,.21,o.d*.86);
+    box(spec.accent,o.x+side*o.w*.35,.93,o.z,.34,.75,o.d*.90);
+    for(let end of [-1,1])box(spec.accent,o.x,.72,o.z+end*o.d*.39,o.w*.84,.30,.20);
+    for(let j=0;j<3;j++)box(j%2?spec.accent:"#c5b28d",o.x+side*.2,.70,o.z+(j-1)*o.d*.24,.32,.30,.42);
+   }
   }else if(layout==="library"||layout==="shop"){
    // Open shelving, narrow books/products with deliberately varied spines.
    box(darkWood,o.x+side*o.w*.38,1.15,o.z,.17,2.3,o.d*.90);
@@ -130,6 +189,10 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
     for(let j=0;j<3;j++)box(spec.accent,o.x,1.25,o.z-o.d*.29+j*o.d*.29,.47,.39,.39);
    }
   }
+ }
+ // One instance batch per fabric colour instead of one draw per cushion.
+ if(rounded)for(const [material,transforms] of clothMatrices){
+  const mesh=new T.InstancedMesh(rounded,material,transforms.length);transforms.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;root.add(mesh);furnitureInstances.push(mesh);
  }
  if(id==="skills"){
   // Three original practice display panels on the existing physical desk.
@@ -161,7 +224,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
   for(const z of [-6,0,6]){
    box(style.trim,side*7.80,2.54,z,.10,2.14,2.68);
    box("#314a49",side*7.72,2.54,z,.06,1.91,2.45);
-   box("#bacbc5",side*7.68,2.54,z,.025,1.75,2.29);
+   const pane=box("#bacbc5",side*7.68,2.54,z,.025,1.75,2.29);if(glass)pane.material=glass;
    box("#e8ddbd",side*7.65,2.54,z,.03,1.72,.055);
    box("#e8ddbd",side*7.65,2.54,z,.03,.065,2.27);
    box(style.trim,side*7.72,1.52,z,.22,.15,2.76);
@@ -192,9 +255,17 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const ceilingPanels:T.MeshBasicMaterial[]=[];for(const z of [5,0,-5]){const lamp=new T.Mesh(geo,new T.MeshBasicMaterial({color:"#fff1c7"}));unique.push(lamp.material);ceilingPanels.push(lamp.material);lamp.scale.set(3.3,.06,.32);lamp.position.set(0,4.40,z);root.add(lamp)}
  const illumination=new T.PointLight("#fff2d6",40,20,2);illumination.position.set(0,3.9,0);root.add(illumination);
  // A room fixture changes actual lighting, purely local and reversible.
- const fixture=box("#896c3e",1.92,1.22,-5.65,.18,.40,.18),shade=box("#e2c791",1.92,1.47,-5.65,.35,.19,.35);
- const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72});shade.material=lampMaterial;unique.push(lampMaterial);
+ const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72,side:ordinaryHome?T.DoubleSide:T.FrontSide});unique.push(lampMaterial);
+ if(ordinaryHome){
+  const fixture=(g:T.BufferGeometry,material:T.Material,y:number)=>{decorGeometries.push(g);const mesh=new T.Mesh(g,material);mesh.position.set(1.92,y,-5.65);mesh.receiveShadow=true;root.add(mesh)};
+  fixture(new T.CylinderGeometry(.14,.17,.045,16),mat("#8b7043"),1.09);
+  fixture(new T.CylinderGeometry(.027,.034,.29,12),mat("#9e814c"),1.25);
+  fixture(new T.CylinderGeometry(.105,.202,.26,20,1,true),lampMaterial,1.48);
+  fixture(new T.TorusGeometry(.199,.012,5,20).rotateX(Math.PI/2),mat("#c5a775"),1.35);
+ }else{
+  box("#896c3e",1.92,1.22,-5.65,.18,.40,.18);box("#e2c791",1.92,1.47,-5.65,.35,.19,.35).material=lampMaterial;
+ }
  let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanels.forEach(m=>m.color.set(lightOn?"#fff1c7":"#716957"));return lightOn}
  
- return {root,id,toggleLight,dispose(){scene.remove(root);geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,id,toggleLight,dispose(){scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
