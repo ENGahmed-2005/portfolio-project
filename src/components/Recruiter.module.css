@@ -20,3 +20,25 @@
 .sheet div bdi{background:#dce8dc;padding:4px 9px;border-radius:6px}
 .sheet article a{margin-top:16px;border-top:1px solid #b7c9be;font-weight:600}
 @media(max-width:480px){.sheet nav{gap:10px;font-size:13px}.sheet article{padding:18px}}
+.workNote{color:#c6d8cf;font-size:14px;max-width:66ch;margin-block:0 20px!important}
+.preview{margin-top:14px;min-width:0}
+.previewButton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:1px solid #799487;border-radius:8px;background:transparent;color:#173730;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.previewButton:hover,.previewButton[aria-expanded=true]{background:#e0eae0;border-color:#466658}
+.previewButton:focus-visible,.previewNotice button:focus-visible{outline:3px solid #315e4c;outline-offset:3px}
+.previewFigure{margin:12px 0 0;padding:8px;background:#e9e4d7;border-radius:8px;overflow:hidden}
+.previewFigure[hidden]{display:none}
+.previewImage{display:block;width:100%;height:270px;object-fit:contain;object-position:center;border-radius:5px}
+.previewImage[data-preview-loaded=no]{visibility:hidden;height:0;max-height:0}
+.previewFigure figcaption{font-size:12px;line-height:1.55;color:#3f5548;margin:7px 2px 2px}
+.sheet .previewNotice{font-size:13px;line-height:1.5;margin:4px 2px 10px}
+.previewNotice button{min-height:40px;text-decoration:underline;font:inherit;font-weight:600;color:#173730;border:0;background:transparent;cursor:pointer}
+.demoArchive{border-top:1px solid #567169;margin-top:32px;padding-top:24px}
+.demoArchive>p{color:#c6d8cf;font-size:14px;margin-bottom:14px}
+.demoArchive ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.demoArchive li{min-width:0;border:1px solid #567169;border-radius:10px;padding:14px 16px}
+.demoArchive li p{font-size:13px;margin:4px 0;color:#c6d8cf}
+.demoArchive li a{display:inline-block;color:#efc785;margin-inline-end:18px;font-size:14px;min-height:44px}
+
+.sheet>section{align-items:start}
+.sheet>section>article>div{margin-top:0}
+@media(max-width:480px){.previewImage{height:290px}}
