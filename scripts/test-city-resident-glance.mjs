@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {residentGlanceTarget,stepResidentGlance,RESIDENT_GLANCE_MAX} from '../src/lib/cityResidentGlance.ts';
+const path={id:'market-west',x:-83.35,minZ:24.2,maxZ:38.1,startZ:34.5,direction:1,shirt:'#fff'};
+const state={z:37,direction:1,speed:0,yielding:true};
+const subject={x:-84.23,z:38.85},opposite={x:-82.47,z:38.85};
+const t=residentGlanceTarget(path,state,subject);assert(t<-.15&&t>=-RESIDENT_GLANCE_MAX);assert(Math.abs(t+residentGlanceTarget(path,state,opposite))<1e-10);
+assert.equal(residentGlanceTarget(path,state,{x:-84.23,z:32}),0);assert.equal(residentGlanceTarget(path,state,{x:-83.35,z:35}),0);assert.equal(residentGlanceTarget(path,state,subject,false),0);
+let v=0;for(let i=0;i<30;i++)v=stepResidentGlance(v,path,state,subject,.033,true);assert(Math.abs(v-t)<.005);const first=v;
+for(let i=0;i<50;i++)v=stepResidentGlance(v,path,state,{x:-90,z:38},.033,true);assert.equal(v,0);
+assert.equal(stepResidentGlance(first,path,state,subject,.1,false),0);
+console.log('PASS symmetric bounded head glance, eased return, rear/far/reduced off, pure path unchanged');

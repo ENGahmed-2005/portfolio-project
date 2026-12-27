@@ -61,6 +61,7 @@ import {avatarCadence,airbornePose,residentWalkCadence} from "@/lib/cityAvatarMo
 import {RESIDENT_CACHE_LIMIT,residentCacheVictim} from "@/lib/cityResidentCache";
 import {neutralAvatarPresence,stepAvatarPresence} from "@/lib/cityAvatarPresence";
 import {createAvatarPresenceRig} from "@/lib/cityAvatarPresenceRig";
+import {stepResidentGlance} from "@/lib/cityResidentGlance";
 import {applyPortraitToPlayer} from "./cityPortraitAvatar";
 import {makeAvatarJumpClip,makeAvatarHelmClip,makeAvatarSwimClip} from "./cityAvatarJump";
 import {addCityWayfinding} from "./cityWayfinding";
@@ -677,9 +678,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetAvatarPresence();resetSteering()}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
  const characterSurface=createCharacterSurface();
- const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>();let residentCacheTick=0,residentCacheEvictions=0;
+ const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number;gazeRig:ReturnType<typeof createAvatarPresenceRig>};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>(),residentGlances=new Map<string,number>();let residentCacheTick=0,residentCacheEvictions=0;
  function disposeNeighbour(n:ResidentVisual){
-  n.mixer.stopAllAction();n.mixer.uncacheRoot(n.model);scene.remove(n.root);
+  n.gazeRig?.restore();residentGlances.delete(n.path.id);n.mixer.stopAllAction();n.mixer.uncacheRoot(n.model);scene.remove(n.root);
   const bones=new Set<T.Skeleton>();n.model.traverse(o=>{if(o instanceof T.SkinnedMesh)bones.add(o.skeleton)});for(const skeleton of bones)skeleton.dispose();
   for(const material of n.materials)material.dispose();const index=neighbours.indexOf(n);if(index>=0)neighbours.splice(index,1);
   if(!neighbours.some(other=>other.path.shirt===n.path.shirt))characterSurface.releaseWardrobe(n.path.shirt);
@@ -691,7 +692,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   ...localResidents.flatMap(n=>n.path&&n.visual.root.visible?[{root:n.visual.root,path:n.path,state:stateFor(n.path),motion:stateFor(n.path).speed>.085?"Walk":"Idle",representation:"local",cadence:null,stature:null}]:[])
  ]}
  let residentConversationId:string|null=null,lastResidentConversationId:string|null=null;
- function setResidentConversation(id:string|null){residentConversationId=id;requestRender(true)}
+ function setResidentConversation(id:string|null){residentConversationId=id;if(id)residentGlances.delete(id);requestRender(true)}
  function placeResident(root:T.Group,path:PedestrianPath,state:PedestrianState){root.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);root.rotation.y=pedestrianFacingYaw(path,state,{x,z},residentConversationId===path.id)}
  function prepareLocalResidents(){
   const paths=selectPedestrianPaths({x,z},!top&&arena.state.status==="idle");
@@ -805,7 +806,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     const mixer=new T.AnimationMixer(copy),wc=gltf.animations.find(a=>a.name==="Walk"),ic=gltf.animations.find(a=>a.name==="Idle");
     const walk=wc?mixer.clipAction(wc):undefined,idle=ic?mixer.clipAction(ic):undefined;
     idle?.play();mixer.update(.22);
-    neighbour.visible=false;shadowDirty=true;selectedKey="uninitialized";neighbours.push({root:neighbour,model:copy,mixer,path,state,idle,walk,stature,motion:"Idle",materials:[...shirtMaterials.values()],lastUsed:residentCacheTick});forceDraw=true;
+    neighbour.visible=false;shadowDirty=true;selectedKey="uninitialized";neighbours.push({root:neighbour,model:copy,mixer,path,state,idle,walk,stature,motion:"Idle",materials:[...shirtMaterials.values()],lastUsed:residentCacheTick,gazeRig:createAvatarPresenceRig(copy,neighbour)});forceDraw=true;
    };
    prepareNeighbours=()=>{
     const enabled=highQuality&&!top&&arena.state.status==="idle";
@@ -933,9 +934,24 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(residentConversationId||lastResidentConversationId){
    const rows=visibleResidents();let facing:unknown=null;
    for(const row of rows)if(row.path.id===residentConversationId||row.path.id===lastResidentConversationId){const engaged=row.path.id===residentConversationId;row.root.rotation.y=pedestrianFacingYaw(row.path,row.state,{x,z},engaged);if(engaged)facing={id:row.path.id,x:row.path.x,z:row.state.z,yaw:row.root.rotation.y,playerX:x,playerZ:z}}
-   if(residentConversationId&&residentConversationId!==lastResidentConversationId){const n=neighbours.find(v=>v.path.id===residentConversationId&&v.root.visible);if(n){n.walk?.stop();n.idle?.reset().play();n.mixer.update(0);n.motion="Idle"}const local=localResidents.find(v=>v.path?.id===residentConversationId);local?.visual.animate(0,0)}
+   if(residentConversationId&&residentConversationId!==lastResidentConversationId){const n=neighbours.find(v=>v.path.id===residentConversationId&&v.root.visible);if(n){n.gazeRig?.restore();n.walk?.stop();n.idle?.reset().play();n.mixer.update(0);n.motion="Idle"}const local=localResidents.find(v=>v.path?.id===residentConversationId);local?.visual.animate(0,0)}
    canvas.dataset.residentTalkFacing=JSON.stringify(facing);lastResidentConversationId=residentConversationId;
-  }refreshHDProps();updateFoliageOcclusion();refreshRoadsterVisual();recordSteering();recordRoadsterLighting();
+  }
+  const activeResidentIds=new Set(visibleResidents().map(r=>r.path.id));
+  for(const id of residentGlances.keys())if(!activeResidentIds.has(id))residentGlances.delete(id);
+  const glances:{id:string;degrees:number;representation:string}[]=[];
+  if(reduced)residentGlances.clear();
+  for(const n of neighbours)if(n.root.visible){
+   const angle=reduced||residentConversationId===n.path.id?0:residentGlances.get(n.path.id)??0;
+   n.gazeRig?.apply({...neutralAvatarPresence(n.root.rotation.y),headYaw:angle});
+   glances.push({id:n.path.id,degrees:Number((n.gazeRig?angle*180/Math.PI:0).toFixed(2)),representation:"hd"});
+  }
+  for(const n of localResidents)if(n.path&&n.visual.root.visible){
+   const angle=reduced||residentConversationId===n.path.id?0:residentGlances.get(n.path.id)??0,applied=n.visual.look(angle);
+   glances.push({id:n.path.id,degrees:Number((applied?angle*180/Math.PI:0).toFixed(2)),representation:"local"});
+  }
+  canvas.dataset.residentGlances=JSON.stringify(glances);
+  refreshHDProps();updateFoliageOcclusion();refreshRoadsterVisual();recordSteering();recordRoadsterLighting();
   const residentsForFrame=visibleResidents();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:residentsForFrame.map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
@@ -1240,13 +1256,18 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
     old?.fadeOut(.18);next?.reset().fadeIn(.18).play();n.motion=motion;
    }
    if(n.walk)n.walk.timeScale=residentWalkCadence(n.state.speed,n.stature);
-   n.mixer.update(dt);if(Math.abs(n.state.z-before.z)>.001)pedestriansMoving=true;
+   n.gazeRig?.restore();n.mixer.update(dt);
+   const oldGlance=residentGlances.get(n.path.id)??0,nextGlance=stepResidentGlance(oldGlance,n.path,n.state,{x,z},dt,walking&&!inside&&!boatRide&&residentConversationId!==n.path.id);
+   residentGlances.set(n.path.id,nextGlance);
+   if(Math.abs(n.state.z-before.z)>.001||Math.abs(nextGlance-oldGlance)>.003)pedestriansMoving=true;
   }
   for(const n of localResidents)if(n.path&&n.visual.root.visible&&!reduced){
    const path=n.path,before=stateFor(path),state=stepPedestrian(path,before,dt,{x,z},walking&&car.visible?parked:undefined);
    pedestrianStates.set(path.id,state);placeResident(n.visual.root,path,state);
    n.visual.animate(state.z-before.z,state.speed);
-   if(Math.abs(state.z-before.z)>.001||state.speed!==before.speed)pedestriansMoving=true;
+   const oldGlance=residentGlances.get(path.id)??0,nextGlance=stepResidentGlance(oldGlance,path,state,{x,z},dt,walking&&!inside&&!boatRide&&residentConversationId!==path.id);
+   residentGlances.set(path.id,nextGlance);
+   if(Math.abs(state.z-before.z)>.001||state.speed!==before.speed||Math.abs(nextGlance-oldGlance)>.003)pedestriansMoving=true;
   }
   if(arena.state.status==="playing"){const serial=arena.state.eventSerial;arena.update(dt,x,z,{sprinting:keys.boost&&(throttle!==0||turn!==0)});arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set(arena.state.ringWarning?"#ffad73":"#66dcae");changed=true;
    if(arena.state.eventSerial!==serial){const event=arena.state.lastEvent;if(event?.startsWith("pickup"))callbacks.onArenaCue?.("collect");else if(event==="wave_clear"||event==="won")callbacks.onArenaCue?.("stage");else if(event==="damage")callbacks.onArenaCue?.("wrong")}
