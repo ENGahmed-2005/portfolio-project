@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {roadsterDetail} from "../src/lib/cityRoadsterDetail.ts";
+const base={tier:"hd",loaded:true,carVisible:true,walking:true,top:false,photoCar:false,inspection:false,distance:4,previousDetailed:false};
+const decision=(x={})=>roadsterDetail({...base,...x});
+assert.equal(decision(),"detailed");
+assert.equal(decision({distance:29,previousDetailed:true}),"detailed");
+assert.equal(decision({distance:35,previousDetailed:true}),"local");
+assert.equal(decision({distance:29}),"local");
+assert.equal(decision({distance:25}),"detailed");
+assert.equal(decision({top:true}),"local");
+assert.equal(decision({top:true,photoCar:true,distance:180}),"detailed");
+assert.equal(decision({distance:180,inspection:true}),"detailed");
+assert.equal(decision({walking:false,distance:80}),"detailed");
+assert.equal(decision({tier:"lite",photoCar:true}),"local");
+assert.equal(decision({loaded:false}),"local");
+assert.equal(decision({carVisible:false,photoCar:true}),"hidden");
+assert.equal(decision({distance:NaN}),"local");
+console.log("PASS parked car LOD hysteresis, photo/inspection and driving priority, aerial/Lite fallback");

@@ -91,6 +91,7 @@ import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
 import {prepareRoadsterLampRig} from "./cityRoadsterLampRig";
 import {idleRoadsterSignal,stepRoadsterSignal,takeRoadsterFrame,roadsterLampLevels} from "@/lib/cityRoadsterSignal";
+import {roadsterDetail} from "@/lib/cityRoadsterDetail";
 import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAngle,type SteeringPivot,type RoadsterSteeringRig} from "./cityVehicleSteering";
 import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
@@ -901,7 +902,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    for(const row of rows)if(row.path.id===residentConversationId||row.path.id===lastResidentConversationId){const engaged=row.path.id===residentConversationId;row.root.rotation.y=pedestrianFacingYaw(row.path,row.state,{x,z},engaged);if(engaged)facing={id:row.path.id,x:row.path.x,z:row.state.z,yaw:row.root.rotation.y,playerX:x,playerZ:z}}
    if(residentConversationId&&residentConversationId!==lastResidentConversationId){const n=neighbours.find(v=>v.path.id===residentConversationId&&v.root.visible);if(n){n.walk?.stop();n.idle?.reset().play();n.mixer.update(0);n.motion="Idle"}const local=localResidents.find(v=>v.path?.id===residentConversationId);local?.visual.animate(0,0)}
    canvas.dataset.residentTalkFacing=JSON.stringify(facing);lastResidentConversationId=residentConversationId;
-  }refreshHDProps();updateFoliageOcclusion();recordSteering();recordRoadsterLighting();
+  }refreshHDProps();updateFoliageOcclusion();refreshRoadsterVisual();recordSteering();recordRoadsterLighting();
   const residentsForFrame=visibleResidents();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:residentsForFrame.map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
@@ -1323,7 +1324,16 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;roadsterSignal=idleRoadsterSignal;resetSteering();inspect=false;top=false;
   if(!walking&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true;publish();return outcome;
  }
- const fallbackParts=[...car.children];const beams:T.SpotLight[]=[];
+ const fallbackParts=[...car.children];let fallbackTriangles=0,fullRoadsterTriangles=0;
+ for(const part of fallbackParts)part.traverse(o=>{if(o instanceof T.Mesh)fallbackTriangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
+ function refreshRoadsterVisual(){
+  const mode=roadsterDetail({tier:qualityTier,loaded:Boolean(modelRoot),carVisible:car.visible,walking,top,photoCar:photoPose?.subject==="car",inspection:inspect,distance:Math.hypot(parked.x-x,parked.z-z),previousDetailed:Boolean(modelRoot?.visible)});
+  const detailed=mode==="detailed";
+  if(modelRoot&&modelRoot.visible!==detailed){modelRoot.visible=detailed;shadowDirty=true}
+  for(const p of fallbackParts)if(p.visible===detailed){p.visible=!detailed;shadowDirty=true}
+  canvas.dataset.carDetail=mode;canvas.dataset.carRenderTriangles=String(mode==="hidden"?0:detailed?fullRoadsterTriangles:fallbackTriangles);
+ }
+ const beams:T.SpotLight[]=[];
  for(const side of [-1,1]){const beam=new T.SpotLight("#eee5c5",0,14,.31,.65,1.4);beam.position.set(side*.57,.62,-1.9);beam.target.position.set(side*.45,.05,-12);car.add(beam,beam.target);beams.push(beam)}
  canvas.setAttribute("data-car-model","lite");let modelLoading=false;
  async function loadRealRoadster(){
@@ -1346,7 +1356,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    modelSteering=makeRoadsterSteeringRig(root,modelWheels);
    if(modelSteering){applySteering(modelSteering.front,steering);for(const w of modelSteering.spin)w.wheel.rotateX(wheelPhase*w.sign)}
    canvas.dataset.modelWheels=String(modelWheels.length);canvas.dataset.vehicleMeshesBefore=String(batch.beforeMeshes);canvas.dataset.vehicleMeshesAfter=String(batch.afterMeshes);canvas.dataset.vehicleTriangles=String(batch.afterTriangles);
-   modelRoot=root;shadowDirty=true;car.add(root);const detailed=canvas.dataset.qualityTier!=="lite";root.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite");mainLoads.ready("roadster");recordMainLoads();requestRender();
+   modelRoot=root;fullRoadsterTriangles=batch.afterTriangles;shadowDirty=true;car.add(root);const detailed=canvas.dataset.qualityTier!=="lite";canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite");refreshRoadsterVisual();mainLoads.ready("roadster");recordMainLoads();requestRender();
   }catch{if(!disposed){mainLoads.fail("roadster");recordMainLoads();canvas.setAttribute("data-car-model","fallback");requestRender()}}finally{modelLoading=false}
  }
  function startArena(difficulty:ArenaDifficulty="standard"){returnBoat();exitInterior();setPhotoOpen(false);clearGuide();if(disposed)return;invalidateTravel();arena=createArena({bestScore:arenaBests[difficulty],difficulty});savedArenaResult=false;paused=false;clear();jumpY=0;jumpV=0;x=arenaSite.x;z=arenaSite.z;yaw=0;walkAngle=0;carOrbit=0;walking=true;top=false;inspect=false;person.visible=true;car.visible=false;person.position.set(x,.23,z);person.rotation.y=0;arena.start();arenaRing.scale.setScalar(arena.radius);arenaRing.material.color.set("#66dcae");requestRender(true);publish()}
@@ -1367,7 +1377,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   if(detailed)void loadRealHuman();
   applyLightEnvironment();
   if((highQuality||tier==="balanced"&&(!walking||inspect))&&!modelRoot&&!modelLoading)void loadRealRoadster();
-  if(modelRoot){modelRoot.visible=detailed;fallbackParts.forEach(p=>p.visible=!detailed);canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite")}
+  if(modelRoot){canvas.setAttribute("data-car-model",detailed?"tesla-roadster":"lite")}refreshRoadsterVisual();
   // Keep the previous drawing buffer until the next actual repaint.
   pendingQualityReset=true;scaleState=initialRenderScale;pendingScale=null;scaleAdjustments=0;canvas.dataset.renderScaleReason="quality-selected";renderer.shadowMap.enabled=highQuality;resize();
  }
