@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
  fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
  fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -14,6 +14,10 @@ try{
  for(const id of ['building-89','building-90','building-91','building-92']){
   const scene=new T.Scene(),room=createInteriorScene(scene,id,'home'),meshes=[];
   room.root.updateMatrixWorld(true);room.root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  const floor=meshes.find(o=>o.name==="Original world-scaled wood floor");
+  assert(floor&&floor.material.map&&floor.material.map.image.width===128&&floor.material.map.repeat.x===8&&floor.material.map.repeat.y===10);
+  assert.equal(room.root.userData.roomSurface,"wood");
+  assert.equal(floor.position.y,.005);assert(floor.receiveShadow);
   const rounded=meshes.filter(o=>o.geometry.type==='RoundedBoxGeometry');
   assert(rounded.length<=4&&rounded.length>=3);assert.equal(rounded.reduce((sum,m)=>sum+m.count,0),44);assert.equal(new Set(rounded.map(m=>m.geometry)).size,1);
   for(const m of rounded){
@@ -32,13 +36,18 @@ try{
   const light=room.root.children.find(o=>o.isPointLight);assert.equal(light.intensity,40);
   assert(!room.toggleLight());assert.equal(light.intensity,5);assert.equal(shade.material.emissiveIntensity,0);
   assert(room.toggleLight());assert.equal(light.intensity,40);assert.equal(shade.material.emissiveIntensity,.75);
-  let disposed=0;const g=rounded[0].geometry;g.addEventListener('dispose',()=>disposed++);const cloth=rounded[0].material.map;cloth.addEventListener('dispose',()=>disposed++);rounded[0].addEventListener('dispose',()=>disposed++);
-  room.dispose();assert.equal(disposed,3);assert.equal(scene.children.length,0);
+  let disposed=0;const g=rounded[0].geometry;g.addEventListener('dispose',()=>disposed++);const cloth=rounded[0].material.map;cloth.addEventListener('dispose',()=>disposed++);rounded[0].addEventListener('dispose',()=>disposed++);floor.material.map.addEventListener('dispose',()=>disposed++);
+  room.dispose();assert.equal(disposed,4);assert.equal(scene.children.length,0);
   console.log(id,rounded.length,triangles,'shared bounded upholstery, lamp, disposal');
  }
  for(const [id,kind] of [['building-88','shop'],['skills',undefined],['menupilot',undefined]]){
   const scene=new T.Scene(),room=createInteriorScene(scene,id,kind);let rounded=0;room.root.traverse(o=>{if(o.isMesh&&o.geometry.type==='RoundedBoxGeometry')rounded++});
-  assert.equal(rounded,0);assert(!room.root.userData.homeFurnishing);room.dispose();
+  assert.equal(rounded,0);assert(!room.root.userData.homeFurnishing);
+  const expected=id==="skills"?"concrete":"ceramic";assert.equal(room.root.userData.roomSurface,expected);
+  const floor=room.root.children.find(o=>o.name==="Original world-scaled "+expected+" floor");
+  const runner=room.root.children.find(o=>o.name==="Original woven room runner");
+  assert(floor&&runner&&floor.material.map.image.width===128&&runner.material.map.image.width===128);
+  room.dispose();
  }
  console.log('PASS all four original home palettes, bounded furniture and existing non-home rooms');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}

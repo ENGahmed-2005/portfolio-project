@@ -1,5 +1,6 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,homeDecor,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
@@ -77,8 +78,18 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  // Architectural finish, plinths and a clean aisle. The invisible back of
  // the ceiling is not a camera cutaway; the camera remains physically inside.
  box(style.floor,0,-.12,0,16.2,.24,20.2);
- for(let z=-9.5;z<10;z+=1)box("#b9a88e",0,.004,z,15.7,.006,.014);
- for(let x=-7.5;x<8;x+=1)box("#c2b092",x,.005,0,.014,.006,19.6);
+ // World-scaled original room finish. Only rendered after entering this
+ // room; replaces many separate painted seam boxes, no collision changes.
+ const surfaceKind=roomSurfaceKind(layout);
+ const makeRoomMap=(data:Uint8Array<ArrayBuffer>,name:string,repeatX:number,repeatY:number)=>{
+  const map=new T.DataTexture(data,128,128,T.RGBAFormat);map.name=name;map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY);map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.anisotropy=2;map.needsUpdate=true;textures.push(map);return map;
+ };
+ const floorMap=makeRoomMap(roomSurfacePixels(surfaceKind),"AMK room / "+surfaceKind,8,10);
+ const floorMaterial=new T.MeshStandardMaterial({map:floorMap,color:style.floor,roughness:surfaceKind==="ceramic"?.72:surfaceKind==="wood"?.84:surfaceKind==="concrete"?.91:.87});
+ unique.push(floorMaterial);
+ const floorGeometry=new T.PlaneGeometry(16.16,20.16);decorGeometries.push(floorGeometry);
+ const floorSurface=new T.Mesh(floorGeometry,floorMaterial);floorSurface.name="Original world-scaled "+surfaceKind+" floor";floorSurface.rotation.x=-Math.PI/2;floorSurface.position.y=.005;floorSurface.receiveShadow=true;root.add(floorSurface);
+ root.userData.roomSurface=surfaceKind;
  box(style.wall,-8,2.25,0,.30,4.5,20);
  box(style.wall,8,2.25,0,.30,4.5,20);
  box("#f0e6d3",0,2.25,-10,16,.30+4.2,.30);
@@ -88,6 +99,12 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  for(const side of [-1,1]){box(spec.accent,side*7.82,.27,0,.12,.54,19.7);box("#263b37",side*1.45,1.55,9.8,.13,3.1,.18)}
  box(spec.accent,0,.28,-9.82,15.6,.56,.14);
  box(style.runner,0,.015,.8,4.2,.022,13);
+ if(!decor){
+  const runnerMap=makeRoomMap(roomRunnerPixels(),"AMK original woven room runner",2,7);
+  const runnerMaterial=new T.MeshStandardMaterial({map:runnerMap,color:style.runner,roughness:.98});unique.push(runnerMaterial);
+  const runnerGeometry=new T.PlaneGeometry(4.13,12.95);decorGeometries.push(runnerGeometry);
+  const runnerSurface=new T.Mesh(runnerGeometry,runnerMaterial);runnerSurface.name="Original woven room runner";runnerSurface.rotation.x=-Math.PI/2;runnerSurface.position.set(0,.028,.8);runnerSurface.receiveShadow=true;root.add(runnerSurface);
+ }
  for(const side of [-1,1])box("#d3be82",side*2.04,.029,.8,.055,.008,12.9);
  root.userData.roomLayout=layout;
  // Original geometric textile details: local canvas, no external photos/patterns.
