@@ -73,5 +73,5 @@ export function createTrafficVisual(kind:TrafficKind){
   const sg=mergeGeometries(spokes);spokes.forEach(g=>g.dispose());if(sg)wheel.add(new T.Mesh(sg,mats[4]));
   group.add(wheel);wheels.push(wheel)
  }
- return {group,wheels};
+ return {group,wheels,lamps:{front:mats[5],rear:mats[6]}};
 }
