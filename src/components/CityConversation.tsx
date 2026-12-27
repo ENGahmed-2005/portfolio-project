@@ -8,6 +8,7 @@ import "./cityConversation.css";
 export type CityConversationProps={
  host:ConversationHost; lang:Language; progress:CityProgress; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
 };
+function RouteArrow(){return <svg aria-hidden="true" focusable="false" className="host-route-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg>}
 export default function CityConversation({host,lang,progress,onClose,onNavigate,mode,current,nextStation}:CityConversationProps){
  const dialog=useRef<HTMLDialogElement>(null),pending=useRef<CityId|null>(null);
  const [topic,setTopic]=useState(0);
@@ -52,7 +53,7 @@ export default function CityConversation({host,lang,progress,onClose,onNavigate,
   greeting=t("Welcome to the contact tower. You can reach Ahmed without finishing the game.","أهلًا بك في برج التواصل. يمكنك التواصل مع أحمد دون إنهاء اللعبة.");
   topics=[defaultIntro,[t("Curriculum vitae","السيرة الذاتية"),t("The downloadable CV contains Ahmed’s professional information and verified project references.","تتضمن السيرة الذاتية القابلة للتنزيل معلومات أحمد المهنية ومراجع مشاريعه."),t("Open CV PDF","افتح السيرة الذاتية PDF"),cvPath],[t("Projects and contact","المشاريع والتواصل"),t("Recruiter Mode is a concise overview of work, skills and ways to contact Ahmed. You can open it without loading the 3D city.","وضع التوظيف يعرض الأعمال والمهارات وطرق التواصل باختصار. يمكنك فتحه دون تحميل المدينة ثلاثية الأبعاد."),t("Open Recruiter Mode","افتح وضع التوظيف"),recruiter]];break;
  }
- return <dialog className="host-chat" dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={closeDialog} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
+ return <dialog className="host-chat" data-host-mode={mode} dir={lang==="ar"?"rtl":"ltr"} ref={dialog} onClose={closeDialog} onKeyDown={e=>e.stopPropagation()} aria-labelledby="host-title">
    <header><span style={{background:host.color}} aria-hidden="true">•‿•</span>
     <h2 id="host-title">{host[lang]} · {host.id==="resident"?t("Fictional resident","شخصية خيالية"):t("Fictional guide","دليل خيالي")}</h2>
     <button data-host-close onClick={()=>dialog.current?.close()} aria-label={t("Close conversation","أغلق الحوار")}>×</button>
@@ -66,8 +67,8 @@ export default function CityConversation({host,lang,progress,onClose,onNavigate,
    <nav aria-label={t("Conversation topics","مواضيع الحوار")}>{topics.map(([label],i)=><button key={i} data-topic={i} aria-pressed={topic===i} onClick={()=>setTopic(i)}>{label}</button>)}</nav>
    <div aria-live="polite"><p>{topics[topic][1]}</p><a href={topics[topic][3]}>{topics[topic][2]}</a></div>
    <footer className="host-route-actions" aria-label={t("Explore with this guide","استكشف مع هذا الدليل")}>
-    <button type="button" data-host-guide={host.station} onClick={()=>requestStation(host.station)}>{stationAction}{station[lang]} ↗</button>
-    {next&&<button type="button" data-host-next={next.id} onClick={()=>requestStation(next.id)}>{t("Next story mission: ","المهمة التالية: ")}{next[lang]} ↗</button>}
+    <button type="button" data-host-guide={host.station} onClick={()=>requestStation(host.station)}><span>{stationAction}{station[lang]}</span><RouteArrow/></button>
+    {next&&<button type="button" data-host-next={next.id} onClick={()=>requestStation(next.id)}><span>{t("Next story mission: ","المهمة التالية: ")}{next[lang]}</span><RouteArrow/></button>}
     <small>{mode==="map"?t("Open the local station directory without loading 3D.","افتح المحطة محليًا دون تحميل العرض ثلاثي الأبعاد."):t("Guidance follows the existing route; it does not award mission points.","التوجيه يتبع المسار الموجود ولا يمنح نقاط المهمة تلقائيًا.")}</small>
    </footer>
  </dialog>

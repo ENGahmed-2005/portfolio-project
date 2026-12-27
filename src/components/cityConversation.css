@@ -27,3 +27,24 @@
 .host-progress-heading small{font-size:11px;border:1px solid #789687;border-radius:20px;padding:3px 8px}
 .host-progress p{font-size:13px;line-height:1.6;margin:8px 0}
 .host-progress-chapter{font-size:11px;color:#c6dbc9;border-top:1px solid #6c877860;padding-top:8px}
+
+/* Keep the actual city/character in view on desktop. The native modal still
+   owns focus and freezes the game; map and small screens keep the compact
+   centered conversation layout. Inline-end follows the selected language. */
+@media (min-width:1050px){
+ .host-chat[data-host-mode="world"]{
+  position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:clamp(20px,3vw,44px);
+  margin-block:auto;margin-inline:0;
+  width:min(424px,35vw);height:fit-content;max-height:calc(100dvh - 40px);
+  padding:22px;box-shadow:0 18px 55px #071a185c;border-radius:18px;
+  overscroll-behavior:contain;
+ }
+ .host-chat[data-host-mode="world"]::backdrop{background:#061a1938}
+}
+
+/* Use the same crisp vector arrow in Arabic and Latin fonts, even when the
+   environment has no glyph for the diagonal arrow character. */
+.host-chat .host-route-actions button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.host-chat .host-route-actions button span{min-width:0}
+.host-route-arrow{width:15px;height:15px;flex:0 0 15px}
+.host-chat[dir="rtl"] .host-route-arrow{transform:scaleX(-1)}

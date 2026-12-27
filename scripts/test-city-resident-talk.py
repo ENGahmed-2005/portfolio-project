@@ -13,7 +13,7 @@ with sync_playwright() as p:
   def act(loc):loc.tap() if mobile else loc.click()
   act(page.locator(f'[data-city-start="{tier}"]'));stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=150000)
   if tier=="hd":expect(cv).to_have_attribute("data-resident-model","ready",timeout=150000)
-  act(page.locator('[data-scenery="market"]'));expect(cv).to_have_attribute('data-player-x','-84.23')
+  act(page.locator('[data-scenery="market"]'));expect(cv).to_have_attribute('data-player-x','-84.23',timeout=90000);expect(cv).to_have_attribute('data-player-z','38.85',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   resident=page.locator('[data-resident-talk="yes"]');expect(resident).to_be_visible(timeout=150000)
   if tier=='hd':page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').some(x=>x.representation==='hd')",timeout=90000)
