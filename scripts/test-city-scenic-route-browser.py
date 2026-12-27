@@ -42,7 +42,8 @@ with sync_playwright() as p:
  hud.get_by_role('button',name='إلغاء المسار').click();page.get_by_role('button',name='ملء الشاشة').click();page.wait_for_function('!document.fullscreenElement')
  # Driving from the workshop: route does not warp, and exiting the car
  # re-plans the very same scenic destination on foot.
- page.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').click();board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');car=pos(cv)
+ page.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').click();expect(cv).to_have_attribute('data-player-x','50.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','-68.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
+ board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');car=pos(cv)
  hud=guide(page,'commons');expect(hud).to_have_attribute('data-route-status',re.compile('active|arrived'),timeout=45000);expect(hud).to_contain_text('قيادة');assert pos(cv)==car
  board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','walking');expect(hud).to_contain_text('مشياً',timeout=45000);expect(hud).to_contain_text('ساحة الاستراحة');expect(hud).to_have_attribute('data-route-status',re.compile('active|arrived'),timeout=45000)
  hud.get_by_role('button',name='إلغاء المسار').click();expect(hud).to_have_count(0)

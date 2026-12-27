@@ -1,7 +1,12 @@
 /** A fictional ordinary neighbourhood pocket garden beside the services workshop.
  * Chosen by scanning the existing collision and terrain model, not a real site. */
 export const commonsBounds={minX:51.5,maxX:60.5,minZ:-60.5,maxZ:-51.5};
-export const commonsParking={x:49.5,z:-58.7,yaw:0} as const;
+// Along the west edge beside (not on) the workshop pedestrian lane at x=49.
+// The whole vehicle stays south of the central footpath and remains within
+// ordinary F-entry range from the scenic arrival. Nose faces the clear
+// northbound practice stretch, away from the workshop steps.
+export const commonsParking={x:50.9,z:-59.65,yaw:Math.PI} as const;
+export const commonsParkingBay={halfWidth:1.20,halfLength:2.36} as const;
 export const commonsView={x:53.0,z:-56,yaw:-Math.PI/2} as const;
 export const commonsPlanters=[
  {x:56.7,z:-58.55,w:4.3,d:1.25},

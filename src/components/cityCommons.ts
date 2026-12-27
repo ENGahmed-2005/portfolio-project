@@ -1,6 +1,6 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {commonsBounds as bounds,commonsPlanters as planters,commonsBasin as basin} from "@/lib/cityCommonsData";
+import {commonsBounds as bounds,commonsPlanters as planters,commonsBasin as basin,commonsParking as parking,commonsParkingBay as parkingBay} from "@/lib/cityCommonsData";
 import {createCityWater} from "./cityWater";
 import {commonsPlantSprays} from "../lib/cityCommonsPlantSprays";
 
@@ -50,6 +50,13 @@ export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.
  for(const oz of [-4.40,4.40])flat("stone",colors.edge,x,.168,z+oz,8.79,.12);
  for(const ox of [-4.4,4.4])for(const dz of [-2.9,2.9])flat("stone",colors.edge,x+ox,.168,z+dz,.12,3);
  for(const dz of [-1.55,1.55])flat("stone","#baa585",x-.1,.169,z+dz,8.4,.075);
+ // Faint painted corner lines designate the actual scenic parking bay.
+ // Flush with the ground; keep the central walkway and resident route open.
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const px=parking.x+sx*parkingBay.halfWidth,pz=parking.z+sz*parkingBay.halfLength;
+  flat("stone","#c6b79a",px-sx*.25,.173,pz,.50,.075);
+  flat("stone","#c6b79a",px,.173,pz-sz*.29,.075,.58);
+ }
  // Thin, flush groundcover ribbons soften the stone without changing paths.
  for(const dz of [-3.63,3.63]){flat("stone","#82946d",x+.2,.170,z+dz,6.94,.38);flat("stone","#b4ae82",x+.2,.171,z+dz-.24,6.94,.06)}
  
