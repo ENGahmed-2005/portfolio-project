@@ -31,6 +31,7 @@ import {makeArenaRadar,type ArenaRadar} from "@/lib/cityArenaRadar";
 import {createCityArenaScenery} from "./cityArenaScenery";
 import {arenaSite,arenaRules,createArena,type ArenaSnapshot,type ArenaDifficulty} from "./cityArenaV2";
 import {addCityDistantLOD} from "./cityDistantLOD";
+import {outerSkyline} from "@/lib/cityOuterSkyline";
 import {addCityOliveGarden} from "./cityOliveGarden";
 import {addCityCommons} from "./cityCommons";
 import {commonsCameraObstacles,commonsParking} from "@/lib/cityCommonsData";
@@ -299,23 +300,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const wayfinding=addCityWayfinding(scene);surfaceTextures.push(...wayfinding.textures);canvas.dataset.wayfindingCount=String(wayfinding.count);canvas.dataset.wayfindingTriangles=String(wayfinding.triangles);canvas.dataset.wayfindingBatches=String(wayfinding.batches);
  const hillside=addCityHillLandscape(scene,streetTreeMaterials.texture);surfaceTextures.push(...hillside.textures);canvas.dataset.hillLandscapeTriangles=String(hillside.triangles);canvas.dataset.hillTrees=String(hillside.trees);canvas.dataset.hillLeafCards=String(hillside.detailCards);canvas.dataset.hillShrubs=String(hillside.shrubs);
  const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);canvas.dataset.gardenLeaves=String(garden.stats.leafCount);canvas.dataset.gardenTwigs=String(garden.stats.twigCount);canvas.dataset.gardenBatches=String(garden.stats.batches);
- // Low-cost distant town continues outside the playable area. These
- // architectural silhouettes give the camera a proper horizon instead of a bare beige rectangle.
- for(let iz=-10;iz<=10;iz++)for(let ix=0;ix<6;ix++){
-  const x=180+ix*22+Math.sin(iz*2.1+ix)*7,z=iz*26+Math.cos(iz*1.7+ix)*5;
-  if((iz+ix*3)%5===0)continue;
-  const w=8+Math.abs(Math.sin(ix*5+iz))*8,d=9+Math.abs(Math.cos(ix+iz*2))*7,h=5+Math.abs(Math.cos(ix*1.4+iz*2.5))*15;
-  box(["#bcb2a1","#cfc3ad","#a9a89d","#c7b6a0"][(ix+iz+20)%4],x,h*.5,z,w,h,d,scene,false);
-  box("#bfb5a3",x,h+.12,z,w+.15,.22,d+.2,scene,false);
-  if(ix<2)for(let f=1;f<h-1;f+=2.7)for(let dz=-d/2+1.4;dz<d/2-1;dz+=2.2)box("#6f7c78",x-w/2-.04,f,z+dz,.08,1.2,1.2,scene,false);
- }
- for(const side of [-1,1])for(let i=0;i<19;i++){
-  const x=-106+i*15.7,z=side*(232+Math.sin(i*2.1)*8),w=8+(i%4)*2,h=6+((i*7)%13);
-  box(["#c2b39b","#cbbea8","#b8b5a6"][i%3],x,h*.5,z,w,h,12,scene,false);box("#d0c4ac",x,h+.13,z,w+.18,.25,12.2,scene,false)
- }
   // Each smaller block breaks up the silhouette and has collision defined in city.ts.
  const residences=addCityResidentialCorner(scene,{quality:callbacks.quality});surfaceTextures.push(...residences.textures);canvas.dataset.residentialTriangles=String(residences.stats.triangles);
  const regularBuildings=secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p));const urbanProtected=[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}];const storefronts=new Map(regularBuildings.flatMap(p=>{const v=describeStorefront(p,bridges,crossStreets,urbanProtected);return v.upgrade?[[p,{face:v.face,width:v.width}] as const]:[]}));const architecture=addGazaArchitecture(scene,regularBuildings,{quality:callbacks.quality,storefronts});const distant=addCityDistantLOD(scene,regularBuildings);surfaceTextures.push(...distant.textures);canvas.dataset.distantTriangles=String(distant.stats.triangles);
+ // One low-cost merged background batch with a shared original façade atlas.
+ const skyline=addCityDistantLOD(scene,outerSkyline(),{horizon:true,sharedTexture:distant.texture});canvas.dataset.skylineBuildings=String(skyline.stats.buildings);canvas.dataset.skylineTriangles=String(skyline.stats.triangles);canvas.dataset.skylineBatches=String(skyline.stats.batches);
  const landmarks=createLandmarkBuildings(scene,secondaryBuildings,Boolean(callbacks.quality),()=>{if(!disposed){shadowDirty=true;requestRender()}});
  surfaceTextures.push(...architecture.textures);canvas.dataset.windowAtlasTiles=String(architecture.stats.windowStyleCounts.length);canvas.dataset.windowFrameCount=String(architecture.stats.frameCount);canvas.dataset.windowFrameBatches=String(architecture.stats.frameBatches);canvas.dataset.windowFrameTriangles=String(architecture.stats.frameTriangles);canvas.dataset.windowStyledCount=String(architecture.stats.windowsCount-architecture.stats.windowStyleCounts[0]);canvas.dataset.windowPlainCount=String(architecture.stats.windowStyleCounts[0]);canvas.dataset.architectureFaces=String(architecture.stats.faces);canvas.dataset.balconyPlanters=String(architecture.stats.balconyPlanters);canvas.dataset.balconyFabric=String(architecture.stats.balconyFabric);canvas.dataset.architectureBatches=String(architecture.stats.batches);const solar=addCityRoofSolar(scene);surfaceTextures.push(...solar.textures);canvas.dataset.roofSolarArrays=String(solar.arrays);canvas.dataset.roofSolarPanels=String(solar.panels);canvas.dataset.roofSolarTriangles=String(solar.triangles);
  const urban=addCityUrbanDetails(scene,regularBuildings,{quality:callbacks.quality,bounds,bridges,crossStreets,canals,heightAt,protectedPoints:urbanProtected});surfaceTextures.push(...urban.textures);canvas.dataset.urbanStores=String(urban.stats.stores);canvas.dataset.urbanStorefronts=String(urban.stats.upgradedStores);canvas.dataset.urbanDisplayPanels=String(urban.stats.displayPanels);canvas.dataset.urbanShutterPanels=String(urban.stats.shutterPanels);canvas.dataset.urbanDisplayKinds=String(urban.stats.displayKinds);canvas.dataset.urbanTriangles=String(urban.stats.faces);canvas.dataset.urbanDrawCalls=String(urban.stats.drawCalls);canvas.dataset.urbanCurbs=String(urban.stats.curbs);canvas.dataset.urbanOpeningCount=String(architecture.stats.retailOpenings);canvas.dataset.buildings=String(secondaryBuildings.length);canvas.dataset.damagedBuildings=String(architecture.stats.damagedCount);

@@ -54,11 +54,11 @@ function facadeAtlas() {
  * is hidden. Top view can use only these shells. No detached effects,
  * characters or gameplay interactions; collision remains owned by city.ts.
  */
-export function addCityDistantLOD(scene: T.Object3D, buildings: readonly CityBuilding[]) {
+export function addCityDistantLOD(scene: T.Object3D, buildings: readonly CityBuilding[], options: { horizon?: boolean; sharedTexture?: T.Texture } = {}) {
   const group = new T.Group();
-  group.name = "City distant architecture LOD";
+  group.name = options.horizon ? "Original non-playable skyline" : "City distant architecture LOD";
   scene.add(group);
-  const texture = facadeAtlas();
+  const texture = options.sharedTexture ?? facadeAtlas();
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
     map: texture,
@@ -94,7 +94,7 @@ export function addCityDistantLOD(scene: T.Object3D, buildings: readonly CityBui
     }
     geo.setAttribute("color",new T.BufferAttribute(colors,3));
     const cx = Math.floor(x / CITY_LOD_CELL_SIZE), cz = Math.floor(z / CITY_LOD_CELL_SIZE);
-    const key = cx + ":" + cz;
+    const key = options.horizon ? "skyline" : cx + ":" + cz;
     let cell = cells.get(key);
     if (!cell) {
       cell = { cx, cz, pieces: [] };
@@ -157,14 +157,14 @@ export function addCityDistantLOD(scene: T.Object3D, buildings: readonly CityBui
     tile.userData.cellKey = key;
     tile.userData.centerX = (cell.cx+.5)*CITY_LOD_CELL_SIZE;
     tile.userData.centerZ = (cell.cz+.5)*CITY_LOD_CELL_SIZE;
-    tile.visible = false;
+    tile.visible = Boolean(options.horizon);
     tile.add(mesh);
     group.add(tile);
     tiles.push(tile);
     triangles += (geo.index?.count ?? geo.getAttribute("position").count)/3;
   }
   return {
-    group, tiles, material, texture, textures:[texture],
+    group, tiles, material, texture, textures:options.sharedTexture?[]:[texture],
     stats:{
       buildings: buildings.length, damagedCount, batches:tiles.length,
       faces: triangles, triangles,
