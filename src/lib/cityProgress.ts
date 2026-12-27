@@ -35,6 +35,12 @@ export function normalizeProgress(value:unknown):CityProgress{
 }
 export function xpFor(p:CityProgress){return p.visited.length*20+p.completed.length*100+p.collected.length*25+p.destroyed.length*CITY_CRATE_XP+(p.courierCompleted?CITY_COURIER_XP:0)}
 export function stageFor(p:CityProgress){const i=cityStages.findIndex(s=>s.ids.some(id=>!p.completed.includes(id)));return i===-1?cityStages.length:i}
+/** The same chapter gate the actual mission uses, without changing progress. */
+export type StationMissionStatus="completed"|"available"|"later";
+export function stationMissionStatus(p:CityProgress,id:CityId):StationMissionStatus{
+ if(p.completed.includes(id))return "completed";
+ return cityStages[stageFor(p)]?.ids.includes(id)?"available":"later";
+}
 export function levelFor(p:CityProgress){return Math.min(CITY_MAX_LEVEL,1+Math.floor(xpFor(p)/CITY_XP_PER_LEVEL))}
 type TaskText={title:string;prompt:string;options:[string,string,string];correct:number;explanation:string};
 type Task={en:TaskText;ar:TaskText};

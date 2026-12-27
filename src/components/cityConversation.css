@@ -17,3 +17,13 @@
 .host-chat .host-route-actions button{width:100%;background:#e0bd78;color:#203c31;border:1px solid #f4d69b;text-align:start;font-size:13px;font-weight:750;border-radius:8px}
 .host-chat .host-route-actions button[data-host-next]{background:#315b4c;color:#f8ecd5;border-color:#789987;font-weight:650}
 .host-route-actions small{font-size:11px;color:#c4d3c6;line-height:1.45}
+
+/* The docent explains the real chapter gate without hiding project access. */
+.host-progress{background:#193c35;border:1px solid #769080;border-radius:10px;padding:10px 12px;margin:0 0 13px;min-width:0}
+.host-progress-heading,.host-progress-chapter{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.host-progress-heading strong{color:#eed59d;font-size:15px}
+.host-progress[data-host-progress=completed] .host-progress-heading strong{color:#b5e3c2}
+.host-progress[data-host-progress=later] .host-progress-heading strong{color:#e5ba86}
+.host-progress-heading small{font-size:11px;border:1px solid #789687;border-radius:20px;padding:3px 8px}
+.host-progress p{font-size:13px;line-height:1.6;margin:8px 0}
+.host-progress-chapter{font-size:11px;color:#c6dbc9;border-top:1px solid #6c877860;padding-top:8px}

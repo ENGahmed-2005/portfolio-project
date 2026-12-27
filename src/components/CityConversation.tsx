@@ -1,13 +1,14 @@
 import {useEffect,useRef,useState} from "react";
 import {pagePath,projects,copy,cvPath,type Language} from "@/lib/portfolio";
 import type {ConversationHost} from "@/lib/cityHosts";
+import {stationMissionStatus,cityStages,stageFor,type CityProgress} from "@/lib/cityProgress";
 import {places,type CityId} from "@/lib/city";
 import "./cityConversation.css";
 
 export type CityConversationProps={
- host:ConversationHost; lang:Language; completed:number; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
+ host:ConversationHost; lang:Language; progress:CityProgress; onClose:()=>void;onNavigate:(id:CityId)=>void;mode:"world"|"map";current:CityId|null;nextStation?:CityId;
 };
-export default function CityConversation({host,lang,completed,onClose,onNavigate,mode,current,nextStation}:CityConversationProps){
+export default function CityConversation({host,lang,progress,onClose,onNavigate,mode,current,nextStation}:CityConversationProps){
  const dialog=useRef<HTMLDialogElement>(null),pending=useRef<CityId|null>(null);
  const [topic,setTopic]=useState(0);
  useEffect(()=>{dialog.current?.showModal()},[]);
@@ -16,6 +17,13 @@ export default function CityConversation({host,lang,completed,onClose,onNavigate
  const station=places.find(v=>v.id===host.station)!;const next=nextStation&&nextStation!==host.station?places.find(v=>v.id===nextStation):undefined;
  const requestStation=(id:CityId)=>{pending.current=id;dialog.current?.close()};
  const closeDialog=()=>{const route=pending.current;pending.current=null;onClose();if(route)onNavigate(route)};
+ const status=stationMissionStatus(progress,host.station),visited=progress.visited.includes(host.station);
+ const chapter=cityStages[stageFor(progress)];
+ const missionCopy={
+  completed:[t("Mission completed","المهمة مكتملة"),t("You completed this station. Revisit its work or practice again without extra story points.","أنهيت مهمة هذه المحطة. يمكنك مراجعة العمل أو التجربة مرة أخرى دون نقاط قصة إضافية.")],
+  available:[t("Mission available now","المهمة متاحة الآن"),t("Open this station and try the mission shown there when you are ready.","افتح المحطة وجرّب المهمة المعروضة فيها عندما تكون جاهزًا.")],
+  later:[t("Mission in a later chapter","المهمة في فصل لاحق"),t("You can still explore the station and its project now. Story rewards unlock as you finish the current chapter.","يمكنك استكشاف المحطة ومشروعها الآن. تفتح نقاط القصة عند إنهاء الفصل الحالي.")]
+ }[status];
  const stationAction=mode==="map"||current===host.station?t("Open station: ","افتح المحطة: "):t("Guide me to ","اتبع المسار إلى ");
  const defaultIntro=[t("What does Ahmed build?","ماذا يبني أحمد؟"),[copy[lang].name,copy[lang].role,copy[lang].place].join(" · "),t("Recruiter Mode","وضع التوظيف"),recruiter];
  const lab=(slug:"menupilot"|"khotwa"|"rukza")=>{const project=projects[slug][lang];return [project.name,project.role+" · "+project.summary,t("Read the case study","اقرأ دراسة الحالة"),pagePath(lang,slug)]};
@@ -49,7 +57,12 @@ export default function CityConversation({host,lang,completed,onClose,onNavigate
     <h2 id="host-title">{host[lang]} · {host.id==="resident"?t("Fictional resident","شخصية خيالية"):t("Fictional guide","دليل خيالي")}</h2>
     <button data-host-close onClick={()=>dialog.current?.close()} aria-label={t("Close conversation","أغلق الحوار")}>×</button>
    </header>
-   <p>{completed?t("Welcome back! Missions completed: ","أهلًا بعودتك! عدد المهام المكتملة: ")+completed:greeting}</p>
+   <p>{greeting}</p>
+   <section className="host-progress" data-host-progress={status} data-host-visited={visited?"yes":"no"} aria-label={t("Station and story progress","تقدم المحطة والقصة")}>
+    <div className="host-progress-heading"><strong>{missionCopy[0]}</strong><small>{visited?t("Visited","تمت الزيارة"):t("Not visited yet","لم تُزر بعد")}</small></div>
+    <p>{missionCopy[1]}</p>
+    <div className="host-progress-chapter"><span>{chapter?chapter[lang]:t("All story chapters complete","اكتملت فصول القصة")}</span><bdi>{progress.completed.length}/{places.length} {t("missions","مهام")}</bdi></div>
+   </section>
    <nav aria-label={t("Conversation topics","مواضيع الحوار")}>{topics.map(([label],i)=><button key={i} data-topic={i} aria-pressed={topic===i} onClick={()=>setTopic(i)}>{label}</button>)}</nav>
    <div aria-live="polite"><p>{topics[topic][1]}</p><a href={topics[topic][3]}>{topics[topic][2]}</a></div>
    <footer className="host-route-actions" aria-label={t("Explore with this guide","استكشف مع هذا الدليل")}>

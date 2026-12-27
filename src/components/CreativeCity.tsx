@@ -319,6 +319,9 @@ export function CreativeCity({lang}:{lang:Language}){
  };
  const answer=(index:number)=>{if(!selected)return;const task=cityTasks[selected][lang];const p=progressRef.current;const activeStage=stageFor(p);if(p.completed.includes(selected)||activeStage>=cityStages.length||!cityStages[activeStage].ids.includes(selected))return;
   if(index!==task.correct){setReply("bad");sound.cue("wrong");return}completeMission(selected);
+  // A correct answer removes its focused button. Restore a meaningful
+  // focus target so Escape and keyboard navigation keep working.
+  requestAnimationFrame(()=>{if(document.activeElement===document.body)shell.current?.querySelector<HTMLButtonElement>(".city-detail .city-panel-head button")?.focus({preventScroll:true})});
  };
  const [passportOpen,setPassportOpen]=useState(false);
  const mergePassport=(data:CityPassportData)=>{if(mode!=="map"||engine.current)return false;mutate(old=>mergeCityPassport(old,data));save();return true};
@@ -477,7 +480,7 @@ export function CreativeCity({lang}:{lang:Language}){
     {tryLab==="rukza"&&<div key="direct-rukza"><CityRukzaLab lang={lang} rewardEligible={false} alreadyCompleted={false} onComplete={()=>{}}/></div>}{tryLab==="haa"&&<CityHaaLab lang={lang}/>}</></CityLabBoundary>)}
    </dialog>
    {nearby&&<button className="host-talk" data-resident-talk={nearby.id==="resident"?"yes":undefined} onClick={()=>talk(nearby)}>T · {t("Talk to ","تحدّث مع ")}{nearby[lang]}</button>}
-   {talking&&<CityConversationLoader host={talking} lang={lang} completed={progress.completed.length} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
+   {talking&&<CityConversationLoader host={talking} lang={lang} progress={progress} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
    <div ref={host} className="city-canvas" aria-hidden={mode!=="world"} onPointerDown={()=>{if(inspection)closeGarage();shell.current?.focus({preventScroll:true})}}/>
    {(mode==="ready"||mode==="loading")&&<CityArrival lang={lang} mode={mode} stage={loadStage} slow={slow} hydrated={hydrated} checkpointLabel={checkpointLabel} resumeWanted={resumeWanted} onResume={setResumeWanted} onChoose={chooseMode} onMap={()=>{autoSound();openMapMode("selected")}} onCancel={()=>openMapMode("cancelled")} sharedStationLabel={sharedStation?places.find(p=>p.id===sharedStation)?.[lang]:undefined} onSharedStation={()=>{if(sharedStation){openMapMode("selected");travel(sharedStation)}}}/>}
    {(mode==="map"&&!showMap)&&<div className="city-fallback city-start-screen"><div>{map}</div><div><p className="city-kicker">AMK / {t("CITY GUIDE","دليل المدينة")}</p><h2>{t("Explore at your own pace.","استكشف بطريقتك.")}</h2><p>{mapReasonText}</p><CityQualityChoices lang={lang} hydrated={hydrated} mode="map" slow={slow} onChoose={chooseMode} onMap={()=>{autoSound();setShowMap(true)}}/><button className="city-return-graphics" data-city-retry-3d onClick={returnGraphics}>{t("Graphics options","خيارات الرسومات")}</button><a href={pagePath(lang,"profile")+"#work"}>{t("Browse work","تصفّح الأعمال")}</a></div></div>}
