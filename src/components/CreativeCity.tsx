@@ -33,7 +33,7 @@ import {CityMap} from "./CityMap";
 import type {CityDoorPin} from "@/lib/cityBuildingDoors";
 import {mergeCityPassport,type CityPassportData} from "@/lib/cityPassportBackup";
 import {useCitySound} from "./citySound";
-import {cityAudioField} from "@/lib/citySpatialAudio";
+import {cityAudioField,cityTrafficAudioField} from "@/lib/citySpatialAudio";
 import {FOLLOW_CAMERA_KEY,LOOK_SENSITIVITY_KEY,normalizeLookSensitivity,type LookSensitivity,normalizeFollowCamera,nextFollowCamera,type FollowCameraPreset} from "@/lib/cityFollowCamera";
 import {copy,cvPath,pagePath,projects,linkedWork,profiles,email,type Language} from "@/lib/portfolio";
 import type {CityEngine,CitySnapshot,CityQualityTier} from "./cityWorld";
@@ -259,7 +259,7 @@ export function CreativeCity({lang}:{lang:Language}){
  // Map/arrival retain their optional ambient mix, but must never use a
  // stale walking/engine/swimming snapshot after the 3D world is disposed.
  const worldAudio=mode==="world";
- const sound=useCitySound({enabled:soundEnabled,field:soundField,speed:worldAudio?snap.speed:0,active:mode!=="loading"&&sceneVisible&&!photoOpen&&!pauseOpen,walking:worldAudio?snap.walking:true,waterTravel:worldAudio?(snap.swimming?"swim":snap.boating?"boat":undefined):undefined,music,nature,effects,morning:lightMode==="morning",rain:worldAudio&&weatherMode==="rain",indoors:worldAudio&&Boolean(snap.interior)});
+ const sound=useCitySound({enabled:soundEnabled,field:soundField,traffic:()=>{const live=snapRef.current;return cityTrafficAudioField(live.x,live.z,live.heading,live.traffic,worldAudio&&!top&&!inspection&&!live.interior&&!live.boating)},speed:worldAudio?snap.speed:0,active:mode!=="loading"&&sceneVisible&&!photoOpen&&!pauseOpen,walking:worldAudio?snap.walking:true,waterTravel:worldAudio?(snap.swimming?"swim":snap.boating?"boat":undefined):undefined,music,nature,effects,morning:lightMode==="morning",rain:worldAudio&&weatherMode==="rain",indoors:worldAudio&&Boolean(snap.interior)});
  const soundRef=useRef(sound);soundRef.current=sound;
  const autoSound=()=>{if(!soundMuted.current){sound.start();setSoundEnabled(true)}};
  const toggleSound=()=>{if(soundEnabled){soundMuted.current=true;sound.stop();setSoundEnabled(false)}else{soundMuted.current=false;sound.start();setSoundEnabled(true)}try{localStorage.setItem("amk-city-audio-muted",soundMuted.current?"1":"0")}catch{}if(mode==="world")focusGame()};

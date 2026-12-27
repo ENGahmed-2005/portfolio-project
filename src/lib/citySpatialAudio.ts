@@ -52,3 +52,24 @@ export function cityMovementAudio(speed:number,walking:boolean|undefined,waterTr
  const waterPace=enabled&&waterTravel?Math.min(1,v/(waterTravel==="swim"?2.15:5.6)):0;
  return {footPace,carPace,waterPace,footGain:footPace>.0333?.48:0,carGain:enabled&&!walking&&!waterTravel?.5:0,waterGain:waterPace>.045?.28+.12*waterPace:0};
 }
+
+export type TrafficAudioSource={x:number;z:number;speed:number;visible?:boolean};
+export type TrafficAudioField={level:number;pan:number;pace:number};
+export const neutralTrafficAudio:TrafficAudioField=Object.freeze({level:0,pan:0,pace:0});
+/** One bounded directional wash of local fictional road noise. Weighted
+ * by actual vehicle speed/distance; stationary or off-screen vehicles are
+ * silent, so paused/reduced-motion scenes cannot play phantom traffic. */
+export function cityTrafficAudioField(x:number,z:number,heading:number|undefined,vehicles:readonly TrafficAudioSource[]|undefined,active:boolean):TrafficAudioField{
+ if(!active||!Number.isFinite(x)||!Number.isFinite(z)||!vehicles?.length)return neutralTrafficAudio;
+ let total=0,weight=0,pan=0,pace=0;
+ for(const v of vehicles){
+  if(v.visible===false||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isFinite(v.speed))continue;
+  const speed=cap(Math.abs(v.speed)/4.4,0,1);
+  if(speed<.04)continue;
+  const dx=v.x-x,dz=v.z-z,distance=Math.hypot(dx,dz),strength=soundFalloff(distance,3,26)*Math.min(1,speed*1.35);
+  const w=strength*strength;
+  total=Math.max(total,strength);weight+=w;pan+=w*soundPan(dx,dz,heading,.82);pace+=w*speed;
+ }
+ if(weight<.000001)return neutralTrafficAudio;
+ return {level:rounded(total),pan:rounded(cap(pan/weight,-.82,.82)),pace:rounded(cap(pace/weight,0,1))};
+}

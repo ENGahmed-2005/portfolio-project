@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {cityMovementAudio,type CityAudioField,type WaterTravel} from "@/lib/citySpatialAudio";
+import {cityMovementAudio,neutralTrafficAudio,type CityAudioField,type TrafficAudioField,type WaterTravel} from "@/lib/citySpatialAudio";
 
 export type CitySoundOptions = {
   enabled: boolean;
   field: CityAudioField;
+  traffic?:()=>TrafficAudioField;
   speed: number;
   active: boolean;
   walking?: boolean;
@@ -172,6 +173,22 @@ function setup(ctx: AudioContext) {
   }
 
 
+  // Reuse the original noise buffer: one soft directional rolling-road
+  // wash and a restrained low motor partial. No files or music samples.
+  const trafficSpace=spatial(master),trafficBus=makeGain(trafficSpace.dest);
+  const trafficFilter=filter("bandpass",540,trafficBus,.72);
+  air.connect(trafficFilter);
+  const trafficMotor=oscillator("sine",67,makeGain(trafficBus,.12));
+  trafficMotor.start();
+  function updateTraffic(o:CitySoundOptions,audible=true){
+    const f=audible&&o.effects!==false?(o.traffic?.()??neutralTrafficAudio):neutralTrafficAudio;
+    const now=ctx.currentTime;
+    blend(trafficBus.gain,f.level*.18,now,.16);
+    if(trafficSpace.pan)blend(trafficSpace.pan,f.pan,now,.16);
+    blend(trafficFilter.frequency,310+390*f.pace,now,.19);
+    blend(trafficMotor.frequency,52+40*f.pace,now,.19);
+  }
+
   // A sparse, non-metric original progression: soft partials rather than a lead or hook.
   const pads = [
     [130.81, 196, 293.66],
@@ -189,6 +206,7 @@ function setup(ctx: AudioContext) {
 
   function setLevels(o: CitySoundOptions, audible: boolean) {
     const now = ctx.currentTime;
+    updateTraffic(o,audible);
     blend(master.gain, audible ? 0.52 : 0, now);
     blend(music.gain, o.music !== false ? 0.61 : 0, now);
     blend(nature.gain,o.nature!==false?(o.indoors?.14:.51):0,now,.12);
@@ -214,6 +232,8 @@ function setup(ctx: AudioContext) {
   }
 
   function schedule(o: CitySoundOptions) {
+    // Use the existing audio tick and live engine snapshot without new UI renders.
+    updateTraffic(o);
     const now = ctx.currentTime;
     const at = now + 0.025;
     if (o.music !== false && now >= nextPad) {

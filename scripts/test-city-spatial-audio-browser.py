@@ -58,7 +58,7 @@ def open_world(page):
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS);result={}
  page=b.new_page(viewport={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce');page.add_init_script(PROBE);req=[];errs=[];page.on('request',lambda r:req.append(r.url));page.on('pageerror',lambda e:errs.append(str(e)))
- board,cv=open_world(page);assert read(page)['panners']==2
+ board,cv=open_world(page);assert read(page)['panners']==3
  page.get_by_role('button',name='مستويات الصوت').click()
  mixer=page.locator('.city-mixer');status=mixer.locator('[data-city-sound-state]')
  def open_mixer():
