@@ -4,8 +4,9 @@ from PIL import Image
 import os,json,base64
 BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(parents=True,exist_ok=True)
 FINAL=os.environ.get('CITY_HARBOR_CONTACT_FINAL')=='1'
+TRIM=os.environ.get('CITY_HARBOR_TRIM_FINAL')=='1'
 ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']
-def state(cv):return cv.evaluate("c=>({x:c.dataset.playerX,z:c.dataset.playerZ,epoch:c.dataset.travelEpoch,distance:c.dataset.travelDistance,phase:+c.dataset.harborMotionPhase,contactPhase:+(c.dataset.harborContactPhase||0),contact:c.dataset.harborContactVisible,count:+(c.dataset.harborContactCount||0),tris:+(c.dataset.harborContactTriangles||0),boats:+c.dataset.harborBoatCount})")
+def state(cv):return cv.evaluate("c=>({x:c.dataset.playerX,z:c.dataset.playerZ,epoch:c.dataset.travelEpoch,distance:c.dataset.travelDistance,phase:+c.dataset.harborMotionPhase,contactPhase:+(c.dataset.harborContactPhase||0),contact:c.dataset.harborContactVisible,count:+(c.dataset.harborContactCount||0),tris:+(c.dataset.harborContactTriangles||0),boats:+c.dataset.harborBoatCount,boatTris:+c.dataset.harborBoatTriangles,trim:+(c.dataset.harborBoatTrimTriangles||0)})")
 def progress(page):return page.evaluate("localStorage.getItem('amk-city-progress-v2')")
 def shot(page,name):
  page.locator('.city-stage').scroll_into_view_if_needed(timeout=120000)
@@ -15,6 +16,9 @@ def setup(b,tier,reduce='reduce'):
  page.on('request',lambda r:req.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:errors.append(e.text) if e.type=='error' and ('Shader Error' in e.text or 'VALIDATE_STATUS' in e.text) else None)
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click(timeout=120000)
  board=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=150000)
+ if TRIM:
+  v=state(cv);assert v['boats']==18 and v['boatTris']<12000 and v['trim']>1500 and v['boatTris']-v['trim']==5212,v
+  expect(cv).to_have_attribute('data-harbor-boat-meshes','18')
  if FINAL:expect(cv).to_have_attribute('data-harbor-contact-visible','false');expect(cv).to_have_attribute('data-harbor-contact-triangles','36')
  else:assert not cv.get_attribute('data-harbor-contact-visible')
  page.locator('[data-scenery="coast"]').click(timeout=120000);expect(cv).to_have_attribute('data-player-x','-122.00')

@@ -270,9 +270,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(let z=-196;z<200;z+=17){cameraTrees.push({x:-125,z,radius:.24,height:3.4,bottom:0});cyl("#9a8267",-125,1.6,z,.10,3.2);box("#4c514c",-125,3.2,z,.34,.12,.65)}
  // Fishing boats in the water and a stone harbour, inspired by the coastal city.
  box("#a69b88",-143,.15,34,34,.55,5.5,scene,false);box("#a69b88",-159,.1,52,4,.42,35,scene,false);
- const boatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});let harborBoatTriangles=0;
+ const boatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});let harborBoatTriangles=0,harborBoatTrimTriangles=0;
  const anchoredBoats:{spec:typeof harborBoats[number];fallback:T.Group;slot?:typeof detailedProps[number]}[]=[];
- for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;
+ for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;harborBoatTrimTriangles+=boat.detailTriangles;
   const item:typeof anchoredBoats[number]={spec,fallback:boat.group};if(spec.hd){item.slot={kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group};detailedProps.push(item.slot)}anchoredBoats.push(item)}
  const harborContact=createHarborContact(scene,harborBoats);canvas.dataset.harborContactTriangles=String(harborContact.triangles);
  let boatPhase=0,boatLast=0;
@@ -289,7 +289,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   }
   {canvas.dataset.harborMotionCount=String(rocking);canvas.dataset.harborMotionPhase=boatPhase.toFixed(3);canvas.dataset.harborMotionId=String(sample.id);canvas.dataset.harborMotionY=sample.height.toFixed(3);canvas.dataset.harborMotionRoll=sample.roll.toFixed(3)}
  }
- canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
+ canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatTrimTriangles=String(harborBoatTrimTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
   const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);canvas.dataset.harborFinish="local-limestone-cedar";canvas.dataset.harborBenchSlats=String(harbor.stats.benchSlats);canvas.dataset.harborFinishBatches=String(harbor.stats.drawCalls);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
