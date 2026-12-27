@@ -437,6 +437,10 @@ body { background: var(--bg); }
 /* City startup has a separate regular-only Arabic font family. The browser
    may synthesize heavier city UI weights, avoiding two extra font downloads
    before the map opens. All traditional portfolio pages retain real weights. */
-@font-face{font-family:"Plex City";src:url("/fonts/plex-arabic-400.woff2") format("woff2");font-weight:400;font-display:optional;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+/* Game-only common Arabic subset: same hinted glyphs; load the complete
+   licensed font only for uncommon Arabic characters. Traditional pages keep
+   the original three Plex Arabic weights. */
+@font-face{font-family:"Plex City";src:url("/fonts/amk-city-arabic-core-v198.woff2") format("woff2");font-weight:400;font-display:optional;unicode-range:U+0600-06FF,U+200C-200E}
+@font-face{font-family:"Plex City";src:url("/fonts/plex-arabic-400.woff2") format("woff2");font-weight:400;font-display:optional;unicode-range:U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
 .city-page-shell{--sans:"Segoe UI",Arial,"Plex City",sans-serif}
 .city-page-shell:lang(ar),.city-page-shell :lang(ar){font-family:"Plex City","Segoe UI",Tahoma,Arial,sans-serif}
