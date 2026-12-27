@@ -79,10 +79,13 @@ export function pageMetadata(lang: Language, slug?: PageSlug): Metadata {
   const description = seoDescription(lang, slug);
   const url = absolute(pagePath(lang, canonicalSlug(slug)));
   const siteName = lang === "en" ? "Ahmed Kahlout · PERN Stack Portfolio" : "أحمد الكحلوت · معرض أعمال PERN Stack";
+  const city = !slug || slug === "explore";
+  // Versioned metadata-only cards: do not load them in the game or recruiter UI.
   const image = {
-    url: absolute("/social/" + (slug === "profile" ? "home" : slug || "explore") + "-" + lang + ".jpg"),
+    url: absolute("/social/" + (slug === "profile" ? "profile-pern-v196" : city ? "city-share-v196" : slug) + "-" + lang + ".jpg"),
     width: 1200, height: 630, type: "image/jpeg",
-    alt: section?.name ?? (project ? project.name + " · " + project.field : c.name + " · " + c.role),
+    alt: city ? (lang === "ar" ? "مدينة AMK التفاعلية — لقطة فعلية من اللعبة" : "AMK Creative City — actual game scene") :
+      slug === "profile" ? c.name + " · " + c.role : section?.name ?? (project ? project.name + " · " + project.field : c.name + " · " + c.role),
   };
 
   return {
@@ -116,7 +119,7 @@ function recruiterUrls(){return {en:absolute("/recruiter/"),ar:absolute("/ar/rec
 export function recruiterMetadata(lang:Language):Metadata{
   const c=copy[lang],title=lang==="ar"?"أحمد الكحلوت | مطوّر PERN Stack · وضع التوظيف":"Ahmed Kahlout | PERN Stack Developer · Recruiter Mode";
   const description=lang==="ar"?"تعرّف إلى مشاريع أحمد الكحلوت ومهارات PERN Stack وتجارب برمجية محلية والسيرة الذاتية دون تحميل المدينة ثلاثية الأبعاد.":"Review Ahmed Kahlout's projects, PERN stack skills, local practice examples and CV without loading the 3D city.";
-  const url=recruiterUrls()[lang],image={url:absolute("/social/home-"+lang+".jpg"),width:1200,height:630,type:"image/jpeg",alt:c.name+" · "+c.role};
+  const url=recruiterUrls()[lang],image={url:absolute("/social/profile-pern-v196-"+lang+".jpg"),width:1200,height:630,type:"image/jpeg",alt:c.name+" · "+c.role};
   return {metadataBase:new URL(siteOrigin),title,description,authors:[{name:c.name}],creator:c.name,alternates:{canonical:url,languages:recruiterUrls()},robots:{index:indexable,follow:indexable,googleBot:{index:indexable,follow:indexable,"max-image-preview":"large","max-snippet":-1}},icons:{icon:{url:"/icon.svg",type:"image/svg+xml"}},openGraph:{type:"website",title,description,url,siteName:c.name,locale:lang==="en"?"en_US":"ar_PS",alternateLocale:lang==="en"?"ar_PS":"en_US",images:[image]},twitter:{card:"summary_large_image",title,description,images:[{url:image.url,alt:image.alt}]}};
 }
 
