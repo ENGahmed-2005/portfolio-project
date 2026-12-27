@@ -292,8 +292,8 @@ export function CreativeCity({lang}:{lang:Language}){
   if(!requested)return;
   let cancelled=false,failed=false,enteredWorld=false;let io:IntersectionObserver|undefined;let created:CityEngine|null=null;
   // Yield a paint after real milestones. No timer-based fake percentage:
-  // the import must resolve before build, and createCity renders its first
-  // frame synchronously before the world is marked playable.
+  // the import must resolve before build, then the constructed scene can
+  // be cancelled before the separate first frame is rendered.
   const paint=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
   const start=async()=>{
    if(!host.current)return;const began=performance.now();
@@ -306,6 +306,10 @@ export function CreativeCity({lang}:{lang:Language}){
     const c=createCity(host.current,{quality:requested==="hd",tier:requested,followPreset:followPresetRef.current,lookSensitivity:lookSensitivityRef.current,calmMotion:calmMotion.current,onPickup:collect,onBreak:breakCache,onArenaCue:kind=>soundRef.current.cue(kind),onPracticeCue:kind=>{soundRef.current.cue(kind==="glitch"?"burst":"open");setToast(kind==="glitch"?t("Digital glitch · temporary slow field","خلل رقمي · تباطؤ مؤقت"):kind==="tip"?t("Practice tree tipped · resets automatically","سقطت شجرة التدريب · تعود تلقائيًا"):t("Pushable cube","مكعب قابل للإزاحة"))},onVisit:id=>visitRef.current(id),collected:progressRef.current.collected,destroyed:progressRef.current.destroyed,boost:levelFor(progressRef.current)>=2,paintColor:garagePaints.find(p=>p.id===progressRef.current.garagePaint)?.color,onState:update,onError:()=>{failed=true;if(!cancelled){if(enteredWorld)save();openMapMode(enteredWorld?"runtime-error":"error")}}});
     created=c;
     if(cancelled||failed){c.dispose();created=null;return}
+    setLoadStage("render");await paint();
+    if(cancelled||failed)return;
+    if(!c.startFirstFrame()){openMapMode("error");return}
+    if(cancelled||failed)return;
     engine.current=c;if(nextCheckpoint.current){c.waypoint(nextCheckpoint.current);nextCheckpoint.current=null}setWorldWidgets(widgets);setLoadStage("ready");
     await paint();if(cancelled||failed)return;
     // Keep even a cached startup visibly transitional, while real stages remain truthful.

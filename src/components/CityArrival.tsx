@@ -4,7 +4,7 @@ import CityQualityChoices from "./CityQualityChoices";
 import {pagePath,type Language} from "@/lib/portfolio";
 import "./cityArrival.css";
 
-export type ArrivalStage="engine"|"world"|"ready";
+export type ArrivalStage="engine"|"world"|"render"|"ready";
 type Tier="lite"|"balanced"|"hd";
 type Block={x:number;y:number;w:number;d:number;h:number;kind:string};
 const blocks:readonly Block[]=[
@@ -63,8 +63,8 @@ export default function CityArrival({lang,mode,stage,slow,hydrated,checkpointLab
  checkpointLabel?:string|null;resumeWanted:boolean;onResume:(value:boolean)=>void;onChoose:(tier:Tier)=>void;onMap:()=>void;onCancel:()=>void;sharedStationLabel?:string;onSharedStation:()=>void;
 }){
  const ar=lang==="ar",t=(en:string,arabic:string)=>ar?arabic:en,loading=mode==="loading";
- const step=stage==="engine"?1:stage==="world"?2:3;
- const labels=[t("Download game engine","تحميل محرك اللعبة"),t("Build the city and first frame","بناء المدينة والإطار الأول"),t("Playable world","العالم جاهز")];
+ const step=stage==="engine"?1:stage==="world"?2:stage==="render"?3:4;
+ const labels=[t("Download game engine","تحميل محرك اللعبة"),t("Build city geometry","تجهيز مجسمات المدينة"),t("Render the first view","رسم المشهد الأول"),t("Playable world","العالم جاهز")];
  return <div className="city-arrival" data-arrival-mode={mode} data-loading-stage={loading?stage:"idle"} dir={ar?"rtl":"ltr"}>
   <CityModel lang={lang} loading={loading}/>
   <div className="arrival-content">
@@ -72,7 +72,7 @@ export default function CityArrival({lang,mode,stage,slow,hydrated,checkpointLab
    <h2>{loading?t("Your world is loading.","عالمك قيد التحميل."):t("Enter the city.","ادخل المدينة.")}</h2>
    <p>{loading?t("Rotate the city model while the playable world prepares. Detailed HD assets may continue loading after you enter.","دوّر مجسّم المدينة أثناء تجهيز العالم القابل للعب. قد يستمر تحميل تفاصيل HD بعد الدخول."):t("A coastal open world of projects, code and ideas. Explore Ahmed Kahlout’s story on foot, by car or on the map.","عالم ساحلي مفتوح من المشاريع والأكواد والأفكار. استكشف رحلة أحمد الكحلوت مشياً أو بالسيارة أو عبر الخريطة.")}</p>
    {loading?<div className="arrival-loading-detail">
-    <div className="arrival-progress-heading"><span role="status" aria-live="polite" data-arrival-status>{labels[step-1]}</span><bdi>{String(step).padStart(2,"0")} / 03</bdi></div>
+    <div className="arrival-progress-heading"><span role="status" aria-live="polite" data-arrival-status>{labels[step-1]}</span><bdi>{String(step).padStart(2,"0")} / {String(labels.length).padStart(2,"0")}</bdi></div>
     <ol className="arrival-steps" aria-label={t("Actual loading stages","مراحل التحميل الفعلية")}>{labels.map((s,i)=><li key={i} data-step={i+1<step?"done":i+1===step?"active":"waiting"}><span aria-hidden="true"/><span>{s}</span></li>)}</ol>
     <button className="city-cancel-load arrival-cancel" type="button" onClick={onCancel}>{t("Cancel and play on map","إلغاء واستخدام الخريطة")}</button>
    </div>:<>{checkpointLabel&&<label className="arrival-checkpoint"><input type="checkbox" data-city-resume-checkpoint checked={resumeWanted} onChange={e=>onResume(e.target.checked)}/><span><strong>{t("Resume at","تابع من")} {checkpointLabel}</strong><small>{t("Last station opened in 3D on this device. Optional; no additional rewards.","آخر محطة فتحتها في العالم ثلاثي الأبعاد على هذا الجهاز. اختياري، دون مكافآت إضافية.")}</small></span></label>}{sharedStationLabel&&<div className="arrival-shared-station"><b>{t("A shared station","محطة تمت مشاركتها معك")}</b><button type="button" data-city-shared-open disabled={!hydrated} onClick={onSharedStation}>{t("Open on the light map:","افتح عبر الخريطة الخفيفة:")} {sharedStationLabel}</button><small>{t("Only opens after your choice; no 3D engine download required.","تُفتح فقط باختيارك، دون تنزيل محرّك 3D.")}</small></div>}<CityQualityChoices lang={lang} hydrated={hydrated} mode="ready" slow={slow} onChoose={onChoose} onMap={onMap}/></>}
