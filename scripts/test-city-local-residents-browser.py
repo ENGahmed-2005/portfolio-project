@@ -38,7 +38,7 @@ with sync_playwright() as p:
  page,board,cv,req,errs=start(b,"lite","reduce")
  wait_residents(page,"local",2);expect(cv).to_have_attribute("data-pedestrian-clones","0");expect(cv).to_have_attribute("data-local-resident-slots","2")
  progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
- page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute("data-player-x","-122.00");expect(cv).to_have_attribute("data-player-z","44.00");wait_residents(page,"local",1)
+ page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute("data-player-x","-122.00",timeout=90000);expect(cv).to_have_attribute("data-player-z","44.00",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000);wait_residents(page,"local",1)
  still=residents(cv);page.wait_for_timeout(1300);assert residents(cv)==still
  report["liteCoast"]=photo(page,cv,"lite-coast-front.png",180,4,2,35);report["liteResidents"]=still
  assert not any("/models/" in u for u in req),req
@@ -58,7 +58,7 @@ with sync_playwright() as p:
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress and not errs,errs
  page.close()
  page,board,cv,req,errs=start(b,"lite","no-preference");wait_residents(page,"local",2)
- page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23");expect(cv).to_have_attribute("data-player-z","38.85");wait_residents(page,"local",2)
+ page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23",timeout=90000);expect(cv).to_have_attribute("data-player-z","38.85",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000);wait_residents(page,"local",2)
  page.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').find(n=>n.id==='market-west');return p&&p.yielding&&p.speed<=.08&&p.motion==='Idle'}""",timeout=90000)
  yielded=next(n for n in residents(cv) if n["id"]=="market-west")
  assert 36.7<yielded["z"]<38.1,yielded
@@ -69,10 +69,10 @@ with sync_playwright() as p:
  resumed=next(n for n in residents(cv) if n["id"]=="market-west");page.screenshot(path=OUT/"lite-market-resume.png")
  page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute("data-photo-mode","yes");frozen=residents(cv);page.wait_for_timeout(1600);assert residents(cv)==frozen
  page.locator('[data-photo-close]').click();expect(cv).to_have_attribute("data-photo-mode","no")
- camera=page.get_by_role("button",name=__import__("re").compile("الكاميرا"));camera.click();wait_residents(page,"local",0);camera.click();wait_residents(page,"local",2)
+ camera=page.get_by_role("button",name="منظر جوي من الأعلى",exact=True);camera.click();wait_residents(page,"local",0);camera.click();wait_residents(page,"local",2)
  assert cv.get_attribute("data-travel-epoch")==epoch and page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress
  assert not any("/models/" in u for u in req) and not errs,(req,errs)
- page.locator('[data-scenery="memory"]').click();expect(cv).to_have_attribute("data-player-x","116.00");wait_residents(page,"local",0)
+ page.locator('[data-scenery="memory"]').click();expect(cv).to_have_attribute("data-player-x","116.00",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000);wait_residents(page,"local",0)
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress
  report["yielded"]=yielded;report["resumed"]=resumed;report["photoFrozen"]=frozen
  print("Actual Lite yield/resume, no model fetch:",yielded,resumed,flush=True)

@@ -48,7 +48,7 @@ with sync_playwright() as p:
  shot(page,'photo-clean-entry.png',board);page.locator('[data-photo-close]').click();expect(cv).to_have_attribute('data-photo-mode','no');expect(cv).to_have_attribute('data-floating-labels-hidden',re.compile('c01:subject-occluded'))
  assert saved(page)==before
  # Aerial view still shows all billboard markers; third person returns.
- camera=page.get_by_role('button',name=re.compile('الكاميرا'));camera.click();expect(camera).to_have_attribute('aria-pressed','true');expect(cv).to_have_attribute('data-camera-mode','aerial',timeout=30000)
+ camera=page.get_by_role('button',name='منظر جوي من الأعلى',exact=True);camera.click();expect(camera).to_have_attribute('aria-pressed','true');expect(cv).to_have_attribute('data-camera-mode','aerial',timeout=30000)
  expect(cv).not_to_have_attribute('data-floating-labels-hidden',re.compile('c01:'),timeout=30000)
  camera.click();expect(camera).to_have_attribute('aria-pressed','false');expect(cv).to_have_attribute('data-camera-mode','follow',timeout=30000)
  # The invisible billboard did not remove actual cache hit/keyboard action.
@@ -63,7 +63,7 @@ with sync_playwright() as p:
  hb,hc=start(hd,'hd');expect(hc).to_have_attribute('data-avatar-model','animated-human',timeout=120000)
  hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.every(n=>n.representation==='hd')}""",timeout=40000)
  central=pedestrians(hc);assert set(x['id'] for x in central)=={'central-west','central-east'}
- hd.locator('[data-scenery="market"]').click();expect(hc).to_have_attribute('data-player-x','-84.23');expect(hc).to_have_attribute('data-player-z','38.85')
+ hd.locator('[data-scenery="market"]').click();expect(hc).to_have_attribute('data-player-x','-84.23',timeout=90000);expect(hc).to_have_attribute('data-player-z','38.85',timeout=90000);expect(hc.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
  hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]');return p.length===2&&p.some(n=>n.id==='market-west')&&p.some(n=>n.id==='market-east')}""",timeout=90000)
  market=pedestrians(hc);expect(hc).to_have_attribute('data-pedestrian-clones','4')
  hd.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.pedestrians||'[]').find(n=>n.id==='market-west');return p&&p.representation==='hd'&&p.yielding&&p.speed<=.08&&p.motion==='Idle'}""",timeout=90000)

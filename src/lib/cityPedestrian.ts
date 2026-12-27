@@ -17,6 +17,36 @@ export const pedestrianPaths:readonly PedestrianPath[]=[
 export type PedestrianState={z:number;direction:1|-1;speed:number;yielding:boolean};
 export type CityXZ={x:number;z:number};
 const finite=(p:CityXZ)=>Number.isFinite(p.x)&&Number.isFinite(p.z);
+export type ParkedCityPose=CityXZ&{yaw?:number};
+// Conservative envelope of both local roadster and scaled 4.25m HD model.
+const carHalfWidth=1.10,carHalfLength=2.25,residentClearance=.42;
+const validParking=(p:ParkedCityPose)=>finite(p)&&Number.isFinite(p.yaw??0);
+/** Distance from the resident's centre to the actual oriented car envelope.
+ * This is a visual separation guard, not a solid or damage-causing NPC. */
+export function residentParkingGap(car:ParkedCityPose,person:CityXZ){
+ if(!validParking(car)||!finite(person))return 0;
+ const a=car.yaw??0,c=Math.cos(a),s=Math.sin(a),dx=person.x-car.x,dz=person.z-car.z;
+ return Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-carHalfWidth),Math.max(0,Math.abs(s*dx+c*dz)-carHalfLength));
+}
+export function parkingClearOfResidents(car:ParkedCityPose,people:readonly CityXZ[]){
+ return validParking(car)&&people.every(person=>finite(person)&&residentParkingGap(car,person)>=residentClearance-.000001);
+}
+/** Intersect a sidewalk's fixed X with the oriented parked-car envelope
+ * expanded by resident clearance. A turn across the lane is handled just
+ * as safely as a north/south car; the resident need not change lanes. */
+export function parkedLaneInterval(path:PedestrianPath,car:ParkedCityPose|undefined):readonly[number,number]|null{
+ if(!car||!validParking(car)||!Number.isFinite(path.x))return null;
+ const a=car.yaw??0,c=Math.cos(a),s=Math.sin(a),dx=path.x-car.x;
+ let lo=-Infinity,hi=Infinity;
+ const restrict=(slope:number,offset:number,half:number)=>{
+  if(Math.abs(slope)<1e-7)return Math.abs(offset)<=half;
+  const t0=(-half-offset)/slope,t1=(half-offset)/slope;
+  lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));return lo<=hi;
+ };
+ if(!restrict(-s,c*dx,carHalfWidth+residentClearance)||!restrict(c,s*dx,carHalfLength+residentClearance))return null;
+ return [car.z+lo,car.z+hi];
+}
+
 export function startPedestrian(path:PedestrianPath):PedestrianState{return {z:path.startZ,direction:path.direction,speed:0,yielding:false}}
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v));
 function distanceToPath(path:PedestrianPath,p:CityXZ){return Math.hypot(p.x-path.x,p.z-clamp(p.z,path.minZ,path.maxZ))}
@@ -29,7 +59,7 @@ export function selectPedestrianPaths(p:CityXZ,enabled:boolean,max=2,range=37){
 }
 /** Voluntary yielding in front of a nearby character or parked car. Non-solid
  * scenery: the player can still proceed and never loses progress or takes damage. */
-export function stepPedestrian(path:PedestrianPath,state:PedestrianState,dt:number,subject:CityXZ,parked?:CityXZ,reduced=false):PedestrianState{
+export function stepPedestrian(path:PedestrianPath,state:PedestrianState,dt:number,subject:CityXZ,parked?:ParkedCityPose,reduced=false):PedestrianState{
  if(reduced||!Number.isFinite(dt)||dt<=0)return state;
  const step=Math.min(.18,dt),dir=state.direction===-1?-1:1;
  const z=clamp(Number.isFinite(state.z)?state.z:path.startZ,path.minZ,path.maxZ);
@@ -38,12 +68,20 @@ export function stepPedestrian(path:PedestrianPath,state:PedestrianState,dt:numb
   const front=(p.z-z)*dir;
   return front>-.4&&front<ahead;
  };
- const yielding=close(subject,1.4,2.05)||close(parked,1.45,2.7);
+ const interval=parkedLaneInterval(path,parked);
+ // Stop before the expanded car edge, not its centre. The extra half metre
+ // is sufficient for the maximum step and gradual deceleration.
+ const carYield=Boolean(interval&&(dir===1?z<=interval[1]+.025&&interval[0]-z<.55:z>=interval[0]-.025&&z-interval[1]<.55));
+ const yielding=close(subject,1.4,2.05)||carYield;
  // Pause early then use a smooth acceleration when the lane clears.
  const target=yielding?0:1.18;
  const current=clamp(Number.isFinite(state.speed)?state.speed:0,0,1.18);
  const speed=yielding?Math.max(0,current-step*4.8):Math.min(target,current+step*1.65);
  let next=z+dir*speed*step,newDir:1|-1=dir,newSpeed=speed;
+ if(interval){
+  if(dir===1&&z<=interval[0]-.012&&next>interval[0]-.012){next=interval[0]-.012;newSpeed=0}
+  if(dir===-1&&z>=interval[1]+.012&&next<interval[1]+.012){next=interval[1]+.012;newSpeed=0}
+ }
  if(next>=path.maxZ){next=path.maxZ;newDir=-1;newSpeed=0}
  if(next<=path.minZ){next=path.minZ;newDir=1;newSpeed=0}
  return {z:next,direction:newDir,speed:newSpeed,yielding};

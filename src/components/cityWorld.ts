@@ -5,7 +5,7 @@ import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
 import {makeSurfaceTile,makePavementNormalTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
-import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
+import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,pedestrianPaths,parkingClearOfResidents,residentParkingGap,type ParkedCityPose,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
 import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows,createTrafficContacts} from "./cityContactShadows";
 import {selectCityProps,shouldRefreshCityProps,type CityPropView} from "@/lib/cityPropSelection";
@@ -690,6 +690,15 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  const localResidents=Array.from({length:2},()=>{const visual=createLocalResident(localAvatar.root);scene.add(visual.root);return {visual,path:null as PedestrianPath|null}});
  function stateFor(path:PedestrianPath){let state=pedestrianStates.get(path.id);if(!state){state=startPedestrian(path);pedestrianStates.set(path.id,state)}return state}
+ // When a scene is revisited the resident's live path state may differ
+ // from the initial authored pose. Prefer another legal bay, rather than
+ // teleporting, hiding or parking directly through that character.
+ function parkingFitsCharacters(pose:ParkedCityPose){
+  // The six fixed floating docents also have a physical pedestal and body;
+  // reject a nearby alternate that would intrude into their visual space.
+  return parkingClearOfResidents(pose,pedestrianPaths.map(path=>({x:path.x,z:(pedestrianStates.get(path.id)??startPedestrian(path)).z})))&&hosts.every(host=>residentParkingGap(pose,host)>=.90);
+ }
+
  function visibleResidents(){return [
   ...neighbours.filter(n=>n.root.visible).map(n=>({root:n.root,path:n.path,state:stateFor(n.path),motion:n.motion,representation:"hd",cadence:n.motion==="Walk"?n.walk?.timeScale??null:null,stature:n.stature})),
   ...localResidents.flatMap(n=>n.path&&n.visual.root.visible?[{root:n.visual.root,path:n.path,state:stateFor(n.path),motion:stateFor(n.path).speed>.085?"Walk":"Idle",representation:"local",cadence:null,stature:null}]:[])
@@ -1382,10 +1391,10 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function beginRelocation(){
   relocating="requested";host.dataset.cityRelocating="true";host.setAttribute("aria-busy","true");clear();
  }
- function waypoint(id:CityId){const p=places.find(p=>p.id===id);if(!p||disposed)return;beginRelocation();returnBoat();exitInterior();setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [...(id==="services"?[[servicesWorkshopParking.x-x,servicesWorkshopParking.z-z]]:[]),[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,id==="services"?1.15:1.02)){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
+ function waypoint(id:CityId){const p=places.find(p=>p.id===id);if(!p||disposed)return;beginRelocation();returnBoat();exitInterior();setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;invalidateTravel();loadKiosk(id);x=p.bay[0];z=p.bay[1];yaw=p.x>0?-Math.PI/2:Math.PI/2;speed=0;walkAngle=yaw;carOrbit=0;inspect=false;top=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;for(const [dx,dz] of [...(id==="services"?[[servicesWorkshopParking.x-x,servicesWorkshopParking.z-z]]:[]),[0,4.8],[0,-4.8],[p.x>0?-3.8:3.8,0],[0,3],[0,-3]]){if(!collides(x+dx,z+dz,id==="services"?1.15:1.02)&&parkingFitsCharacters({x:x+dx,z:z+dz,yaw:0})){parked={x:x+dx,z:z+dz,yaw:0};break}}car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
  function scenery(id:SceneryId){const p=sceneryStops.find(s=>s.id===id);if(!p||disposed||worldCollides(p.x,p.z,.36))return;beginRelocation();returnBoat();exitInterior();setPhotoOpen(false);clearGuide();arena.stop();jumpY=0;jumpV=0;invalidateTravel();
  x=p.x;z=p.z;yaw=p.yaw;walkAngle=yaw;carOrbit=0;cameraPitch=0;speed=0;top=false;inspect=false;walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;
- const candidates=id==="market"?[[marketView.parking.x-x,marketView.parking.z-z]]:id==="garage"?[[garageForecourtView.parking.x-x,garageForecourtView.parking.z-z]]:id==="bridge"?[[-6,4],[0,7],[-3,8]]:id==="plaza"?[[0,-5.2],[-8,-6],[8,-6]]:id==="commons"?[[commonsParking.x-x,commonsParking.z-z],[-3.5,3]]:id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:id==="overlook"?[[-109.5-x,88.6-z],[-105.8-x,88.6-z],[-109.5-x,80.5-z]]:[[0,18],[-9,20],[0,-20],[0,3]];for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)){parked={x:x+dx,z:z+dz,yaw:id==="garage"?garageForecourtView.parking.yaw:id==="market"?marketView.parking.yaw:id==="commons"?commonsParking.yaw:yaw};break}
+ const candidates=id==="market"?[[marketView.parking.x-x,marketView.parking.z-z]]:id==="garage"?[[garageForecourtView.parking.x-x,garageForecourtView.parking.z-z]]:id==="bridge"?[[-6,4],[0,7],[-3,8]]:id==="plaza"?[[0,-5.2],[-8,-6],[8,-6]]:id==="commons"?[[commonsParking.x-x,commonsParking.z-z],[-3.5,3]]:id==="garden"?[[16.5,0],[0,16.8],[-18.2,0]]:id==="coast"?[[-1,-4],[-1,5],[4,0]]:id==="overlook"?[[-109.5-x,88.6-z],[-105.8-x,88.6-z],[-109.5-x,80.5-z]]:[[0,18],[-9,20],[0,-20],[0,3]];const parkingYaw=id==="garage"?garageForecourtView.parking.yaw:id==="market"?marketView.parking.yaw:id==="commons"?commonsParking.yaw:yaw;for(const [dx,dz] of candidates)if(!collides(x+dx,z+dz,1.02)&&parkingFitsCharacters({x:x+dx,z:z+dz,yaw:parkingYaw})){parked={x:x+dx,z:z+dz,yaw:parkingYaw};break}
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()
  }
  function reset(){if(disposed)return;beginRelocation();returnBoat();exitInterior();resetPractice();setPhotoOpen(false);resetFollowView();clearGuide();invalidateTravel();arena.stop();jumpY=0;jumpV=0;x=spawn.x;z=spawn.z;yaw=spawn.yaw;speed=0;walking=true;walkAngle=0;carOrbit=0;inspect=false;top=false;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.y=yaw;parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};car.visible=true;car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=parked.yaw;requestRender(true);publish()}
@@ -1401,7 +1410,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    parked={x,z,yaw};x+=exitSpot[0];z+=exitSpot[1];walking=true;walkAngle=yaw;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);outcome="exited";
   }else if(!canEnter()){
    const offsets=[[2.8,0],[-2.8,0],[0,3],[0,-3],[3,2.5],[-3,2.5],[3,-2.5],[-3,-2.5],[4.3,0],[-4.3,0],[0,4.3],[0,-4.3]];
-   const parking=offsets.find(([dx,dz])=>spotFree(x+dx,z+dz,1.02));if(!parking)return "blocked";
+   const parking=offsets.find(([dx,dz])=>spotFree(x+dx,z+dz,1.02)&&parkingFitsCharacters({x:x+dx,z:z+dz,yaw}));if(!parking)return "blocked";
    car.visible=true;parked={x:x+parking[0],z:z+parking[1],yaw};car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);car.rotation.y=yaw;outcome="called";
   }else{
    if(!spotFree(parked.x,parked.z,1.02))return "blocked";
