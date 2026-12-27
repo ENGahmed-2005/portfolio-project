@@ -294,7 +294,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  localFoliage.push(plaza.olive.foliage);
  const plazaOliveSlot:typeof detailedProps[number]={kind:"olive",x:plaza.olive.x,z:plaza.olive.z,scale:.39,rotation:.15,baseY:plaza.olive.baseY,fallback:plaza.olive.group};detailedProps.push(plazaOliveSlot);
  canvas.dataset.plazaOlive="local-organic";canvas.dataset.plazaOliveTriangles=String(plaza.olive.triangles);canvas.dataset.plazaOliveCards=String(plaza.olive.cards);
- const coastalFinishMaterials={pavers:[mats("#c8b99d"),plaza.surfaceMaterial],pier:[mats("#a69b88")]};const coastalFinishAll=[...coastalFinishMaterials.pavers,...coastalFinishMaterials.pier];const coastBaseColors=coastalFinishAll.map(m=>m.color.clone()),coastBaseRoughness=coastalFinishAll.map(m=>m.roughness);let coastalFinishLoading=false,coastalFinishLoaded=false;canvas.dataset.coastalFinish="flat";canvas.dataset.plazaTriangles=String(plaza.stats.triangles);canvas.dataset.plazaShrubCards=String(plaza.stats.shrubCards);canvas.dataset.plazaSailTriangles=String(plaza.stats.sailTriangles);canvas.dataset.plazaLinen=plaza.stats.linen?"local-weave":"flat";
+ const coastalFinishMaterials={pavers:[mats("#c8b99d"),plaza.surfaceMaterial],pier:[mats("#a69b88")]};const coastalFinishAll=[...coastalFinishMaterials.pavers,...coastalFinishMaterials.pier];const coastBaseColors=coastalFinishAll.map(m=>m.color.clone()),coastBaseRoughness=coastalFinishAll.map(m=>m.roughness);const coastalLoads=createCityPropLoadLifecycle<"pavers"|"pier">(["pavers","pier"]);canvas.dataset.coastalFinish="flat";canvas.dataset.plazaTriangles=String(plaza.stats.triangles);canvas.dataset.plazaShrubCards=String(plaza.stats.shrubCards);canvas.dataset.plazaSailTriangles=String(plaza.stats.sailTriangles);canvas.dataset.plazaLinen=plaza.stats.linen?"local-weave":"flat";
  const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);canvas.dataset.marketGoodsAtlas=String(market.stats.goodsAtlas);canvas.dataset.marketDrawBatches=String(market.stats.batches);
  let streetTreeCount=0,streetTreeTriangles=0,streetTreeCards=0,streetTreeOliveSlots=0;
  function tree(x:number,z:number){if(librarySightlineClear(x,z))return;const start=scene.children.length;
@@ -470,7 +470,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function kioskReconnected(){kioskNetworkEpoch++;if(!disposed&&!inside&&!boatRide){const near=nearestPlace(x,z);if(near)loadKiosk(near.id)}
   if(!disposed&&navigator.onLine!==false){
    if(qualityTier!=="lite"){mainLoads.allowRecovery(true);recordMainLoads();void loadRealHuman();if(highQuality||!walking||inspect||photoPose?.subject==="car")void loadRealRoadster()}
-   if(highQuality){environmentLoads.allowRecovery(true);loadHDMaterials();propLoads.allowRecovery(true);traffic.allowRecovery(true);landmarks.allowRecovery(true);residentLoads.allowRecovery(true);recordResidentLoads();void loadResident();refreshHDProps(true);requestRender()}
+   if(highQuality){environmentLoads.allowRecovery(true);loadHDMaterials();propLoads.allowRecovery(true);traffic.allowRecovery(true);landmarks.allowRecovery(true);residentLoads.allowRecovery(true);recordResidentLoads();void loadResident();coastalLoads.allowRecovery(true);recordCoastalLoads();void loadCoastalFinish();refreshHDProps(true);requestRender()}
   }
  }
 
@@ -1015,6 +1015,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function recordPropLoads(){canvas.dataset.hdPropLoads=JSON.stringify(propLoads.snapshot())}
  function recordMainLoads(){canvas.dataset.mainModelLoads=JSON.stringify(mainLoads.snapshot())}
  function recordResidentLoads(){canvas.dataset.residentModelLoad=JSON.stringify(residentLoads.snapshot())}
+ function recordCoastalLoads(){canvas.dataset.coastalFinishLoads=JSON.stringify(coastalLoads.snapshot())}
  function refreshHDProps(force=false){
   if(disposed)return;
   const view:CityPropView={playerX:x,playerZ:z,cameraX:camera.position.x,cameraZ:camera.position.z,lookX:lookSmooth.x,lookZ:lookSmooth.z,highQuality,top,horizontalFov:2*Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)};
@@ -1075,21 +1076,27 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   canvas.dataset.coastalFinishWet=String(installed>0&&weatherMode==="rain");canvas.dataset.coastalFinishMaterials=String(installed);
  }
  async function loadCoastalFinish(){
-  if(coastalFinishLoading||coastalFinishLoaded||disposed)return;coastalFinishLoading=true;
-  try{
-   const load=(kind:"pavers"|"pier",normal:boolean)=>new T.TextureLoader().loadAsync("/models/environment/coastal-"+kind+(normal?"-normal":"-albedo")+".webp").then(tex=>{
-    tex.colorSpace=normal?T.NoColorSpace:T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return tex;
-   });
-   const results=await Promise.allSettled((["pavers","pier"] as const).map(async kind=>{
-    if(coastalFinishMaterials[kind][0].userData.hdMap)return true;
+  if(disposed||!highQuality||navigator.onLine===false)return;
+  const load=(kind:"pavers"|"pier",normal:boolean)=>new T.TextureLoader().loadAsync("/models/environment/coastal-"+kind+(normal?"-normal":"-albedo")+".webp").then(tex=>{
+   tex.colorSpace=normal?T.NoColorSpace:T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return tex;
+  });
+  await Promise.all((["pavers","pier"] as const).map(async kind=>{
+   if(!coastalLoads.start(kind,true))return;
+   recordCoastalLoads();
+   try{
     const maps=await Promise.allSettled([load(kind,false),load(kind,true)]);
-    if(disposed||maps.some(m=>m.status!=="fulfilled")){for(const m of maps)if(m.status==="fulfilled")m.value.dispose();return false}
-    const [albedo,normal]=maps.map(m=>(m as PromiseFulfilledResult<T.Texture>).value);surfaceTextures.push(albedo,normal);
+    if(disposed||maps.some(m=>m.status!=="fulfilled")){
+     for(const m of maps)if(m.status==="fulfilled")m.value.dispose();
+     if(!disposed)coastalLoads.fail(kind);
+     return;
+    }
+    const [albedo,normal]=maps.map(m=>(m as PromiseFulfilledResult<T.Texture>).value);
+    surfaceTextures.push(albedo,normal);
     for(const material of coastalFinishMaterials[kind]){material.userData.hdMap=albedo;material.userData.hdNormal=normal}
-    return true;
-   }));
-   if(!disposed){coastalFinishLoaded=results.every(r=>r.status==="fulfilled"&&r.value);applyCoastalFinish(highQuality);requestRender(true)}
-  }finally{coastalFinishLoading=false}
+    coastalLoads.ready(kind);
+   }catch{if(!disposed)coastalLoads.fail(kind)}
+   finally{if(!disposed){recordCoastalLoads();applyCoastalFinish(highQuality);requestRender()}}
+  }));
  }
  function applyWindowDetail(hd:boolean){architecture.setWindowDetail(hd);canvas.dataset.windowDetail=hd?"recessed-frames-pbr":"flat-atlas";canvas.dataset.windowRoughness=hd?"roughness-atlas":"flat"}
  function applyHillDetail(hd:boolean){hillside.setQuality(hd);canvas.dataset.hillDetail=hd?(hillside.hasLeafDetail?"soil-normal-leaf-sprays":"soil-normal-clusters"):"flat-grain-clusters"}
@@ -1370,7 +1377,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function clear(preserveSteering=false){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion;roadsterSignal=idleRoadsterSignal;if(!preserveSteering)resetSteering()}
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
-  const enteringHD=tier==="hd"&&qualityTier!=="hd",enteringDetailed=tier!=="lite"&&tier!==qualityTier;qualityTier=tier;if(enteringDetailed&&navigator.onLine!==false){mainLoads.allowRecovery(true);recordMainLoads()}highQuality=tier==="hd";if(enteringHD&&navigator.onLine!==false){environmentLoads.allowRecovery(true);propLoads.allowRecovery(true);traffic.allowRecovery(true);landmarks.allowRecovery(true);residentLoads.allowRecovery(true);recordResidentLoads()}const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
+  const enteringHD=tier==="hd"&&qualityTier!=="hd",enteringDetailed=tier!=="lite"&&tier!==qualityTier;qualityTier=tier;if(enteringDetailed&&navigator.onLine!==false){mainLoads.allowRecovery(true);recordMainLoads()}highQuality=tier==="hd";if(enteringHD&&navigator.onLine!==false){environmentLoads.allowRecovery(true);propLoads.allowRecovery(true);traffic.allowRecovery(true);landmarks.allowRecovery(true);residentLoads.allowRecovery(true);recordResidentLoads();coastalLoads.allowRecovery(true);recordCoastalLoads()}const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
   applyQualityMaterials(highQuality);if(highQuality){void loadHDMaterials();void loadCoastalFinish()}
   waterSurfaces.forEach(w=>w.setQuality(highQuality));
   if(highQuality&&!residentLoaded)void loadResident();
@@ -1383,6 +1390,6 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   pendingQualityReset=true;scaleState=initialRenderScale;pendingScale=null;scaleAdjustments=0;canvas.dataset.renderScaleReason="quality-selected";renderer.shadowMap.enabled=highQuality;resize();
  }
  function dispose(){if(disposed)return;motionQuery.removeEventListener("change",syncMotionPreference);window.removeEventListener("online",kioskReconnected);if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();neighbours.forEach(n=>n.mixer.stopAllAction());characterSurface.dispose();traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});for(const leaf of localFoliage){geo.add(leaf.full);geo.add(leaf.trunk)}geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();if(renderFence)fenceGl?.deleteSync(renderFence);renderFence=null;renderer.dispose();canvas.remove()}
- window.addEventListener("online",kioskReconnected);recordMainLoads();recordEnvironmentLoads();recordResidentLoads();traffic.setLighting(lightMode);resetAvatarPresence();applyWindowDetail(highQuality);applyHillDetail(highQuality);canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();applyPendingViewport();setCamera(true);forceDraw=false;forceCameraSnap=false;draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadResident();void loadRealHuman();void loadHDMaterials();void loadCoastalFinish()}else if(qualityTier==="balanced")void loadRealHuman();else canvas.dataset.avatarModel="lite";
+ window.addEventListener("online",kioskReconnected);recordMainLoads();recordEnvironmentLoads();recordResidentLoads();recordCoastalLoads();traffic.setLighting(lightMode);resetAvatarPresence();applyWindowDetail(highQuality);applyHillDetail(highQuality);canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);resize();applyPendingViewport();setCamera(true);forceDraw=false;forceCameraSnap=false;draw();publish();frame=requestAnimationFrame(loop);if(highQuality){void loadRealRoadster();void loadResident();void loadRealHuman();void loadHDMaterials();void loadCoastalFinish()}else if(qualityTier==="balanced")void loadRealHuman();else canvas.dataset.avatarModel="lite";
  return {keys,enterInterior,exitInterior,interactInterior,boardBoat,boardSwim,dockBoat,returnBoat,waypoint,scenery,reset,restorePractice,jump,setGuideRoute,setGaragePaint,setPhotoOpen,setPhotoPose,capturePhoto,setCalmMotion,moveStick(x,y){stickX=clamp(x,-1,1);stickY=clamp(y,-1,1)},startArena,leaveArena,pulse:pulseArena,dodge:dodgeArena,toggleWalk,setNight,setLightMode,setWeather,toggleExhibit,setTop(v){if(boatRide||inside)return;top=v;inspect=false;requestRender(true)},setFollowPreset(v){if(disposed||photoPose)return;followPreset=normalizeFollowCamera(v);followZoom=1;framingCache=null;top=false;inspect=false;requestRender(true)},resetFollowView,setResidentConversation,setLookSensitivity(v){lookSensitivity=normalizeLookSensitivity(v);canvas.dataset.lookSensitivity=lookSensitivity},setInspect(v){if(boatRide||inside)return;inspect=v;top=false;if(v&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true},setPaused(v,publishState=false){if(v)releaseLook();paused=v;canvas.dataset.simulationPaused=String(v);clear();if(publishState)publish();if(!v)requestRender()},setActive(v){if(!v)releaseLook();if(active===v)return;active=v;canvas.dataset.simulationActive=String(v);if(!v)clear();else requestRender(true)},setCollected(ids){collected.clear();ids.forEach(id=>collected.add(id));for(const [id,o] of fragmentMeshes)o.visible=!collected.has(id);requestRender()},setDestroyed(ids){destroyed.clear();ids.forEach(id=>destroyed.add(id));for(const [id,o] of crateMeshes)o.visible=!destroyed.has(id);requestRender();publish()},breakCrate(id){return destroyCrate(id)},orbit(delta){if(photoPose)return;if(walking)walkAngle+=delta;else carOrbit+=delta;top=false;inspect=false;forceDraw=true;forceCameraSnap=reduced},setBoost(v){boostUnlocked=v},setQuality(v){setQualityTier(v?"hd":"lite")},setQualityTier,dispose};
 }

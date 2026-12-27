@@ -210,8 +210,9 @@ export function CreativeCity({lang}:{lang:Language}){
  const adaptiveDescription=adaptivePercent<100?t("Adaptive rendering: "+adaptivePercent+"% of selected resolution. Asset quality is unchanged.","دقة الرسم التكيفية: "+adaptivePercent+"% من الدقة المختارة، جودة الملفات لم تتغيّر."):undefined;
 
  useEffect(()=>{if(mode!=="world"){setSoftwareGraphics(false);return}const check=()=>{const d=host.current?.querySelector<HTMLCanvasElement>("canvas[data-city-canvas]")?.dataset;if(!d)return;setSoftwareGraphics(d.renderProfile==="software-adaptive");
-  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||d.realAvatarModel==="fallback"&&(qualityTier==="hd"||!d.realAvatarQuality)||qualityTier==="hd"&&(d.residentModel==="fallback"||d.environmentAssets==="fallback"||d.environmentAssets==="partial"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
-  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&Boolean(d.realAvatarQuality)&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.residentModel==="ready"&&d.avatarModel==="animated-human"&&d.realAvatarModel==="ready"&&d.realAvatarQuality==="hd"&&d.carModel==="tesla-roadster";
+  const coast=d.coastalFinishLoads?JSON.parse(d.coastalFinishLoads) as Record<string,{phase:string}>:{};const coastPartial=Object.values(coast).some(v=>v.phase==="failed"||v.phase==="exhausted");
+  const partial=d.avatarModel==="fallback"||d.carModel==="fallback"||d.realAvatarModel==="fallback"&&(qualityTier==="hd"||!d.realAvatarQuality)||qualityTier==="hd"&&(coastPartial||d.residentModel==="fallback"||d.environmentAssets==="fallback"||d.environmentAssets==="partial"||d.environmentAssets==="ready"&&Number(d.pbrMaterials)<4);
+  const ready=qualityTier==="balanced"?d.avatarModel==="animated-human"&&Boolean(d.realAvatarQuality)&&d.carModel!=="loading":d.environmentAssets==="ready"&&d.coastalFinish==="world-scaled-pbr"&&d.residentModel==="ready"&&d.avatarModel==="animated-human"&&d.realAvatarModel==="ready"&&d.realAvatarQuality==="hd"&&d.carModel==="tesla-roadster";
   setGraphicsStatus(qualityTier==="lite"?"lite":partial?"partial":ready?"ready":"loading")};
   check();const timer=setInterval(check,650);return()=>clearInterval(timer);
  },[mode,qualityTier]);
