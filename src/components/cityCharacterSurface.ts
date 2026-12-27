@@ -1,4 +1,5 @@
 import * as T from "three";
+import {stitchAvatarMonogram} from "./cityAvatarMonogram";
 /** The existing licensed anatomical mesh and CC0 albedo are preserved. These
  * original generated micro-surface maps add restrained diffuse/normal detail
  * only in HD, without a new download or any photo projection. */
@@ -61,6 +62,27 @@ export function createCharacterSurface(){
    }
   });
  }
+ /** Called only for the real player, never resident wardrobe clones. */
+ function brandPlayer(root:T.Object3D){
+  let applied=false;
+  root.traverse(o=>{
+   if(!(o instanceof T.Mesh))return;
+   for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+    if(!(mat instanceof T.MeshStandardMaterial)||mat.name!=="CC0 navy collared shirt and jeans"||!mat.map?.image)continue;
+    const tex=mat.map;if(tex.name==="AMK original garment embroidery"){applied=true;continue}
+    try{
+     const img=tex.image as CanvasImageSource & {width:number;height:number};if(img.width!==1024||img.height!==1024)return;
+     const canvas=document.createElement("canvas");canvas.width=img.width;canvas.height=img.height;
+     const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)return;
+     ctx.drawImage(img,0,0);const pixels=ctx.getImageData(0,0,img.width,img.height);
+     pixels.data.set(stitchAvatarMonogram(pixels.data,img.width,img.height));ctx.putImageData(pixels,0,0);
+     const next:T.Texture=new T.CanvasTexture(canvas);next.copy(tex);next.source=new T.Source(canvas);next.name="AMK original garment embroidery";next.needsUpdate=true;
+     mat.map=next;mat.needsUpdate=true;tex.dispose();applied=true;
+    }catch{/* Original licensed garment remains available if canvas fails. */}
+   }
+  });
+  return applied;
+ }
  function wardrobe(mat:T.MeshStandardMaterial,shirt:string){
   const tex=mat.map;if(!tex||!tex.image)return false;
   const key=shirt;const cached=wardrobes.get(key);
@@ -81,5 +103,5 @@ export function createCharacterSurface(){
  }
  function releaseWardrobe(shirt:string){const texture=wardrobes.get(shirt);if(texture){texture.dispose();wardrobes.delete(shirt)}}
  function dispose(){skin?.dispose();for(const tex of wardrobes.values())tex.dispose();wardrobes.clear()}
- return {apply,wardrobe,releaseWardrobe,dispose,stats:()=>({skin:skin!==null,wardrobes:wardrobes.size})};
+ return {apply,brandPlayer,wardrobe,releaseWardrobe,dispose,stats:()=>({skin:skin!==null,wardrobes:wardrobes.size})};
 }
