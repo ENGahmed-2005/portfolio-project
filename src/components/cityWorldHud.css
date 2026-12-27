@@ -518,3 +518,12 @@
 
 .city-stage[data-city-mode="world"]{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}.city-experience:fullscreen>.city-stage,.city-stage:fullscreen{scroll-margin:0}@media(max-width:600px){.city-stage[data-city-mode="world"]{scroll-margin-top:calc(104px + env(safe-area-inset-top,0px))}.city-experience:fullscreen>.city-stage{scroll-margin:0}}
 
+
+/* Visit-only compact toolbar. Never hide an active tool's own close control. */
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools[data-city-tools="compact"] > [data-city-extra-tool]:not([aria-pressed="true"]) {display:none}
+.city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools [data-city-tools-toggle] {border-color:var(--amk-hud-gold);color:var(--amk-hud-gold)}
+@media(max-width:520px){
+ .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools[data-city-tools="compact"] > a {display:inline-flex;align-items:center;min-height:44px}
+ .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools[data-city-tools="compact"] > button {flex:1 0 auto;min-width:44px;min-height:44px}
+ .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools [data-city-tools-toggle] {min-height:44px}
+}

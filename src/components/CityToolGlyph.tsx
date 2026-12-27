@@ -19,7 +19,8 @@ const strokes={
  photo:"M3 7h4l2-3h6l2 3h4v13H3z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z",
  full:"M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6",
  exit:"M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6",
- map:"m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16"
+ map:"m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16",
+ tools:"M4 6h16M4 12h16M4 18h16"
 } as const;
 export default function CityToolGlyph({name}:{name:keyof typeof strokes}){
  return <svg data-city-tool-glyph={name} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={strokes[name]}/></svg>;

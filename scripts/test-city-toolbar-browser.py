@@ -33,7 +33,7 @@ with sync_playwright() as p:
   action(page.locator('[data-city-prepare-world]'));expect(page.locator('[data-city-prepare-world]')).to_have_attribute("data-city-prepare-world","ready",timeout=120000)
   action(page.locator('[data-city-prepare-world="ready"]'));expect(stage).to_have_attribute("data-city-mode","world",timeout=120000)
   cv=page.locator("canvas[data-city-canvas]");expect(cv).to_be_visible();before=pos(cv)
-  initial=names(page);assert len(initial)==13,initial
+  initial=names(page);assert len(initial)==14 and "tools" in {r["glyph"] for r in initial},initial
   # User-selected time/weather controls have intentionally different icons.
   for g,n in [("morning","sunset"),("sunset","night"),("night","morning")]:
    action(glyph(g));expect(cv).to_have_attribute("data-light-mode",n);expect(glyph(n)).to_be_visible()
