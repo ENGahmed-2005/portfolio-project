@@ -89,6 +89,8 @@ import {coastalOverlookObstacles} from "@/lib/cityCoastalOverlookData";
 import {entryCameraObstacles,garageEntryCameraObstacles,plazaEntryCameraObstacles} from "@/lib/cityEntryCameraData";
 import {addCityHarborWalk} from "./cityHarborWalk";
 import {batchCityVehicle} from "./cityVehicleBatch";
+import {prepareRoadsterLampRig} from "./cityRoadsterLampRig";
+import {idleRoadsterSignal,stepRoadsterSignal,takeRoadsterFrame,roadsterLampLevels} from "@/lib/cityRoadsterSignal";
 import {roadsterFrontBrakeNames,makeRoadsterSteeringRig,applySteering,steeringAngle,type SteeringPivot,type RoadsterSteeringRig} from "./cityVehicleSteering";
 import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from "@/lib/citySteering";
 import {createCityTraffic} from "./cityTraffic";
@@ -508,15 +510,31 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  // Carbon side skirts & broad rear diffuser.
  box("#263234",-.87,.35,0,.12,.18,2.5,car);box("#263234",.87,.35,0,.12,.18,2.5,car);
  box("#293638",0,.38,1.52,1.32,.18,.36,car);box("#293638",0,.37,-1.55,1.4,.12,.36,car);
+ const roadsterFrontLamp=new T.MeshStandardMaterial({color:"#fff3d6",emissive:"#fff2d8",roughness:.34,emissiveIntensity:.26});
+ const roadsterRearLamp=new T.MeshStandardMaterial({color:"#b53432",emissive:"#e5372f",roughness:.39,emissiveIntensity:.12});
+ const roadsterCenterLamp=new T.MeshStandardMaterial({color:"#9a302e",emissive:"#e5372f",roughness:.42,emissiveIntensity:.04});
  for(const side of [-1,1]){
   const mirror=mesh(sphereG,"#ddd9cd",side*.78,1.0,-.59,.18,.09,.14,car);mirror.rotation.y=side*.2;
-  const lamp=box("#fff3d6",side*.56,.59,-1.56,.49,.075,.10,car);lamp.rotation.y=side*.22;
-  const rear=box("#ed514b",side*.55,.64,1.55,.53,.075,.105,car);rear.rotation.y=-side*.15;
+  const lamp=box("#fff3d6",side*.56,.59,-1.56,.49,.075,.10,car);lamp.rotation.y=side*.22;lamp.material=roadsterFrontLamp;
+  const rear=box("#ed514b",side*.55,.64,1.55,.53,.075,.105,car);rear.rotation.y=-side*.15;rear.material=roadsterRearLamp;
   box("#394b4d",side*.88,.63,.13,.024,.052,.38,car);
  }
- box("#b93432",0,.64,1.65,.75,.055,.05,car);
+ box("#b93432",0,.64,1.65,.75,.055,.05,car).material=roadsterCenterLamp;
  const wheels:T.Object3D[]=[],localSteering:SteeringPivot[]=[];
  let modelWheels:T.Object3D[]=[],modelSteering:RoadsterSteeringRig|null=null,modelRoot:T.Group|null=null;
+ let modelLampRig:ReturnType<typeof prepareRoadsterLampRig>|null=null,roadsterSignal=idleRoadsterSignal,roadsterLightKey="",roadsterBrakeEvents=0,roadsterLastBrakeRear=0,roadsterWasBraking=false;
+ function recordRoadsterLighting(){
+  const frameSignal=takeRoadsterFrame(roadsterSignal,!walking&&!inside&&!boatRide);roadsterSignal=frameSignal.next;if(frameSignal.needsReset)forceDraw=true;
+  const braking=frameSignal.braking,levels=roadsterLampLevels(lightMode,braking);
+  const key=[lightMode,braking,Boolean(modelRoot?.visible),modelLampRig?.rearMeshes??0].join(":");
+  if(key===roadsterLightKey)return;roadsterLightKey=key;
+  roadsterFrontLamp.emissiveIntensity=levels.front;roadsterRearLamp.emissiveIntensity=levels.rear;roadsterCenterLamp.emissiveIntensity=levels.center;
+  modelLampRig?.apply(levels);
+  const detailed=Boolean(modelRoot?.visible),actual=detailed?modelLampRig?.snapshot():{front:roadsterFrontLamp.emissiveIntensity,rear:roadsterRearLamp.emissiveIntensity,tail:roadsterRearLamp.emissiveIntensity};
+  canvas.dataset.roadsterLights=JSON.stringify({...levels,braking,representation:detailed?"hd":"local",actualFront:actual?.front??null,actualRear:actual?.rear??null,actualTail:actual?.tail??null,actualCenter:detailed?null:roadsterCenterLamp.emissiveIntensity,frontMeshes:modelLampRig?.frontMeshes??0,rearMeshes:modelLampRig?.rearMeshes??0,tailMeshes:modelLampRig?.tailMeshes??0});
+  if(braking&&!roadsterWasBraking&&actual?.rear!==null&&actual?.rear!==undefined){roadsterBrakeEvents++;roadsterLastBrakeRear=actual.rear}roadsterWasBraking=braking;canvas.dataset.roadsterBrakeEvents=String(roadsterBrakeEvents);canvas.dataset.roadsterLastBrakeRear=roadsterLastBrakeRear.toFixed(2);
+ }
+
  let steering:CitySteering=straightSteering,wheelPhase=0;
  function applyPlayerSteering(next:CitySteering){steering=next;applySteering(localSteering,next);if(modelSteering)applySteering(modelSteering.front,next);}
  function resetSteering(){if(steering.left||steering.right){applyPlayerSteering(straightSteering);shadowDirty=true;forceDraw=true;}}
@@ -866,7 +884,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    for(const row of rows)if(row.path.id===residentConversationId||row.path.id===lastResidentConversationId){const engaged=row.path.id===residentConversationId;row.root.rotation.y=pedestrianFacingYaw(row.path,row.state,{x,z},engaged);if(engaged)facing={id:row.path.id,x:row.path.x,z:row.state.z,yaw:row.root.rotation.y,playerX:x,playerZ:z}}
    if(residentConversationId&&residentConversationId!==lastResidentConversationId){const n=neighbours.find(v=>v.path.id===residentConversationId&&v.root.visible);if(n){n.walk?.stop();n.idle?.reset().play();n.mixer.update(0);n.motion="Idle"}const local=localResidents.find(v=>v.path?.id===residentConversationId);local?.visual.animate(0,0)}
    canvas.dataset.residentTalkFacing=JSON.stringify(facing);lastResidentConversationId=residentConversationId;
-  }refreshHDProps();updateFoliageOcclusion();recordSteering();
+  }refreshHDProps();updateFoliageOcclusion();recordSteering();recordRoadsterLighting();
   const residentsForFrame=visibleResidents();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:residentsForFrame.map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
@@ -1107,6 +1125,8 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    if(turn&&Math.abs(speed)>.03){yaw-=turn*dt*1.65*Math.sign(speed);changed=true}
    if(Math.abs(speed)>.02){const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.40));let hit=false;for(let i=0;i<steps;i++){const nx=x-Math.sin(yaw)*speed*dt/steps,nz=z-Math.cos(yaw)*speed*dt/steps;if(playerStepAllowed(nx,z,1.02,dt/steps))x=nx;else hit=true;if(playerStepAllowed(x,nz,1.02,dt/steps))z=nz;else hit=true;if(hit)break}if(hit)speed*=.25;changed=true}
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
+   const nextRoadsterSignal=stepRoadsterSignal(roadsterSignal,motion.speed,throttle,dt,true);
+   if(nextRoadsterSignal.braking!==roadsterSignal.braking)changed=true;roadsterSignal=nextRoadsterSignal;
    const spin=wheelSpinDelta(motion.speed,dt);
    if(spin){wheelPhase=(wheelPhase+spin)%(Math.PI*2);for(const w of wheels)w.rotateX(spin);if(modelSteering){for(const w of modelSteering.spin)w.wheel.rotateX(spin*w.sign)}else for(const w of modelWheels)w.rotateX(-spin)}
    const nextSteer=advanceSteering(steering,turn,motion.speed,dt);
@@ -1260,7 +1280,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    carExitSide=(x-parked.x)*Math.cos(parked.yaw)-(z-parked.z)*Math.sin(parked.yaw)<0?-1:1;
    x=parked.x;z=parked.z;yaw=parked.yaw;carOrbit=0;walking=false;person.visible=false;outcome="entered";
   }
-  jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;resetSteering();inspect=false;top=false;
+  jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;roadsterSignal=idleRoadsterSignal;resetSteering();inspect=false;top=false;
   if(!walking&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true;publish();return outcome;
  }
  const fallbackParts=[...car.children];const beams:T.SpotLight[]=[];
@@ -1281,6 +1301,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    const wheelNames=new Set(["TR.DEF-Wheel.Ft.R","TR.DEF-Wheel.Ft.L","TR.DEF-Wheel.Bk.R","TR.DEF-Wheel.Bk.L"]);
    modelWheels=[];gltf.scene.traverse(o=>{if(wheelNames.has(o.userData.name??o.name))modelWheels.push(o);if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&m.name.includes("car_main_paint")){m.color.set(garageColor);realPaints.add(m);m.metalness=.42;m.roughness=.25;}}});
    canvas.dataset.garagePaintMaterials=String(realPaints.size);if(realPaints.size)canvas.dataset.garageHDColor=[...realPaints][0].color.getHexString();
+   modelLampRig=prepareRoadsterLampRig(root);roadsterLightKey="";
    const batch=batchCityVehicle(root,{protectedNames:roadsterFrontBrakeNames});modelWheels=batch.wheels;
    modelSteering=makeRoadsterSteeringRig(root,modelWheels);
    if(modelSteering){applySteering(modelSteering.front,steering);for(const w of modelSteering.spin)w.wheel.rotateX(wheelPhase*w.sign)}
@@ -1295,7 +1316,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function pulseArena(){if(paused)return false;const did=arena.pulse(x,z);if(did){persistArenaResult();startBurst({x,z});callbacks.onArenaCue?.("burst");publish()}return did}
  function dodgeArena(){if(paused)return false;const did=arena.dodge();if(did){callbacks.onArenaCue?.("collect");publish()}return did}
  function jump(){if(!photoPose&&walking&&jumpY===0&&!paused){jumpV=4.85;jumpY=.015}}
- function clear(preserveSteering=false){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion;if(!preserveSteering)resetSteering()}
+ function clear(preserveSteering=false){stickX=0;stickY=0;for(const k of Object.keys(keys) as (keyof Keys)[])keys[k]=false;speed=0;motion=idleCityMotion;roadsterSignal=idleRoadsterSignal;if(!preserveSteering)resetSteering()}
  function setQualityTier(tier:CityQualityTier){
   if(tier!=="lite"&&tier!=="balanced"&&tier!=="hd")return;
   const enteringHD=tier==="hd"&&qualityTier!=="hd";qualityTier=tier;highQuality=tier==="hd";if(enteringHD&&navigator.onLine!==false){propLoads.allowRecovery(true);traffic.allowRecovery(true);landmarks.allowRecovery(true)}const detailed=tier!=="lite";canvas.dataset.qualityTier=tier;shadowDirty=true;
