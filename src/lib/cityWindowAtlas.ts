@@ -34,19 +34,19 @@ const fabric:readonly RGB[]=[[255,255,255],[0,0,0],[180,164,140],[167,155,137],[
 /** Atlas is 256x128 per map, two local RGBA byte arrays (base + warm
  * emission mask). A white tile preserves unchanged glass and emission. */
 export function createWindowAtlasPixels(){
- const rgba=new Uint8Array(WINDOW_ATLAS_WIDTH*WINDOW_ATLAS_HEIGHT*4),emission=new Uint8Array(rgba.length);
+ const rgba=new Uint8Array(WINDOW_ATLAS_WIDTH*WINDOW_ATLAS_HEIGHT*4),emission=new Uint8Array(rgba.length),roughness=new Uint8Array(rgba.length);
  for(let tile=0;tile<WINDOW_ATLAS_COUNT;tile++){
   const col=tile%WINDOW_ATLAS_COLS,row=Math.floor(tile/WINDOW_ATLAS_COLS);
   for(let yy=0;yy<WINDOW_ATLAS_TILE;yy++)for(let xx=0;xx<WINDOW_ATLAS_TILE;xx++){
    const u=clamp(xx-WINDOW_ATLAS_PAD,0,inner-1)/(inner-1),v=clamp(yy-WINDOW_ATLAS_PAD,0,inner-1)/(inner-1);
    const i=((row*WINDOW_ATLAS_TILE+yy)*WINDOW_ATLAS_WIDTH+col*WINDOW_ATLAS_TILE+xx)*4;
-   let c:RGB=[255,255,255],e=255;
+   let c:RGB=[255,255,255],e=255,r=140;
    if(tile!==0){
     // Broad sky reflection, subtly different tint and density in each pane.
     const reflection=Math.max(0,1-Math.abs(v-(.24+u*.75))/.21)*13;
     const shade=(v-.5)*19+reflection+Math.sin(u*12.4+v*4.5)*2;
     c=glass[tile].map(n=>n+shade) as unknown as RGB;
-    e=tile===1?226:tile===7?164:195;
+    e=tile===1?226:tile===7?164:195;r=53+tile*2+Math.sin(u*14+v*9)*3;
     // The cloth lives behind the pane: fine folds instead of painted flat blocks.
     const left=tile===2&&u<.44+.035*Math.sin(v*7);
     const right=tile===3&&u>.55+.04*Math.sin(v*6);
@@ -58,15 +58,16 @@ export function createWindowAtlasPixels(){
      const folds=blind||lowered?Math.sin(v*68)*5.5:Math.sin(u*44+Math.sin(v*6)*.65)*8;
      const textile=fabric[tile].map(n=>n+folds+(v-.5)*11) as unknown as RGB;
      c=mix(c,textile,sheer?.64:.88);
-     e=blind?146:lowered?105:sheer?179:204;
+     e=blind?146:lowered?105:sheer?179:204;r=sheer?142:196+folds*.55;
     }
     // Narrow window mullion, shared with existing HD modelled centre bar.
-    if(Math.abs(u-.5)<.025){c=[79,91,90];e=70}
-    if(v<.026||v>.974){c=mix(c,[83,96,94],.55);e*=.55}
+    if(Math.abs(u-.5)<.025){c=[79,91,90];e=70;r=190}
+    if(v<.026||v>.974){c=mix(c,[83,96,94],.55);e*=.55;r=174}
    }
    rgba[i]=byte(c[0]);rgba[i+1]=byte(c[1]);rgba[i+2]=byte(c[2]);rgba[i+3]=255;
    emission[i]=emission[i+1]=emission[i+2]=byte(e);emission[i+3]=255;
+   roughness[i]=roughness[i+1]=roughness[i+2]=byte(r);roughness[i+3]=255;
   }
  }
- return {rgba,emission,width:WINDOW_ATLAS_WIDTH,height:WINDOW_ATLAS_HEIGHT};
+ return {rgba,emission,roughness,width:WINDOW_ATLAS_WIDTH,height:WINDOW_ATLAS_HEIGHT};
 }

@@ -29,6 +29,15 @@ const limestone=["#d5c6ae","#cfbb9d","#bcad93","#e3d5be","#c7bca9","#d4c1a2"];
 const plaster=["#c4b19e","#ddd0b4","#cbb8a4","#b7b9b1","#d8c5a2","#c7c1ae"];
 const rail="#5e625d", shadow="#4e4b45", slab="#b5afa2", trim="#eadcc4", window="#748d90";
 const ground=.115;
+/** Raised front ring and four inward-facing reveals. One instanced geometry
+ * shared across building tiles; vertices are original, not copied assets. */
+function windowFrameGeometry(){
+ const position:number[]=[],uv:number[]=[];
+ const quad=(a:number[],b:number[],c:number[],d:number[])=>{position.push(...a,...b,...c,...a,...c,...d);uv.push(0,0,1,0,1,1,0,0,1,1,0,1)};
+ const outer=[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],inner=[[-.43,-.44,.5],[.43,-.44,.5],[.43,.44,.5],[-.43,.44,.5]];
+ for(let i=0;i<4;i++){const j=(i+1)%4,a=outer[i],b=outer[j],c=inner[j],d=inner[i];quad(a,b,c,d);quad(d,c,[c[0],c[1],-.5],[d[0],d[1],-.5]);}
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(position,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
 
 /**
  * Builds a stylized, regionally inspired residential streetscape, not a map
@@ -40,12 +49,12 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  const group=new T.Group();group.name="Gaza-inspired architecture";scene.add(group);
  const stoneMap=texture(true),concreteMap=texture(false);
  const glazing=createWindowAtlasPixels();
- function glazingTexture(data:Uint8Array<ArrayBuffer>){
-  const map=new T.DataTexture(data,glazing.width,glazing.height);map.colorSpace=T.SRGBColorSpace;
+ function glazingTexture(data:Uint8Array<ArrayBuffer>,colorSpace:T.ColorSpace=T.SRGBColorSpace){
+  const map=new T.DataTexture(data,glazing.width,glazing.height);map.colorSpace=colorSpace;
   map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
   map.generateMipmaps=true;map.needsUpdate=true;return map;
  }
- const glazingMap=glazingTexture(glazing.rgba),glazingEmission=glazingTexture(glazing.emission);
+ const glazingMap=glazingTexture(glazing.rgba),glazingEmission=glazingTexture(glazing.emission),glazingRoughness=glazingTexture(glazing.roughness,T.NoColorSpace);
  const windowMaterial=new T.MeshStandardMaterial({vertexColors:true,map:glazingMap,emissiveMap:glazingEmission,roughness:.55,metalness:.06,emissive:"#ffc995",emissiveIntensity:0});
  const materials:Record<BatchName,T.MeshStandardMaterial>={
   stone:new T.MeshStandardMaterial({vertexColors:true,map:stoneMap,roughness:1}),
@@ -55,6 +64,14 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   glass:windowMaterial,
  };
  const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>();const cellSize=72;
+ const windowFrames=new Map<string,{mat:T.Matrix4;color:T.Color}[]>();
+ const frameGeometry=windowFrameGeometry(),frameMaterial=new T.MeshStandardMaterial({roughness:.72,metalness:.12});
+ const frameMatrix=new T.Matrix4(),framePos=new T.Vector3(),frameScale=new T.Vector3(),frameQuat=new T.Quaternion(),frameEuler=new T.Euler();
+ function frameAt(px:number,y:number,pz:number,w:number,h:number,angle:number,tint:string){
+  const key=Math.floor(px/cellSize)+":"+Math.floor(pz/cellSize);let list=windowFrames.get(key);if(!list){list=[];windowFrames.set(key,list)}
+  frameMatrix.compose(framePos.set(px,y,pz),frameQuat.setFromEuler(frameEuler.set(0,angle,0)),frameScale.set(w,h,.072));
+  list.push({mat:frameMatrix.clone(),color:new T.Color(tint)});
+ }
  const matrix=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(),color=new T.Color();
  const unitBox=new T.BoxGeometry(1,1,1),unitCylinder=new T.CylinderGeometry(.5,.5,1,10),unitPlane=new T.PlaneGeometry(1,1);
  const balconyLeaf=new T.IcosahedronGeometry(.5,0);
@@ -198,6 +215,13 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
      patch("solid",shadow,u,y,.025,ww+.14,wh+.14,.07);
      const style=windowStyle(p,face,i,level);windowStyleCounts[style]++;
      patch("glass",style===0?window:"#ffffff",u,y,.072,ww-.09,wh-.10,.035,style);
+     // Protected plain windows remain exactly the old appearance. Intact
+     // glazed facades gain a physically raised rim only in HD. No obstacle.
+     if(style!==0){
+      const tint=style%3===0?"#aaa293":"#535c59",offset=.103;
+      if(alongX)frameAt(across+u,y,perp+side*(dep/2+offset),ww+.11,wh+.11,side===1?0:Math.PI,tint);
+      else frameAt(perp+side*(dep/2+offset),y,across+u,ww+.11,wh+.11,side*Math.PI/2,tint);
+     }
      patch("solid",trim,u,y-wh/2-.035,.12,ww+.22,.13,.18);
      if(options.quality){
       patch("metal",rail,u,y,.105,.075,wh,.035);
@@ -263,6 +287,21 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   const mesh=new T.Mesh(geometry,materials[tile.batch]);mesh.name="architecture / "+tile.batch;mesh.castShadow=tile.batch!=="glass";mesh.receiveShadow=true;holder.add(mesh);
   faces+=geometry.getAttribute("position").count/3;batches++;
  }
+ const frameMeshes:T.InstancedMesh[]=[];let frameCount=0;
+ for(const [key,frames] of windowFrames){
+  // All these windows have a glass batch; guard against any malformed tile.
+  const holder=tiles.get(key);if(!holder||!frames.length)continue;
+  const mesh=new T.InstancedMesh(frameGeometry,frameMaterial,frames.length);mesh.name="architecture / window-frame";
+  frames.forEach((frame,i)=>{mesh.setMatrixAt(i,frame.mat);mesh.setColorAt(i,frame.color)});
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=true;holder.add(mesh);frameMeshes.push(mesh);frameCount+=frames.length;
+ }
+ function setWindowDetail(hd:boolean){
+  const map=hd?glazingRoughness:null;
+  if(windowMaterial.roughnessMap!==map){windowMaterial.roughnessMap=map;windowMaterial.roughness=hd?1:.55;windowMaterial.needsUpdate=true}
+  for(const mesh of frameMeshes)mesh.visible=hd;
+ }
+ setWindowDetail(Boolean(options.quality));if(!frameMeshes.length){frameGeometry.dispose();frameMaterial.dispose()}
  balconyLeaf.dispose();boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission],stats:{buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
+ return {group,windowMaterial,setWindowDetail,frameMeshes,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission,glazingRoughness],stats:{frameCount,frameBatches:frameMeshes.length,frameTriangles:frameCount*16,buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
 }
