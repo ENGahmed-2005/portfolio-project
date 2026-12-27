@@ -116,6 +116,7 @@ export type CityVehicleAction="entered"|"exited"|"called"|"blocked"|"unavailable
 type Keys={up:boolean;down:boolean;left:boolean;right:boolean;boost:boolean};
 import {INTERIOR_ENTRY,interiorPoint,interiorCoords,interiorCollision,interiorNear,interiorCameraPoint,isLandmarkInterior,type InteriorId,type InteriorDescriptor,type OrdinaryRoomKind} from "@/lib/cityInterior";
 import {createInteriorScene} from "./cityInteriorScene";
+import {shareRoomRenderLayer,markRoomRenderLayer,setCityRoomCameraLayer} from "@/lib/cityRoomRenderLayer";
 import {buildingDoor,nearestBuildingDoor,type BuildingRoomId} from "@/lib/cityBuildingDoors";
 import {addBuildingEntranceMarkers} from "./cityBuildingEntranceScene";
 import {boatPier,boatSpawn,boatCanBoard,boatCanDock,boatStep,boatBob,type BoatPose} from "@/lib/cityBoating";
@@ -147,7 +148,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const ambient=new T.HemisphereLight("#d7e5f4","#c3a580",firstRig.ambient);scene.add(ambient);
  const lightDirection=new T.Vector3(...cityLightProfiles.morning.direction).normalize();const sun=new T.DirectionalLight("#ffe0b4",firstRig.sun);sun.position.copy(lightDirection).multiplyScalar(70);sun.castShadow=true;
  sun.shadow.mapSize.set(software?512:2048,software?512:2048);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=130;sun.shadow.normalBias=.027;sun.shadow.bias=-.00008;scene.add(sun);scene.add(sun.target);
- const fill=new T.DirectionalLight("#b4d5e5",firstRig.fill);fill.position.set(42,22,-25);scene.add(fill);
+ const fill=new T.DirectionalLight("#b4d5e5",firstRig.fill);fill.position.set(42,22,-25);scene.add(fill);for(const light of [ambient,sun,fill])shareRoomRenderLayer(light);
  const envCanvas=document.createElement("canvas");envCanvas.width=384;envCanvas.height=192;const ec=envCanvas.getContext("2d")!;
  const gradient=ec.createLinearGradient(0,0,0,192);gradient.addColorStop(0,"#82abc6");gradient.addColorStop(.42,"#f5d6ae");gradient.addColorStop(.53,"#b9a48b");gradient.addColorStop(1,"#535f5d");ec.fillStyle=gradient;ec.fillRect(0,0,384,192);
  const glow=ec.createRadialGradient(89,83,1,89,83,55);glow.addColorStop(0,"#fff4d6");glow.addColorStop(1,"#f7d5a500");ec.fillStyle=glow;ec.fillRect(0,0,384,192);
@@ -803,7 +804,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let parked={x:spawn.x+3.8,z:spawn.z-.4,yaw:0};
  car.position.set(parked.x,heightAt(parked.x,parked.z)+.14,parked.z);person.position.set(x,heightAt(x,z)+.13,z);
  let qualityTier:CityQualityTier=callbacks.tier??(callbacks.quality?"hd":"lite"),highQuality=qualityTier==="hd",lastWaterDraw=0,shadowX=Infinity,shadowZ=Infinity,shadowDirty=true;let hdrSky:T.Texture|null=null;const environmentLoads=createCityPropLoadLifecycle<"sky"|"road"|"sand"|"stone"|"concrete">(["sky","road","sand","stone","concrete"]);const propLoads=createCityPropLoadLifecycle<PropKind>(["palm","olive","boat"]);const mainLoads=createCityPropLoadLifecycle<"avatar-hd"|"avatar-balanced"|"roadster">(["avatar-hd","avatar-balanced","roadster"]);const residentLoads=createCityPropLoadLifecycle<"resident">(["resident"]);const propSources=new Map<PropKind,T.Group>();const camGoal=new T.Vector3();let followPreset=normalizeFollowCamera(callbacks.followPreset);let framingCache:{preset:FollowCameraPreset;x:number;y:number;z:number;view:number;pitch:number;zoom:number;jump:number;walking:boolean;parkedX:number;parkedZ:number;carVisible:boolean;result:CityCameraFramingResult}|null=null;const look=new T.Vector3(),lookSmooth=new T.Vector3();let cameraGuardSnaps=0;let scaleState=initialRenderScale,scaleAdjustments=0,renderMsAverage=0,drawSamples=0;let pendingScale:{ratio:number;reason:"slow-motion"|"recovery"}|null=null,pendingQualityReset=false;const mobileTouch=matchMedia("(pointer: coarse)").matches;
- const contacts=createCityContactShadows(scene);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
+ const contacts=createCityContactShadows(scene);shareRoomRenderLayer(contacts.group);surfaceTextures.push(contacts.texture);canvas.dataset.contactTriangles=String(contacts.triangles);
  const cameraBuildings=[...wayfindingCameraObstacles,...pocketPlantingCameraObstacles,...studioCameraObstacles,...libraryCameraObstacles,...academyCameraObstacles,...projectArchiveCameraObstacles,...contactTowerCameraObstacles,...servicesWorkshopCameraObstacles,...commonsCameraObstacles,...marketCameraObstacles,...entryCameraObstacles,...garageEntryCameraObstacles,...plazaEntryCameraObstacles,...coastalOverlookObstacles.map((b,i)=>({...b,h:i<4?3.1:i===4?1.1:.75,bottom:.12})),{x:-115.63,z:84.80,w:5.0,d:3.4,h:.55,bottom:3.0},{x:-113.34,z:84.80,w:.14,d:1.56,h:.67,bottom:1.905},...[...places.filter(p=>p.id!=="experience"),...secondaryBuildings].map(b=>({...b,bottom:.115})),...garageForecourtObstacles.map((b,i)=>({...b,h:i===0?4.31:i<3?3.3:1,bottom:.115})),...welcomePavilionObstacles.map((b,i)=>({...b,h:i===0?3.1:i<5?3.4:.9,bottom:.115})),{x:-15,z:34,w:8.8,d:8.6,h:.20,bottom:3.20}];
  const cameraObstacles=[...cameraTrees,...detailedProps.filter(p=>p.kind!=="boat"&&p.baseY===undefined).map(p=>({x:p.x,z:p.z,radius:(p.kind==="olive"?2.7:1.5)*p.scale,height:(p.kind==="olive"?4.7:13)*p.scale})),...olivePositions.map(p=>({x:p.x,z:p.z,radius:1.3*p.s,height:2.8*p.s}))];
  const cameraQuery=createCityCameraQuery({buildings:cameraBuildings,trees:cameraObstacles,terrain:heightAt});
@@ -971,6 +972,10 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   const start=performance.now();canvas.dataset.prepareMs=(start-prepareStart).toFixed(2);
   const routeWasVisible=routeDots.visible,routeEndWasVisible=routeEnd.visible;
   if(photoPose){routeDots.visible=false;routeEnd.visible=false}
+  // Isolate the actual room render from distant exterior geometry without
+  // modifying the scene's local simulation or existing visibility states.
+  if(inside)shareRoomRenderLayer(person);
+  canvas.dataset.roomRenderLayer=String(setCityRoomCameraLayer(camera,Boolean(inside)));
   renderer.render(scene,camera);
   if(software&&fenceGl){if(renderFence)fenceGl.deleteSync(renderFence);renderFence=fenceGl.fenceSync(fenceGl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceIssuedAt=performance.now();if(renderFence)fenceGl.flush()}
   if(photoPose){routeDots.visible=routeWasVisible;routeEnd.visible=routeEndWasVisible}
@@ -1291,7 +1296,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   const ordinary=isLandmarkInterior(id)?undefined:buildingDoor(id);
   if(isLandmarkInterior(id)?nearestPlace(x,z)?.id!==id:!ordinary||nearestBuildingDoor(x,z)?.id!==id)return false;
   const restore={x,z,yaw,walkAngle,carOrbit};clear();clearGuide();invalidateTravel();jumpY=0;jumpV=0;top=false;inspect=false;framingCache=null;
-  const visual=createInteriorScene(scene,id,ordinary?.kind);inside={id,kind:ordinary?.kind,light:true,visual,restore};const point=interiorPoint(INTERIOR_ENTRY);x=point.x;z=point.z;yaw=0;walkAngle=0;carOrbit=0;cameraPitch=0;
+  const visual=createInteriorScene(scene,id,ordinary?.kind);markRoomRenderLayer(visual.root);inside={id,kind:ordinary?.kind,light:true,visual,restore};const point=interiorPoint(INTERIOR_ENTRY);x=point.x;z=point.z;yaw=0;walkAngle=0;carOrbit=0;cameraPitch=0;
   person.visible=true;person.position.set(x,.13,z);person.rotation.y=0;car.visible=false;paused=false;requestRender(true);publish();return true;
  }
  function interactInterior(){if(!inside||isLandmarkInterior(inside.id)||interiorNear(x,z)!=="exhibit")return false;inside.light=inside.visual.toggleLight();requestRender();publish();return true}

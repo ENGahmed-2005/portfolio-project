@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import * as T from "three";
+import {CITY_OUTDOOR_LAYER,CITY_ROOM_LAYER,shareRoomRenderLayer,markRoomRenderLayer,setCityRoomCameraLayer} from "../src/lib/cityRoomRenderLayer.ts";
+const outside=new T.Group(),person=new T.Group(),room=new T.Group(),child=new T.Object3D(),newAvatar=new T.Object3D(),camera=new T.PerspectiveCamera(),light=new T.PointLight();
+person.add(child);room.add(light);
+shareRoomRenderLayer(person);markRoomRenderLayer(room);
+assert.equal(setCityRoomCameraLayer(camera,true),CITY_ROOM_LAYER);
+assert.equal(camera.layers.test(outside.layers),false);assert.equal(camera.layers.test(child.layers),true);assert.equal(camera.layers.test(light.layers),true);
+person.add(newAvatar);assert.equal(camera.layers.test(newAvatar.layers),false);shareRoomRenderLayer(person);assert.equal(camera.layers.test(newAvatar.layers),true);
+assert.equal(setCityRoomCameraLayer(camera,false),CITY_OUTDOOR_LAYER);
+assert.equal(camera.layers.test(outside.layers),true);assert.equal(camera.layers.test(child.layers),true);assert.equal(camera.layers.test(light.layers),false);
+assert.equal(outside.visible,true);assert.equal(person.visible,true);assert.equal(room.visible,true);
+console.log("PASS room/outdoor render isolation and late player model shared layer; no visibility/simulation mutation");
