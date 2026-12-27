@@ -131,6 +131,21 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
                  + cos(q5)*d5*0.017*waveAA(q5)) * farFade;
         }
 
+        // A sheltered canal has a current along X, not the same open-sea
+        // cross-swell. Longitudinal ripples travel downstream and break up
+        // the broad sky sheen; derivative attenuation keeps them stable.
+        float canalCurrent = 0.0;
+        if (uCanal > 0.5) {
+          float driftX = p.x - t*.42;
+          float q = p.y*8.4 + 2.15*sin(driftX*.73+p.y*.55) + 1.35*sin(driftX*1.31-p.y*1.9);
+          float r = p.y*14.7 + driftX*.45 - 1.65*sin(driftX*1.02+p.y*.66);
+          float broken = .28+.72*smoothstep(-.55,.86,sin(driftX*1.1+p.y*1.35)+.5*sin(driftX*2.4));
+          float qWeight = waveAA(q)*farFade*broken;
+          float rWeight = waveAA(r)*farFade;
+          canalCurrent = .7*sin(q)*qWeight + .3*sin(r)*rWeight;
+          slope += vec2(.018,.048)*cos(q)*qWeight + vec2(-.009,.021)*cos(r)*rWeight;
+        }
+
         // More local wave detail on canals; the coast has pale shallow
         // water fringes. Distances are in world units, not UV stretches.
         float shoreLine=uShoreX+1.7*sin(p.y*.041)+.65*sin(p.y*.109+1.2);
@@ -152,7 +167,9 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         float diffuse = .96 + .035*swell*grazing + .018*sin(broadPhase)*waveAA(broadPhase)+.062*patches;
         vec3 water = mix(uDeep,uShallow,shallowness*0.84+0.08) * diffuse;
         // Fresnel sky reflection increases naturally near the horizon.
-        float reflection = .10 + rim*.60;
+        // In a narrow built canal the banks obstruct much of the sky.
+        // This is an analytic enclosure approximation, not a mirror pass.
+        float reflection = uCanal > .5 ? .09 + rim*.37 : .10 + rim*.60;
         vec3 sky = mix(uSky, vec3(0.022,0.047,0.095),uNight);
         if(uUseSkyMap>.5&&uNight<.5&&uQuality>.5){
           vec3 R=normalize(reflect(-V,N));
@@ -171,6 +188,15 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         float glint = pow(highlight,mix(35.0,65.0,uQuality)) * (.18 + .26*farFade)*(.63+.37*grazing);
         float lobe = pow(highlight,9.0)*0.042;
         water += mix(uSun,vec3(0.26,0.48,0.74),uNight) * (glint+lobe)*mix(1.0,0.44,uNight);
+
+        if (uCanal > .5) {
+          // Retaining-wall contact shade, plus the slightly smoother wet
+          // strip against the bank. Keep the channel center readable and
+          // limit fine contrast with the same distance/derivative fades.
+          float bank = 1.0-smoothstep(.10,.94,shoreDistance);
+          float wetEdge = 1.0-smoothstep(.04,.24,shoreDistance);
+          water *= (1.0-.23*bank-.12*wetEdge) * (1.0+.075*canalCurrent*(1.0-.44*bank));
+        }
 
         // Broken foam arcs move shoreward with the swells. A second narrow
         // shore mask helps thin canal banks without washing out deep water.
