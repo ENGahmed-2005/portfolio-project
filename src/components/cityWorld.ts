@@ -70,6 +70,7 @@ import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cit
 import {addCityRoofSolar} from "./cityRoofSolarVisual";
 import {addCityFacadeLamps} from "./cityFacadeLampVisual";
 import {addCityNeighbourhoodGround} from "./cityNeighbourhoodGround";
+import {addCityOuterGround} from "./cityOuterGround";
 import {addCityJunctionMarks} from "./cityRoadJunctions";
 import {isOrdinaryJunction,skipsOldAvenueDash,avenueEdgeSpans} from "@/lib/cityRoadJunctions";
 import {coastalBirdsVisible} from "@/lib/cityCoastalBirdsData";
@@ -197,6 +198,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(const bx of bridges.filter(n=>n!==0&&n!==-106))for(const x of [bx-2.55,bx+2.55])for(const [a,b] of avenueEdgeSpans(bx))box("#cfc4aa",x,.15,(a+b)/2,.11,.03,b-a,scene,false);
  for(const r of crossRoadSpans)for(const b of bridges)if(!isOrdinaryJunction(b,r.z))for(const x of [b-3.2,b-2.2,b+2.2,b+3.2].filter(x=>x>r.start&&x<r.end))box("#ece3cd",x,.16,r.z,1,.03,.14,scene,false);
  const neighbourhood=addCityNeighbourhoodGround(scene);surfaceTextures.push(...neighbourhood.textures);canvas.dataset.neighbourhoodGroundTriangles=String(neighbourhood.triangles);canvas.dataset.neighbourhoodSidewalks=String(neighbourhood.sidewalks);canvas.dataset.neighbourhoodCourts=String(neighbourhood.courts);
+ const outerGround=addCityOuterGround(scene);surfaceTextures.push(...outerGround.textures);canvas.dataset.outerGroundTriangles=String(outerGround.triangles);canvas.dataset.outerGroundWalks=String(outerGround.walks);canvas.dataset.outerGroundCourts=String(outerGround.courts);canvas.dataset.outerGroundDry=String(outerGround.dry);canvas.dataset.outerGroundArea=String(outerGround.area);canvas.dataset.outerGroundBatches=String(outerGround.batches);
  const junctionMarks=addCityJunctionMarks(scene);canvas.dataset.junctionMarkTriangles=String(junctionMarks.triangles);canvas.dataset.ordinaryJunctions=String(junctionMarks.junctions);canvas.dataset.markedCrossings=String(junctionMarks.crossings);
  const grades=addCityHillRoads(scene,mats(road),mats("#d5c6a5"),mats("#cfc4aa"));canvas.dataset.gradedRoadTriangles=String(grades.triangles);canvas.dataset.gradedRoadPatches=String(grades.patches);
  for(const channel of canals){
