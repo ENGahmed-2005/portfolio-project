@@ -36,7 +36,7 @@ try{
  let old;
  if(oldSource){const s=fs.readFileSync(oldSource,'utf8').replaceAll('@/lib/','../lib/');const js=ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const file=path.join(dir,'components/baseline.js');fs.writeFileSync(file,js);old=require(file)}
  function geometryDigest(result){const h=crypto.createHash('sha256');let glassFaces=0;
-  for(const tile of result.tiles)for(const m of tile.children){if(m.name.endsWith('/ window-frame'))continue;const g=m.geometry;
+  for(const tile of result.tiles)for(const m of tile.children){if(m.name.endsWith('/ window-frame')||m.name.endsWith('/ roof-tank-rib'))continue;const g=m.geometry;
    h.update(tile.name+'/'+m.name);
    for(const attr of ['position','normal',...(m.name.endsWith('/ glass')?[]:['color','uv'])]){const v=g.attributes[attr].array;h.update(Buffer.from(v.buffer,v.byteOffset,v.byteLength))}
    if(m.name.endsWith('/ glass')){glassFaces+=g.attributes.position.count/3}
@@ -53,8 +53,11 @@ try{
   assert(result.frameMeshes.every(m=>m.isInstancedMesh&&m.geometry.attributes.position.count===48&&m.visible===quality));
   assert(result.frameMeshes.every(m=>[...m.instanceMatrix.array].every(Number.isFinite)));
   assert(result.frameMeshes.every(m=>m.geometry===result.frameMeshes[0].geometry));
-  result.setWindowDetail(true);assert(result.frameMeshes.every(m=>m.visible));assert.equal(result.windowMaterial.roughnessMap.colorSpace,T.NoColorSpace);assert.equal(result.windowMaterial.roughness,1);
-  result.setWindowDetail(false);assert(result.frameMeshes.every(m=>!m.visible));assert.equal(result.windowMaterial.roughnessMap,null);assert.equal(result.windowMaterial.roughness,.55);
+  assert(result.stats.tankCount>0&&result.stats.tankDetailBatches===result.tankMeshes.length&&result.tankMeshes.length<=result.tiles.length);assert.equal(result.tankMeshes.reduce((n,m)=>n+m.count,0),result.stats.tankCount);
+  assert(result.tankMeshes.every(m=>m.isInstancedMesh&&m.geometry===result.tankMeshes[0].geometry&&m.visible===quality&&[...m.instanceMatrix.array].every(Number.isFinite)));
+  assert.equal(result.stats.tankDetailTriangles,result.stats.tankCount*result.tankMeshes[0].geometry.index.count/3);
+  result.setWindowDetail(true);assert(result.frameMeshes.every(m=>m.visible));assert(result.tankMeshes.every(m=>m.visible));assert.equal(result.windowMaterial.roughnessMap.colorSpace,T.NoColorSpace);assert.equal(result.windowMaterial.roughness,1);
+  result.setWindowDetail(false);assert(result.frameMeshes.every(m=>!m.visible));assert(result.tankMeshes.every(m=>!m.visible));assert.equal(result.windowMaterial.roughnessMap,null);assert.equal(result.windowMaterial.roughness,.55);
   result.setWindowDetail(quality);
 
   // All actual glass polygons use one packed tile, no cross-tile corners.

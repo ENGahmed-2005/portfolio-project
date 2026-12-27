@@ -3,6 +3,7 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import type {CityBuilding} from "../lib/city";
 import {storefrontOpeningOverlap} from "../lib/cityStorefront";
 import {createWindowAtlasPixels,windowStyle,windowAtlasUv,WINDOW_ATLAS_COUNT} from "../lib/cityWindowAtlas";
+import {roofTankRibGeometry} from "./cityRoofTankRibs";
 
 type BatchName="stone"|"concrete"|"solid"|"metal"|"glass";
 type Rng=()=>number;
@@ -64,8 +65,9 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   glass:windowMaterial,
  };
  const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>();const cellSize=72;
- const windowFrames=new Map<string,{mat:T.Matrix4;color:T.Color}[]>();
+ const windowFrames=new Map<string,{mat:T.Matrix4;color:T.Color}[]>(),tankDetails=new Map<string,{mat:T.Matrix4;color:T.Color}[]>();
  const frameGeometry=windowFrameGeometry(),frameMaterial=new T.MeshStandardMaterial({roughness:.72,metalness:.12});
+ const tankGeometry=roofTankRibGeometry(),tankMaterial=new T.MeshStandardMaterial({roughness:.79,metalness:.04});
  const frameMatrix=new T.Matrix4(),framePos=new T.Vector3(),frameScale=new T.Vector3(),frameQuat=new T.Quaternion(),frameEuler=new T.Euler();
  function frameAt(px:number,y:number,pz:number,w:number,h:number,angle:number,tint:string){
   const key=Math.floor(px/cellSize)+":"+Math.floor(pz/cellSize);let list=windowFrames.get(key);if(!list){list=[];windowFrames.set(key,list)}
@@ -100,6 +102,11 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  }
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
+ function tankDetail(tint:string,x:number,y:number,z:number,r:number,h:number){
+  const key=Math.floor(x/cellSize)+":"+Math.floor(z/cellSize);let list=tankDetails.get(key);if(!list){list=[];tankDetails.set(key,list)}
+  frameMatrix.compose(framePos.set(x,y,z),frameQuat.identity(),frameScale.set(r*2,h,r*2));
+  list.push({mat:frameMatrix.clone(),color:new T.Color(tint).multiplyScalar(.86)});
+ }
  const solid=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>box("solid",c,x,y,z,w,h,d);
  let damagedCount=0,windowsCount=0,retailOpenings=0,balconyPlanters=0,balconyFabric=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
  for(const [index,p] of buildings.entries()){
@@ -167,7 +174,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
    for(let i=0;i<count;i++){
     const tx=x+w*.22-i*Math.min(.9,w*.17),tz=z-d*.22,r=Math.min(.43,w*.11),th=.90;
     solid(slab,tx,ground+h+.23,tz,r*2+.12,.19,r*2+.12);
-    tank(i%2?"#bcb6a0":(index%3?"#414b47":"#d8d5c5"),tx,ground+h+.32+th/2,tz,r,th);
+    const tankTone=i%2?"#bcb6a0":(index%3?"#414b47":"#d8d5c5");tank(tankTone,tx,ground+h+.32+th/2,tz,r,th);tankDetail(tankTone,tx,ground+h+.32+th/2,tz,r,th);
     tank("#b8b6aa",tx,ground+h+.32+th+.03,tz,r*.92,.08);
    }
   }
@@ -296,12 +303,21 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=true;holder.add(mesh);frameMeshes.push(mesh);frameCount+=frames.length;
  }
+ const tankMeshes:T.InstancedMesh[]=[];let tankCount=0;
+ for(const [key,tanks] of tankDetails){
+  const holder=tiles.get(key);if(!holder||!tanks.length)continue;
+  const mesh=new T.InstancedMesh(tankGeometry,tankMaterial,tanks.length);mesh.name="architecture / roof-tank-rib";
+  tanks.forEach((v,i)=>{mesh.setMatrixAt(i,v.mat);mesh.setColorAt(i,v.color)});
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=true;holder.add(mesh);tankMeshes.push(mesh);tankCount+=tanks.length;
+ }
+ const tankTriangles=tankCount*(tankGeometry.index?.count??tankGeometry.attributes.position.count)/3;
  function setWindowDetail(hd:boolean){
   const map=hd?glazingRoughness:null;
   if(windowMaterial.roughnessMap!==map){windowMaterial.roughnessMap=map;windowMaterial.roughness=hd?1:.55;windowMaterial.needsUpdate=true}
-  for(const mesh of frameMeshes)mesh.visible=hd;
+  for(const mesh of frameMeshes)mesh.visible=hd;for(const mesh of tankMeshes)mesh.visible=hd;
  }
- setWindowDetail(Boolean(options.quality));if(!frameMeshes.length){frameGeometry.dispose();frameMaterial.dispose()}
+ setWindowDetail(Boolean(options.quality));if(!frameMeshes.length){frameGeometry.dispose();frameMaterial.dispose()}if(!tankMeshes.length){tankGeometry.dispose();tankMaterial.dispose()}
  balconyLeaf.dispose();boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,setWindowDetail,frameMeshes,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission,glazingRoughness],stats:{frameCount,frameBatches:frameMeshes.length,frameTriangles:frameCount*16,buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
+ return {group,windowMaterial,setWindowDetail,frameMeshes,tankMeshes,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission,glazingRoughness],stats:{frameCount,frameBatches:frameMeshes.length,frameTriangles:frameCount*16,tankCount,tankDetailBatches:tankMeshes.length,tankDetailTriangles:tankTriangles,buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
 }
