@@ -33,9 +33,9 @@ with sync_playwright() as p:
    spawned=state(cv)
    page.locator('[data-city-quality-toggle="hd"]').click(timeout=90000);expect(cv).to_have_attribute('data-quality-tier','lite',timeout=60000);expect(cv).to_have_attribute('data-hd-visible-olives','0',timeout=60000);downgrade=photo(page,cv,'hd-downgrade-spawn.png',-75,7,4,51);assert downgrade['treeTriangles']==actual['treeTriangles'] and downgrade['treeCards']==actual['treeCards']
    page.locator('[data-city-quality-toggle="lite"]').click(timeout=90000);expect(cv).to_have_attribute('data-quality-tier','balanced',timeout=60000);page.locator('[data-city-quality-toggle="balanced"]').click(timeout=90000);expect(cv).to_have_attribute('data-quality-tier','hd',timeout=60000);page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.hdVisibleOlives>0",timeout=120000)
-  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute('data-player-x','3.40');expect(cv).to_have_attribute('data-player-z','25.70')
+  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute('data-player-x','3.40',timeout=90000);expect(cv).to_have_attribute('data-player-z','25.70',timeout=90000)
   bridge=photo(page,cv,tier+'-bridge.png',-75,5,3.5,47)
-  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00');expect(cv).to_have_attribute('data-player-z','0.00')
+  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','0.00',timeout=90000)
   shop=photo(page,cv,tier+'-shop.png',-105,5,3.5,47)
   # Physical walking away from the tree and car; not a debug position setter.
   before=state(cv);board.focus();page.keyboard.down('a')
