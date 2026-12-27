@@ -37,11 +37,11 @@ with sync_playwright() as p:
     page.locator('.city-mini').click();page.locator('[data-map-station="skills"]').click();hud=page.locator('.city-route-hud');expect(hud).to_have_attribute('data-route-status','active',timeout=60000);assert mini.get_attribute('data-local-marked-door') is None;hud.get_by_role('button',name='إلغاء المسار').click();expect(hud).to_have_count(0);expect(mini).to_have_attribute('data-local-marked-door','89')
     assert math.hypot(float(cv.get_attribute('data-player-x'))-origin[0],float(cv.get_attribute('data-player-z'))-origin[1])<.1
     page.locator('[data-scenery="harborwalk"]').click();expect(cv).to_have_attribute('data-player-z','44.00');expect(mini.locator('[data-guidance-marker]')).to_be_visible()
-    page.locator('.city-mini').click();loc=portal(page);d0=int(loc.locator('[data-city-door-distance]').inner_text());page.locator('.city-map-panel .city-panel-head button').click();stage.focus();page.keyboard.down('d')
+    page.locator('.city-mini').click();loc=portal(page);d0=int(loc.locator('[data-city-door-distance]').inner_text());page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();stage.focus();page.keyboard.down('d')
     try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=60000)
     finally:page.keyboard.up('d')
     expect(cv).to_have_attribute('data-player-speed','0.000');page.locator('.city-mini').click();loc=portal(page);d1=int(loc.locator('[data-city-door-distance]').inner_text());assert d1<d0,(d0,d1);shot(page,'world-door-distance.png',loc.locator('[data-city-door-selected]'));report['worldDistance']={'before':d0,'after':d1,'ordinaryDoor':'building-89','routePriority':True}
-    loc.locator('[data-city-door-clear]').click();expect(page.locator('[data-map-door-pin]')).to_have_count(0);page.locator('.city-map-panel .city-panel-head button').click();assert mini.get_attribute('data-local-marked-door') is None
+    loc.locator('[data-city-door-clear]').click();expect(page.locator('[data-map-door-pin]')).to_have_count(0);page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();assert mini.get_attribute('data-local-marked-door') is None
    report[str(width)]['worldPin']=True
   assert not errs,errs;assert not any('/api/' in u or '/models/' in u for u in req),req
   print(width,report[str(width)],flush=True);page.close()

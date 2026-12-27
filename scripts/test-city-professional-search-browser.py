@@ -15,11 +15,17 @@ with sync_playwright() as p:
   page.locator('[data-city-start="map"]').tap();panel=page.locator(".city-map-panel");search=panel.locator("[data-prof-search]")
   expect(panel.locator("[data-prof-zone]")).to_have_count(7);expect(panel.locator("[data-city-map-guide]")).to_have_count(9)
   before=progress(page);assert page.locator("canvas[data-city-canvas]").count()==0
+  jump=panel.locator("[data-city-search-jump]");expect(jump).to_be_visible()
+  if lang=="ar":
+   jump.scroll_into_view_if_needed();shot(page,"map-search-shortcut.png")
+  jump.tap();expect(search).to_be_focused()
+  assert search.evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=-2&&r.bottom<=innerHeight+2}"),search.bounding_box()
+  assert "↗" not in panel.locator("[data-city-professional-guide]").inner_text()
   search.fill("مِنْيُو بايلوت" if lang=="ar" else "MenuPilot")
   expect(panel.locator("[data-prof-results]")).to_have_attribute("data-prof-results","2")
   expect(panel.locator('[data-city-try-lab="menupilot"]')).to_be_visible()
   expect(panel.locator("[data-city-map-guide]")).to_have_count(1)
-  search.evaluate("e=>e.scrollIntoView({block:'start'})");page.wait_for_timeout(300);shot(page,"menu-search-"+lang+".png")
+  panel.locator(".city-prof-search").evaluate("e=>e.scrollIntoView({block:'center'})");page.wait_for_timeout(300);shot(page,"menu-search-"+lang+".png")
   search.fill("رُكْزَة" if lang=="ar" else "RUKZA");expect(panel.locator("[data-prof-results]")).to_have_attribute("data-prof-results","2")
   expect(panel.locator('[data-city-try-lab="rukza"]')).to_be_visible()
   # Filter works offline on the already-open Map and makes no requests.
@@ -47,9 +53,15 @@ with sync_playwright() as p:
  page.goto(BASE+"/",wait_until="domcontentloaded");page.locator('[data-city-start="lite"]').click()
  stage=page.locator(".city-stage");cv=page.locator("canvas[data-city-canvas]");expect(stage).to_have_attribute("data-city-mode","world",timeout=90000)
  before=progress(page);pos=cv.evaluate("c=>[c.dataset.playerX,c.dataset.playerZ,c.dataset.travelEpoch]")
- page.locator(".city-mini").click();panel=page.locator(".city-map-panel");search=panel.locator("[data-prof-search]");search.fill("React")
+ page.locator(".city-mini").click();panel=page.locator(".city-map-panel");search=panel.locator("[data-prof-search]")
+ panel.locator("[data-city-search-jump]").click();expect(search).to_be_focused()
+ assert search.evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=-2&&r.bottom<=innerHeight+2}")
+ search.fill("React")
+ assert "↗" not in panel.locator("[data-city-professional-guide]").inner_text()
+ assert "↗" not in page.locator(".city-scenery").inner_text()
+ assert page.locator(".city-directory .city-route-glyph").count()>0
  expect(panel.locator("[data-prof-results]")).to_have_attribute("data-prof-results","1")
- expect(panel.locator('[data-city-map-guide="skills"]')).to_be_visible();search.evaluate("e=>e.scrollIntoView({block:'start'})");page.wait_for_timeout(300);shot(page,"world-skill-search.png")
+ expect(panel.locator('[data-city-map-guide="skills"]')).to_be_visible();panel.locator(".city-prof-search").evaluate("e=>e.scrollIntoView({block:'center'})");page.wait_for_timeout(300);shot(page,"world-skill-search.png")
  panel.locator('[data-city-map-guide="skills"]').click();hud=page.locator(".city-route-hud");expect(hud).to_be_visible(timeout=90000)
  expect(hud).to_have_attribute("data-route-status","active",timeout=90000);expect(hud).to_contain_text("Skills academy")
  assert cv.evaluate("c=>[c.dataset.playerX,c.dataset.playerZ,c.dataset.travelEpoch]")==pos

@@ -70,7 +70,7 @@ with sync_playwright() as p:
  expect(hud.locator('.crh-distance')).to_be_visible()
  shot(page,'guided-start.png',board)
  page.locator('.city-mini').click();expect(page.locator('.city-map-panel [data-city-route-line]')).to_be_visible();shot(page,'guided-map.png',board)
- page.locator('.city-map-panel .city-panel-head button').click()
+ page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click()
  end,steps=follow(page,cv,hud,board,limit=130);assert distance(end,(-7,34))<3,(end,steps)
  phase(hud,'arrived');shot(page,'guided-arrival.png',board)
  hud.get_by_role('button',name='زيارة',exact=True).click();expect(page.locator('.city-detail')).to_be_visible()

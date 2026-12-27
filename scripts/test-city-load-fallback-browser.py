@@ -26,13 +26,13 @@ async def main():
     await asyncio.sleep(.1)
    assert held and all(u in finished for u in held),(held,finished)
    await page.wait_for_timeout(2500);await expect(board).to_have_attribute('data-city-mode','map');await expect(page.locator('canvas[data-city-canvas]')).to_have_count(0);assert not any('/models/' in u for u in req),req
-   await page.locator('.city-panel-head button').click();await expect(page.locator('.city-fallback')).to_contain_text('أُلغي تحميل');await shot(page,'cancel-explanation.png')
+   await page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();await expect(page.locator('.city-fallback')).to_contain_text('أُلغي تحميل');await shot(page,'cancel-explanation.png')
    await page.locator('[data-city-retry-3d]').click();await expect(board).to_have_attribute('data-city-mode','ready');await expect(page.locator('[data-city-start="lite"]')).to_be_enabled();await page.locator('[data-city-start="lite"]').click();await expect(board).to_have_attribute('data-city-mode','world',timeout=90000);assert not any('/models/' in u for u in req),req
    print('Held',len(held),'real chunk requests; cancel direct map, late engine ignored, explicit Lite retry verified, no model requests',flush=True)
   finally:
    gate.set()
   await page.close()
-  mobile=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');mreq=[];mobile.on('request',lambda r:mreq.append(r.url));mb=await ready(mobile,'en');await mobile.locator('[data-city-start="map"]').tap();await expect(mb).to_have_attribute('data-city-mode','map');await expect(mobile.locator('.city-map-panel')).to_be_visible();await mobile.locator('.city-panel-head button').tap()
+  mobile=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');mreq=[];mobile.on('request',lambda r:mreq.append(r.url));mb=await ready(mobile,'en');await mobile.locator('[data-city-start="map"]').tap();await expect(mb).to_have_attribute('data-city-mode','map');await expect(mobile.locator('.city-map-panel')).to_be_visible();await mobile.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').tap()
   await expect(mobile.locator('.city-fallback')).to_contain_text('without loading 3D');assert await mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2');await shot(mobile,'direct-map-mobile.png')
   await mobile.locator('[data-city-retry-3d]').tap();await expect(mb).to_have_attribute('data-city-mode','ready');assert not any('/models/' in u for u in mreq);await mobile.close()
   fail=await b.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce');fb=await ready(fail,'en')

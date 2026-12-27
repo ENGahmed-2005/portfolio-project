@@ -51,7 +51,7 @@ with sync_playwright() as p:
   walk(page,board,cv,'ArrowLeft',"Number(document.querySelector('canvas[data-city-canvas]').dataset.playerZ)<=-88",False)
   walk(page,board,cv,'ArrowUp',"Number(document.querySelector('canvas[data-city-canvas]').dataset.playerX)>=55.8",False)
   final=cv.evaluate('c=>({x:+c.dataset.playerX,z:+c.dataset.playerZ,travel:+c.dataset.travelDistance})');assert final['travel']>blocked['travel']+3 and final['z']<-87.3,final
-  shot(page,quality+'-bed-around.png');page.locator('.city-mini').click();expect(page.locator('[data-map-pocket-planting]')).to_have_count(12);shot(page,quality+'-bed-map.png');page.locator('.city-panel-head button').click();print(quality,'physical blocked',blocked,'walked around',final,flush=True)
+  shot(page,quality+'-bed-around.png');page.locator('.city-mini').click();expect(page.locator('[data-map-pocket-planting]')).to_have_count(12);shot(page,quality+'-bed-map.png');page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();print(quality,'physical blocked',blocked,'walked around',final,flush=True)
   assert not err,err
   if quality=='lite':assert not any('/models/' in u for u in req),req
   page.close()

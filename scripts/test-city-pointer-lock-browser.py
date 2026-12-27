@@ -47,7 +47,7 @@ with sync_playwright() as p:
  page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','walking')
  page.keyboard.press('Escape');unlocked();print('F both, Esc released')
  lock();page.keyboard.press('m');unlocked();expect(page.locator('.city-map-panel')).to_be_visible()
- page.locator('.city-map-panel .city-panel-head button').first.click()
+ page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').first.click()
  lock();page.keyboard.press('p');unlocked();expect(stage).to_have_attribute('data-city-photo','yes')
  page.locator('[data-city-photo-toggle]').click()
  page.locator('[title="Aerial overview"]').click();expect(page.locator('[data-look-capture]')).to_have_count(0);unlocked()

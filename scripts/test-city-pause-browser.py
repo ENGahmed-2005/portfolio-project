@@ -31,7 +31,7 @@ with sync_playwright() as p:
   if not m:
    full=page.locator('[data-city-fullscreen-toggle]');full.click();expect(full).to_have_attribute('aria-pressed','true');toggle.click();expect(dialog).to_be_visible();dialog.locator('[data-city-pause-resume]').click();expect(dialog).not_to_be_visible();full.click();expect(full).to_have_attribute('aria-pressed','false')
    photo=page.locator('[data-city-photo-toggle]');photo.click();expect(toggle).to_be_disabled();page.keyboard.press('Escape');expect(toggle).to_be_enabled()
-  page.locator('.city-mini').click() if not m else page.locator('.city-mini').tap();expect(page.locator('.city-map-panel')).to_be_visible();expect(toggle).to_be_disabled();page.locator('.city-map-panel .city-panel-head button').click();expect(toggle).to_be_enabled()
+  page.locator('.city-mini').click() if not m else page.locator('.city-mini').tap();expect(page.locator('.city-map-panel')).to_be_visible();expect(toggle).to_be_disabled();page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();expect(toggle).to_be_enabled()
   if not m:
    page.locator('[data-arena-relaxed]').click();expect(page.locator('.city-arena-hud')).to_be_visible();expect(toggle).to_be_disabled()
   assert not errs,errs;assert not any('/api/' in u or '/models/' in u for u in req),req

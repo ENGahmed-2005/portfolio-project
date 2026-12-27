@@ -49,7 +49,7 @@ with sync_playwright() as p:
  result={'map_ready_ms':elapsed,'map_interactive_ms':interactive,'bytes_completed':sum(received.values()),'model_requests':[v for v in requests.values() if '/models/' in v]};assert not result['model_requests'];results['slow_map']=result;print('400-kbps map',result,flush=True)
  if os.environ.get('TEST_HARBOR_WALK')=='1':
   cdp.send('Network.emulateNetworkConditions',{'offline':False,'latency':0,'downloadThroughput':-1,'uploadThroughput':-1,'connectionType':'wifi'})
-  mobile.locator('.city-map-panel .city-panel-head button').click();mobile.locator('[data-city-start="lite"]').click();expect(mobile.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000)
+  mobile.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();mobile.locator('[data-city-start="lite"]').click();expect(mobile.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000)
   joystick=mobile.locator('.city-joystick');joystick.scroll_into_view_if_needed();expect(joystick).to_be_visible();r=joystick.bounding_box();cv=mobile.locator('canvas[data-city-canvas]');start_z=float(cv.get_attribute('data-player-z'))
   x=r['x']+r['width']/2;y=r['y']+r['height']/2-38
   cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})

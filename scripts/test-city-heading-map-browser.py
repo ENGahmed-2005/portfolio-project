@@ -12,7 +12,7 @@ def start(page,lang='ar'):
 def panel(page):
  page.locator('.city-mini').click();expect(page.locator('.city-map-panel')).to_be_visible()
 def close(page):
- page.locator('.city-map-panel .city-panel-head button').click();expect(page.locator('.city-map-panel')).to_have_count(0)
+ page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();expect(page.locator('.city-map-panel')).to_have_count(0)
 def rotation(map):return float(map.get_attribute('data-map-rotation'))
 def test_bearing(page,cv,map):
  info=map.evaluate('e=>({x:Number(e.dataset.guidanceX),z:Number(e.dataset.guidanceZ),r:Number(e.dataset.mapRotation),span:Number(e.dataset.localMapSpan)})')
@@ -73,5 +73,5 @@ with sync_playwright() as p:
  mobile=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');mreq=[];mobile.on('request',lambda r:mreq.append(r.url))
  board,cv,mini=start(mobile,'en');mobile.locator('.city-mini').tap();expect(mobile.locator('.city-map-panel')).to_be_visible()
  choice=mobile.locator('[data-map-orientation-choice="heading"]');choice.tap();expect(choice).to_have_attribute('aria-pressed','true');assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
- expect(mobile.locator('[data-city-map-guide]')).to_have_count(9);assert all(v=='↗' for v in mobile.locator('[data-city-map-guide] span[aria-hidden=true]').all_text_contents());shot(mobile,'heading-touch-settings.png');mobile.locator('.city-map-panel .city-panel-head button').tap();expect(mini).to_have_attribute('data-map-orientation','heading');expect(mobile.locator('[data-city-next-guide] .city-route-glyph')).to_be_visible();shot(mobile,'heading-touch-map.png')
+ expect(mobile.locator('[data-city-map-guide]')).to_have_count(9);assert all('↗' not in v for v in mobile.locator('[data-city-map-guide]').all_text_contents());shot(mobile,'heading-touch-settings.png');mobile.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').tap();expect(mini).to_have_attribute('data-map-orientation','heading');expect(mobile.locator('[data-city-next-guide] .city-route-glyph')).to_be_visible();shot(mobile,'heading-touch-map.png')
  assert not any('/models/' in u for u in mreq),mreq;print('English portrait touch orientation saved without model requests',flush=True);mobile.close();b.close()

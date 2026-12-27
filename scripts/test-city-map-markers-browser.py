@@ -22,5 +22,5 @@ with sync_playwright() as p:
  assert (cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'),page.evaluate("localStorage.getItem('amk-city-progress-v2')"))==before
  shot(page,'world-marker-route.png');hud.get_by_role('button',name='Cancel route').click();expect(hud).to_have_count(0)
  page.locator('[data-arena-relaxed]').click();expect(page.locator('.city-arena-hud')).to_be_visible();page.locator('.city-mini').click();expect(page.locator('.city-map-panel [data-map-station]')).to_have_count(0)
- page.locator('.city-map-panel .city-panel-head button').click();page.locator('.city-arena-hud').get_by_role('button',name='Leave').click();expect(page.locator('.city-arena-hud')).to_have_count(0)
+ page.locator('.city-map-panel button[aria-label=\"Close map\"],.city-map-panel button[aria-label=\"أغلق الخريطة\"]').click();page.locator('.city-arena-hud').get_by_role('button',name='Leave').click();expect(page.locator('.city-arena-hud')).to_have_count(0)
  print('PASS keyboard + touch map stations, restore exact marker focus, world route without teleport/XP, no click during arena',flush=True);b.close()
