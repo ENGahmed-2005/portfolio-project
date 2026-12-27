@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {roomPropPlan} from "@/lib/cityRoomProps";
 import {roomContactPlan,roomContactPixels,roomContactOpacity,type RoomContactPatch} from "@/lib/cityRoomContact";
+import {roomFixtureLights,roomFixturePositions} from "@/lib/cityRoomLighting";
 import {INTERIOR_ORIGIN,roomProfile,isLandmarkInterior,interiorObstacles,homeDecor,type InteriorId,type OrdinaryRoomKind} from "@/lib/cityInterior";
 
 /** Original self-contained physical room. Only built on explicit entry. */
@@ -336,9 +337,20 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
   const panelGeo=new T.PlaneGeometry(1.4,2.12);decorGeometries.push(panelGeo);
   for(const x of [-3.5,3.5]){box(darkWood,x,2.72,-9.78,1.62,2.34,.11);const art=new T.Mesh(panelGeo,textileMaterial);art.position.set(x,2.72,-9.708);root.add(art)}
  }
- // Ceiling lights use emissive panels, not extra global illumination.
- const ceilingPanels:T.MeshBasicMaterial[]=[];for(const z of [5,0,-5]){const lamp=new T.Mesh(geo,new T.MeshBasicMaterial({color:"#fff1c7"}));unique.push(lamp.material);ceilingPanels.push(lamp.material);lamp.scale.set(3.3,.06,.32);lamp.position.set(0,4.40,z);root.add(lamp)}
- const illumination=new T.PointLight("#fff2d6",40,20,2);illumination.position.set(0,3.9,0);root.add(illumination);
+ // Original recessed linear ceiling fixtures. The sources align with the
+ // visible diffusers, distributing light across the room without shadow maps.
+ const ceilingPanel=new T.MeshBasicMaterial({color:"#fff1c7"});unique.push(ceilingPanel);
+ for(const z of roomFixturePositions){
+  box("#968f7e",0,4.43,z,3.52,.09,.43);
+  box("#5d655f",0,4.383,z,3.39,.052,.35);
+  const lamp=new T.Mesh(geo,ceilingPanel);lamp.scale.set(3.22,.035,.28);lamp.position.set(0,4.350,z);root.add(lamp);
+  for(const x of [-1.63,1.63])box("#c8c4b6",x,4.359,z,.063,.035,.31);
+ }
+ const illumination=roomFixtureLights(true).map(p=>{
+  const light=new T.PointLight("#fff2d6",p.intensity,p.range,2);light.position.set(0,4.2,p.z);root.add(light);return light;
+ });
+ root.userData.roomFixtureCount=roomFixturePositions.length;root.userData.roomFixtureSources=illumination.length;
+ root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);
  // A room fixture changes actual lighting, purely local and reversible.
  const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72,side:ordinaryHome?T.DoubleSide:T.FrontSide});unique.push(lampMaterial);
  if(ordinaryHome){
@@ -350,7 +362,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  }else{
   box("#896c3e",1.92,1.22,-5.65,.18,.40,.18);box("#e2c791",1.92,1.47,-5.65,.35,.19,.35).material=lampMaterial;
  }
- let lightOn=true;function toggleLight(){lightOn=!lightOn;illumination.intensity=lightOn?40:5;lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanels.forEach(m=>m.color.set(lightOn?"#fff1c7":"#716957"));for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
+ let lightOn=true;function toggleLight(){lightOn=!lightOn;roomFixtureLights(lightOn).forEach((p,i)=>illumination[i].intensity=p.intensity);root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanel.color.set(lightOn?"#fff1c7":"#716957");for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
  
  return {root,id,toggleLight,dispose(){scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

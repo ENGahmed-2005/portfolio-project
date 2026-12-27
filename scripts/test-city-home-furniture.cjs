@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','src/lib/cityRoomLighting.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
  fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
  fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -38,9 +38,9 @@ try{
   const triangles=rounded.reduce((sum,m)=>sum+m.count*m.geometry.attributes.position.count/3,0);assert(triangles<=5000,triangles);
   const lamps=meshes.filter(o=>o.geometry.type==='CylinderGeometry'&&o.position.x===1.92);
   assert.equal(lamps.length,3);const shade=lamps.find(m=>m.material.emissiveIntensity===.75);assert(shade&&shade.geometry.parameters.openEnded);
-  const light=room.root.children.find(o=>o.isPointLight);assert.equal(light.intensity,40);
-  assert(!room.toggleLight());assert.equal(light.intensity,5);assert.equal(shade.material.emissiveIntensity,0);assert(contact.every((m,i)=>m.material.opacity<oldContact[i]));assert.equal(room.root.userData.roomContactLight,"false");
-  assert(room.toggleLight());assert.equal(light.intensity,40);assert.equal(shade.material.emissiveIntensity,.75);assert.deepEqual(contact.map(m=>m.material.opacity),oldContact);assert.equal(room.root.userData.roomContactLight,"true");
+  const lights=room.root.children.filter(o=>o.isPointLight);assert.equal(lights.length,3);assert.deepEqual(lights.map(l=>l.position.z),[5,0,-5]);assert.deepEqual(lights.map(l=>l.intensity),[18,24,18]);assert(lights.every(l=>!l.castShadow&&l.distance===16));assert.equal(room.root.userData.roomFixturePower,60);
+  assert(!room.toggleLight());assert.deepEqual(lights.map(l=>l.intensity),[1.25,2.5,1.25]);assert.equal(room.root.userData.roomFixturePower,5);assert.equal(shade.material.emissiveIntensity,0);assert(contact.every((m,i)=>m.material.opacity<oldContact[i]));assert.equal(room.root.userData.roomContactLight,"false");
+  assert(room.toggleLight());assert.deepEqual(lights.map(l=>l.intensity),[18,24,18]);assert.equal(room.root.userData.roomFixturePower,60);assert.equal(shade.material.emissiveIntensity,.75);assert.deepEqual(contact.map(m=>m.material.opacity),oldContact);assert.equal(room.root.userData.roomContactLight,"true");
   let disposed=0;const g=rounded[0].geometry;g.addEventListener('dispose',()=>disposed++);const cloth=rounded[0].material.map;cloth.addEventListener('dispose',()=>disposed++);rounded[0].addEventListener('dispose',()=>disposed++);floor.material.map.addEventListener('dispose',()=>disposed++);contact[0].material.map.addEventListener('dispose',()=>disposed++);
   room.dispose();assert.equal(disposed,5);assert.equal(scene.children.length,0);
   console.log(id,rounded.length,triangles,'shared bounded upholstery, lamp, disposal');
