@@ -1,9 +1,10 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {makeOliveCanopy,oliveLeafColors,type OliveLeaf,type OlivePoint} from "../lib/cityOliveCanopy";
 
 type GardenOptions={heightAt:(x:number,z:number)=>number;quality?:boolean};
 type Point={x:number;z:number};
-type Batch="earth"|"stone"|"wood"|"leaves"|"flowers";
+type Batch="earth"|"stone"|"wood"|"leaves"|"canopy"|"flowers";
 
 import {olivePositions,pergolaPosts,seatPositions,oliveGardenObstacles} from "@/lib/cityOliveGardenData";
 export {oliveGardenObstacles};
@@ -25,9 +26,10 @@ export function addCityOliveGarden(scene:T.Object3D,opts:GardenOptions){
   stone:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),
   wood:new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),
   leaves:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
+  canopy:new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide}),
   flowers:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
  };
- const pieces:Record<Batch,T.BufferGeometry[]>={earth:[],stone:[],wood:[],leaves:[],flowers:[]};
+ const pieces:Record<Batch,T.BufferGeometry[]>={earth:[],stone:[],wood:[],leaves:[],canopy:[],flowers:[]};
  const raw=[new T.BoxGeometry(1,1,1),new T.CylinderGeometry(.38,.5,1,7),new T.IcosahedronGeometry(.5,palette),new T.IcosahedronGeometry(.5,0)];
  const [boxG,branchG,crownG,pebbleG]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
  const m=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),tint=new T.Color();
@@ -71,6 +73,18 @@ export function addCityOliveGarden(scene:T.Object3D,opts:GardenOptions){
   ribbon(track,-track.w/2,-track.w/2+.12,.122+dz,"#e4d5b6","stone");
   ribbon(track,track.w/2-.12,track.w/2,.122+dz,"#e4d5b6","stone");
  }
+ // Paver seams follow the terrain rather than floating over slopes.
+ // Their short variation and staggered joints avoid a repeated grid carpet.
+ for(const track of tracks){
+  for(let i=5;i<track.points.length-5;i+=5){
+   const a=track.points[i],p=track.points[i+1],dz=track===tracks[1]?.020:0;
+   const v=(n:typeof a,s:number)=>{const x=n.x+n.nx*s,z=n.z+n.nz*s;return [x,h(x,z)+.124+dz,z]};
+   const width=track.w/2-.14;
+   const q={...a,x:a.x+(p.x-a.x)*.105,z:a.z+(p.z-a.z)*.105};
+   const edge0=v(a,-width),edge1=v(a,width),edge2=v(q,-width),edge3=v(q,width);
+   tris("stone",i%3?"#b9a886":"#c3b18e",[...edge0,...edge1,...edge2,...edge1,...edge3,...edge2],[0,0,1,0,0,1,1,0,1,1,0,1],.02);
+  }
+ }
  // Natural drift-like irregular soil pockets, sampled over terrain and kept
  // clear of walkways. Flat color variations instead of a noisy grass carpet.
  function patch(x:number,z:number,rx:number,rz:number,col:string,n=22,dy=.073){
@@ -78,28 +92,63 @@ export function addCityOliveGarden(scene:T.Object3D,opts:GardenOptions){
   for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n];if([a,b].some(([u,v])=>nearPath(u,v,.04)))continue;vertices.push(x,h(x,z)+dy,z,b[0],h(b[0],b[1])+dy,b[1],a[0],h(a[0],a[1])+dy,a[1]);uv.push(.5,.5,0,0,1,0);}
   if(vertices.length)tris("earth",col,vertices,uv,.04);
  }
- let trees=0;
+ // Silhouette lacing uses folded, tapered leaves on visible shoots.
+ // Draw them in a single merged canopy; no per-leaf mesh or texture.
+ const canopyVerts:number[]=[],canopyUV:number[]=[],canopyColors:number[]=[];
+ const upperTint=new T.Color(),silverTint=new T.Color("#a9af9a");
+ function foldedLeaf(leaf:OliveLeaf,origin:T.Vector3,factor:number){
+  const center=origin.clone().add(new T.Vector3(leaf.center.x,leaf.center.y,leaf.center.z).multiplyScalar(factor));
+  const axis=new T.Vector3(Math.cos(leaf.azimuth)*Math.cos(leaf.tilt),Math.sin(leaf.tilt),Math.sin(leaf.azimuth)*Math.cos(leaf.tilt));
+  const sideways=new T.Vector3(-Math.sin(leaf.azimuth),0,Math.cos(leaf.azimuth));
+  const normal=sideways.clone().cross(axis).normalize();
+  const base=center.clone().addScaledVector(axis,-leaf.length*.5*factor),tip=center.clone().addScaledVector(axis,leaf.length*.5*factor);
+  const left=center.clone().addScaledVector(sideways,-leaf.width*.5*factor),right=center.clone().addScaledVector(sideways,leaf.width*.5*factor);
+  const ridge=center.clone().addScaledVector(normal,.018*factor);
+  upperTint.set(oliveLeafColors[leaf.tone]);
+  for(const [index,v] of [[base,ridge,left],[left,ridge,tip],[base,right,ridge],[ridge,right,tip]].entries()){
+   const c=index<2?upperTint:upperTint.clone().lerp(silverTint,.19);
+   for(const pt of v){canopyVerts.push(pt.x,pt.y,pt.z);canopyColors.push(c.r,c.g,c.b);}
+   canopyUV.push(0,0,.5,.5,1,1);
+  }
+ }
+ let trees=0,leafCount=0,twigCount=0;
  for(const tree of olivePositions){
   const {x,z,s:factor}=tree,y=h(x,z)+.06;
   patch(x,z,1.1*factor,.92*factor,"#b7a47a");
-  const root=new T.Vector3(x,y,z),trunk=new T.Vector3(x-.13*factor,y+1.18*factor,z+.06*factor);
-  beam(branchG,"wood","#7f7359",root,trunk,.38*factor);
-  // Branches deliberately twist outward; asymmetric compact grey-green crowns.
-  for(let i=0;i<5;i++){
-   const a=i*2.399+rand()*.55,r=(.54+rand()*.25)*factor;
-   const fork=new T.Vector3(x+Math.cos(a)*r,y+(1.65+rand()*.39)*factor,z+Math.sin(a)*r);
-   beam(branchG,"wood","#8b7e63",trunk,fork,.15*factor);
-   const c=leafPalette[(i+Math.floor(rand()*leafPalette.length))%leafPalette.length],rot=rand()*Math.PI;
-   add(crownG,"leaves",c,fork.x,fork.y+.32*factor,fork.z,(1.17+rand()*.45)*factor,.95*factor,(1.22+rand()*.33)*factor,.18,rot,.12,.25);
+  const root=new T.Vector3(x,y,z),local=(v:OlivePoint)=>root.clone().add(new T.Vector3(v.x,v.y,v.z).multiplyScalar(factor));
+  const design=makeOliveCanopy(Math.round(x*193+z*371),Boolean(opts.quality));
+  const kneel=local(design.kneel),trunk=local(design.stem);
+  // Twisted two-section trunk, thinner visible branch forks, grey-green
+  // silhouette behind the terminal leaves. No new collision footprints.
+  beam(branchG,"wood","#796d53",root,kneel,.39*factor);
+  beam(branchG,"wood","#887a62",kneel,trunk,.31*factor);
+  for(const [i,limb] of design.limbs.entries()){
+   const fork=local(limb.to);
+   beam(branchG,"wood","#897b62",trunk,fork,.14*factor);
+   add(crownG,"leaves",leafPalette[i%leafPalette.length],fork.x,fork.y+.22*factor,fork.z,.69*factor,.58*factor,.73*factor,.18,i*2.1,.12,.19);
+   for(const [j,twig] of limb.twigs.entries()){
+    const from=local(twig.from),tip=local(twig.to);
+    beam(branchG,"wood","#a08e72",from,tip,twig.radius*factor);
+    // A compact irregular core fills the distant silhouette while gaps
+    // expose the actual paired leaves and branches at street level.
+    const middle=from.clone().lerp(tip,.76);
+    add(pebbleG,"leaves",leafPalette[(i+j+2)%leafPalette.length],middle.x,middle.y+.12*factor,middle.z,.47*factor,.44*factor,.44*factor,.20,i+j*.9,.14,.23);
+    twig.leaves.forEach(leaf=>{foldedLeaf(leaf,root,factor);leafCount++;});
+    twigCount++;
+   }
   }
-  add(crownG,"leaves","#8b9b70",x,y+2.16*factor,z,1.48*factor,1.14*factor,1.35*factor,.08,.34,.17,.22);
-  // Tiny exposed knotted roots and light bark variation.
+  add(crownG,"leaves","#84946b",x,y+2.13*factor,z,.94*factor,.65*factor,.89*factor,.08,.34,.17,.20);
   for(const a of [.15,2.2,4.4]){
    const xx=x+Math.cos(a)*.34*factor,zz=z+Math.sin(a)*.34*factor;
    beam(branchG,"wood","#8a795c",new T.Vector3(xx,h(xx,zz)+.095,zz),new T.Vector3(x,y+.16*factor,z),.095*factor);
   }
   trees++;
  }
+ const canopyGeometry=new T.BufferGeometry();
+ canopyGeometry.setAttribute("position",new T.Float32BufferAttribute(canopyVerts,3));
+ canopyGeometry.setAttribute("color",new T.Float32BufferAttribute(canopyColors,3));
+ canopyGeometry.setAttribute("uv",new T.Float32BufferAttribute(canopyUV,2));
+ canopyGeometry.computeVertexNormals();pieces.canopy.push(canopyGeometry);
  // Pergola built on the upper north flank, open on the south toward the path;
  // roof is a slender trellis with alternating slats and a small fabric strip.
  const px=134.05,pz=149.975;
@@ -113,6 +162,17 @@ export function addCityOliveGarden(scene:T.Object3D,opts:GardenOptions){
  for(const x of [132.05,136.05])box("wood","#83684e",x,top+.03,pz,.19,.17,3.32);
  for(let i=0;i<10;i++)box("wood",i%2?"#bc9a6a":"#a5835b",132.05+i*4/9,top+.16,pz,.14,.12,3.56);
  for(let i=0;i<5;i++)box("wood","#ceb38b",px,top+.25,148.42+i*.75,4.46,.055,.085);
+ // Narrow canvas sails threaded through the pergola leave patterned gaps.
+ // Soft olive and cream alternate, all above the existing walk clearance.
+ for(const [i,x] of [132.42,133.35,134.28,135.21].entries()){
+  const pos:number[]=[],uv:number[]=[];
+  for(let j=0;j<10;j++){
+   const p=(k:number,side:number)=>[x+side*.33,top+.18-.08*Math.sin(Math.PI*k/10),148.42+3.05*k/10];
+   const a=p(j,-1),b=p(j,1),c=p(j+1,-1),d=p(j+1,1);
+   pos.push(...a,...b,...c,...b,...d,...c);uv.push(0,0,1,0,0,1,1,0,1,1,0,1);
+  }
+  tris("flowers",i%2?"#b3beaa":"#e1d1ae",pos,uv,.025);
+ }
  // Small stone forecourt: flush with terrain and main route, no floating slab.
  const court=tracks[1].points.filter(p=>p.z<151.9&&p.z>149.8);
  if(court.length>1)ribbon({w:1,points:court},-1.75,1.75,.130,"#dac7a1","stone");
@@ -146,13 +206,13 @@ export function addCityOliveGarden(scene:T.Object3D,opts:GardenOptions){
    if(i%7===0)add(pebbleG,"flowers",i%2?"#d9bd69":"#e0d2ac",x,y+.23,z,.095,.065,.095,0,rand()*3);
   }
  }
- let triangles=0,batches=0;
+ let triangles=0,batches=0,canopyMesh:T.Mesh|null=null;
  for(const batch of Object.keys(pieces) as Batch[]){
   const list=pieces[batch];if(!list.length){materials[batch].dispose();continue;}
   const geo=mergeGeometries(list);list.forEach(g=>g.dispose());if(!geo){materials[batch].dispose();continue;}
   triangles+=geo.getAttribute("position").count/3;
-  const mesh=new T.Mesh(geo,materials[batch]);mesh.receiveShadow=true;mesh.castShadow=batch==="wood"||batch==="leaves";group.add(mesh);batches++;
+  const mesh=new T.Mesh(geo,materials[batch]);mesh.receiveShadow=true;mesh.castShadow=batch==="wood"||batch==="leaves";mesh.name="garden / "+batch;if(batch==="canopy")canopyMesh=mesh;group.add(mesh);batches++;
  }
  [...raw,boxG,branchG,crownG,pebbleG].forEach(g=>g.dispose());
- return {group,textures:[] as T.Texture[],stats:{trees,shrubs,tufts,triangles,batches,pathSamples:tracks.reduce((n,t)=>n+t.points.length,0)},obstacles:oliveGardenObstacles};
+ return {group,showCanopy(visible:boolean){if(canopyMesh)canopyMesh.visible=visible},textures:[] as T.Texture[],stats:{trees,leafCount,twigCount,shrubs,tufts,triangles,batches,pathSamples:tracks.reduce((n,t)=>n+t.points.length,0)},obstacles:oliveGardenObstacles};
 }

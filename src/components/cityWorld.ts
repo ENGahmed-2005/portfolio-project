@@ -294,7 +294,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=14){for(const x of [-6,6]){cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});cyl("#555f58",x,1.65,z,.075,3.1);box("#948569",x,3.15,z,.65,.09,.15);box("#f4deb0",x,3.06,z,.46,.1,.18)}}
  const wayfinding=addCityWayfinding(scene);surfaceTextures.push(...wayfinding.textures);canvas.dataset.wayfindingCount=String(wayfinding.count);canvas.dataset.wayfindingTriangles=String(wayfinding.triangles);canvas.dataset.wayfindingBatches=String(wayfinding.batches);
  const hillside=addCityHillLandscape(scene);surfaceTextures.push(...hillside.textures);canvas.dataset.hillLandscapeTriangles=String(hillside.triangles);canvas.dataset.hillTrees=String(hillside.trees);canvas.dataset.hillShrubs=String(hillside.shrubs);
- const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);
+ const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);canvas.dataset.gardenLeaves=String(garden.stats.leafCount);canvas.dataset.gardenTwigs=String(garden.stats.twigCount);canvas.dataset.gardenBatches=String(garden.stats.batches);
  // Low-cost distant town continues outside the playable area. These
  // architectural silhouettes give the camera a proper horizon instead of a bare beige rectangle.
  for(let iz=-10;iz<=10;iz++)for(let ix=0;ix<6;ix++){
@@ -880,6 +880,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    const reveal=highQuality?112:82;const nearKeys=new Set<string>();for(const tile of architecture.tiles){tile.visible=!top&&Math.hypot(tile.userData.centerX-x,tile.userData.centerZ-z)<reveal;if(tile.visible)nearKeys.add(tile.name.split(" / ")[1])}
    for(const tile of distant.tiles)tile.visible=!nearKeys.has(tile.userData.cellKey);canvas.dataset.detailTiles=String(nearKeys.size);canvas.dataset.visibilityRefreshes=String(visibilityCount);
    market.group.visible=!top&&Math.hypot(marketView.x-x,marketView.z-z)<(highQuality?95:75);canvas.dataset.marketVisible=market.group.visible?"yes":"no";
+   const gardenDetail=!top&&Math.hypot(x-134,z-155)<(highQuality?58:42);garden.showCanopy(gardenDetail);canvas.dataset.gardenDetailVisible=gardenDetail?"yes":"no";
    for(const group of kioskGroups)group.visible=top||Math.hypot(group.position.x-x,group.position.z-z)<detailRange;
   }
   for(const [id,g] of fragmentMeshes)g.visible=!collected.has(id)&&(top||Math.hypot(g.position.x-x,g.position.z-z)<detailRange);
