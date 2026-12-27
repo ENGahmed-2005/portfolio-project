@@ -76,6 +76,19 @@ export default function CityArrival({lang,mode,stage,slow,hydrated,checkpointLab
     <ol className="arrival-steps" aria-label={t("Actual loading stages","مراحل التحميل الفعلية")}>{labels.map((s,i)=><li key={i} data-step={i+1<step?"done":i+1===step?"active":"waiting"}><span aria-hidden="true"/><span>{s}</span></li>)}</ol>
     <button className="city-cancel-load arrival-cancel" type="button" onClick={onCancel}>{t("Cancel and play on map","إلغاء واستخدام الخريطة")}</button>
    </div>:<>{checkpointLabel&&<label className="arrival-checkpoint"><input type="checkbox" data-city-resume-checkpoint checked={resumeWanted} onChange={e=>onResume(e.target.checked)}/><span><strong>{t("Resume at","تابع من")} {checkpointLabel}</strong><small>{t("Last station opened in 3D on this device. Optional; no additional rewards.","آخر محطة فتحتها في العالم ثلاثي الأبعاد على هذا الجهاز. اختياري، دون مكافآت إضافية.")}</small></span></label>}{sharedStationLabel&&<div className="arrival-shared-station"><b>{t("A shared station","محطة تمت مشاركتها معك")}</b><button type="button" data-city-shared-open disabled={!hydrated} onClick={onSharedStation}>{t("Open on the light map:","افتح عبر الخريطة الخفيفة:")} {sharedStationLabel}</button><small>{t("Only opens after your choice; no 3D engine download required.","تُفتح فقط باختيارك، دون تنزيل محرّك 3D.")}</small></div>}<CityQualityChoices lang={lang} hydrated={hydrated} mode="ready" slow={slow} onChoose={onChoose} onMap={onMap}/></>}
+   {loading&&<section className="arrival-control-guide" aria-label={t("Controls after loading","التحكم بعد التحميل")} data-arrival-control-guide>
+    <h3>{t("Ready for your first move?","استعد لأول خطوة")}</h3>
+    <ul className="arrival-keyboard-guide" data-arrival-input-hint="keyboard">
+     <li><kbd dir="ltr">W A S D</kbd><span>{t("Move around","تحرّك في المدينة")}</span></li>
+     <li><kbd dir="ltr">E / F</kbd><span>{t("Explore projects / car","تفاعل مع المشاريع / السيارة")}</span></li>
+     <li><kbd dir="ltr">Ctrl</kbd><span>{t("Release the locked pointer","أظهر المؤشر عند قفله")}</span></li>
+    </ul>
+    <ul className="arrival-touch-guide" data-arrival-input-hint="touch">
+     <li><b>{t("Joystick","عصا الحركة")}</b><span>{t("Walk or drive","تحرّك أو قد السيارة")}</span></li>
+     <li><b>{t("Swipe","اسحب")}</b><span>{t("Look around","غيّر المنظور")}</span></li>
+     <li><b dir="ltr">E / F</b><span>{t("Project / car buttons","أزرار المشروع / السيارة")}</span></li>
+    </ul>
+   </section>}
    {mode==="ready"&&<div><a className="arrival-profile" style={{fontSize:15,fontWeight:600,minHeight:36}} href={pagePath(lang)+"recruiter/"}>{t("Recruiter Mode · 2 min","وضع التوظيف · دقيقتان")}</a></div>}
    <a className="arrival-profile" href={pagePath(lang,"profile")}>{t("Skip the game · traditional portfolio","تجاوز اللعبة · معرض الأعمال التقليدي")}</a>
   </div>

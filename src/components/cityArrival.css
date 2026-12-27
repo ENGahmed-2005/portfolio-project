@@ -118,3 +118,24 @@
 @media(prefers-reduced-motion:reduce){.city-arrival[data-arrival-mode="loading"] .arrival-progress-heading::before{animation:none}}
 
 .arrival-shared-station{display:grid;gap:7px;padding:12px;margin:10px 0;border:1px solid #b4b18a;border-radius:9px;background:#28463a;color:#f7ebd1}.arrival-shared-station button{min-height:44px;padding:8px 12px;background:#e8cd93;color:#203b31;font:inherit;font-weight:750;text-align:start;border:1px solid #ecdcaf;border-radius:8px}.arrival-shared-station small{line-height:1.4}.arrival-shared-station button:focus-visible{outline:2px solid #ffe3a6;outline-offset:2px}
+
+/* A small, static control card while the real loading stages run. Keyboard
+   instructions follow input capability, not viewport width alone. */
+.arrival-control-guide{margin-top:18px}
+.arrival-control-guide h3{font-size:12px;font-weight:750;letter-spacing:.035em;color:#e7c990;margin:0 0 8px}
+.arrival-control-guide ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;margin:0}
+.arrival-control-guide .arrival-touch-guide{display:none}
+.arrival-control-guide li{min-width:0;display:grid;align-content:start;justify-items:start;gap:7px;padding:9px 8px;background:#1e3a32;border:1px solid #86a38b45;border-radius:7px}
+.arrival-control-guide li kbd,.arrival-control-guide li b{font-family:inherit;font-weight:700;font-size:11px;line-height:1.3;color:#f0d5a3;background:#142d27;border:1px solid #adba9665;border-radius:4px;padding:3px 5px;white-space:nowrap}
+.arrival-control-guide li kbd{font:700 11px/1.3 ui-monospace,monospace}
+.arrival-control-guide li b{font-size:12px;line-height:1.3}
+.arrival-control-guide li span{font-size:11px;line-height:1.45;color:#ccdbcf}
+@media(pointer:coarse){.arrival-control-guide .arrival-keyboard-guide{display:none}.arrival-control-guide .arrival-touch-guide{display:grid}}
+@media(max-width:700px){.arrival-control-guide{margin-top:13px}.arrival-control-guide h3{font-size:11px;margin-bottom:6px}.arrival-control-guide li{padding:7px 5px;gap:4px}.arrival-control-guide li span{font-size:10px}.arrival-control-guide li b{font-size:10px}}
+@media(max-width:360px){.arrival-control-guide ul{gap:4px}.arrival-control-guide li{padding:6px 4px}.arrival-control-guide li kbd,.arrival-control-guide li b{padding:3px 4px;font-size:9px}}
+/* Keep the primary escape button readable under a stationary mouse when
+   the loading overlay appears. The global button had dark hover-on-dark. */
+.city-arrival[data-arrival-mode="loading"] .arrival-cancel{background:#f6efdb;color:#253d32;border-color:#a8bc9b}
+.city-arrival[data-arrival-mode="loading"] .arrival-cancel:hover{background:#e9cd92;color:#253d32}
+@media(max-width:700px){.arrival-control-guide li span{font-size:11px}}
+@media(max-width:360px){.city-arrival[data-arrival-mode="loading"] .arrival-world{transform:rotateX(var(--pitch)) rotateZ(var(--yaw)) scale(.50)}}
