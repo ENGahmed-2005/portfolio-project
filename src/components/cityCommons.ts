@@ -2,10 +2,11 @@ import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {commonsBounds as bounds,commonsPlanters as planters,commonsBasin as basin} from "@/lib/cityCommonsData";
 import {createCityWater} from "./cityWater";
+import {commonsPlantSprays} from "../lib/cityCommonsPlantSprays";
 
 /** A fictional ordinary neighbourhood garden, built locally. Planted seating
  * and a shallow reflecting basin replace an otherwise vacant paved parcel. */
-type Batch="paving"|"stone"|"wood"|"plant"|"sign";
+type Batch="paving"|"stone"|"wood"|"plant"|"sign"|"crown"|"crownHD";
 const colors={sand:"#d4c8af",edge:"#b8a47f",limestone:"#e6d9be",soil:"#79684b",wood:"#876747",metal:"#536d5a"};
 function plaque(){
  const c=document.createElement("canvas");c.width=512;c.height=192;const g=c.getContext("2d")!;
@@ -20,7 +21,7 @@ function paving(){
  for(let z=0;z<8;z++)for(let x=-1;x<5;x++){const a=x*64+(z%2?32:0),b=z*32,v=218+Math.floor(r()*23);g.fillStyle=`rgb(${v},${v-6},${v-14})`;g.fillRect(a+1,b+1,62,30);for(let j=0;j<10;j++){g.fillStyle=j%2?"#77644819":"#fffce52a";g.fillRect(a+2+r()*59,b+2+r()*27,1+r()*3,1)}}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t
 }
-export function addCityCommons(scene:T.Object3D,quality:boolean){
+export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.MeshStandardMaterial|null){
  const root=new T.Group();root.name="Creative commons / fictional pocket garden";scene.add(root);
  const atlas=plaque(),tile=paving();
  const mats:Record<Batch,T.MeshStandardMaterial>={
@@ -28,10 +29,12 @@ export function addCityCommons(scene:T.Object3D,quality:boolean){
  stone:new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),
  wood:new T.MeshStandardMaterial({vertexColors:true,roughness:.84}),
  plant:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),
+ crown:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),crownHD:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),
  sign:new T.MeshStandardMaterial({vertexColors:true,map:atlas,roughness:.9})};
- const chunks:Record<Batch,T.BufferGeometry[]>={paving:[],stone:[],wood:[],plant:[],sign:[]};
+ const chunks:Record<Batch,T.BufferGeometry[]>={paving:[],stone:[],wood:[],plant:[],sign:[],crown:[],crownHD:[]};
  const raw=[new T.BoxGeometry(1,1,1),new T.PlaneGeometry(1,1),new T.IcosahedronGeometry(.5,1),new T.CylinderGeometry(.5,.5,1,8)];
  const [cube,plane,leaf,cylinder]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
+ const irregularLeaf=leaf.clone(),lp=irregularLeaf.attributes.position;for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),w=.85+.09*Math.sin(x*19+y*11+z*13)+.06*Math.sin(y*23-z*12);lp.setXYZ(i,x*w,y*w,z*w)}lp.needsUpdate=true;irregularLeaf.computeVertexNormals();
  const m=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),tint=new T.Color();
  function part(g:T.BufferGeometry,b:Batch,color:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0){
   m.compose(p.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),s.set(w,h,d));const k=g.clone().applyMatrix4(m),n=k.attributes.position.count,uv=k.attributes.uv;
@@ -62,7 +65,7 @@ export function addCityCommons(scene:T.Object3D,quality:boolean){
   for(let j=0;j<4;j++){
    const tx=r.x-1.46+j*.97,tz=r.z-inner*.18,th=i===1&&j===2?1.08:.43+(j%3)*.15;
    part(cylinder,"wood","#8a7157",tx,.75+th/2,tz,.13,th,.13,0,0,j%2?.13:-.10);
-   for(let l=0;l<5;l++){const a=l*2.399,rr=l===0?0:i===1&&j===2?.26:.16;const size=i===1&&j===2?.70:.44;part(leaf,"plant",["#667e52","#779269","#526d4e","#93a576","#72945c"][l],tx+Math.cos(a)*rr,.75+th+.07+(l===0?.10:0),tz+Math.sin(a)*rr,size+(l%2)*.12,size*.96,size,0,j+l*.7)}
+   for(let l=0;l<5;l++){const a=l*2.399,rr=l===0?0:i===1&&j===2?.26:.16;const size=i===1&&j===2?.70:.44;const col=["#667e52","#779269","#526d4e","#93a576","#72945c"][l],cx=tx+Math.cos(a)*rr,cy=.75+th+.07+(l===0?.10:0),cz=tz+Math.sin(a)*rr;part(leaf,"crown",col,cx,cy,cz,size+(l%2)*.12,size*.96,size,0,j+l*.7);if(leafMaterial)part(irregularLeaf,"crownHD",col,tx+Math.cos(a)*rr*.68,cy, tz+Math.sin(a)*rr*.68,(size+(l%2)*.12)*.64,size*.62,size*.64,0,j+l*.7)}
    // Low amber and lavender accents, clearly inside the raised bed.
    for(let k=0;k<3;k++)part(leaf,"plant",k===1?"#a990c0":"#b5a26d",tx-.25+k*.2,.80,tz+inner*.17,.15,.14,.15,0,k*.8)
    
@@ -87,7 +90,19 @@ export function addCityCommons(scene:T.Object3D,quality:boolean){
  // Small locally drawn plaque set within the sheltered planter.
  const r=planters[0];box("wood",colors.metal,r.x-1.96,1.16,r.z-.25,.12,.98,.10);
  part(plane,"sign","#ffffff",r.x-2.06,1.68,r.z-.09,1.14,.45,1,0,-Math.PI/2);
- let triangles=2;for(const b of Object.keys(chunks) as Batch[]){const list=chunks[b];if(!list.length)continue;const g=mergeGeometries(list);for(const k of list)k.dispose();if(!g)continue;triangles+=g.attributes.position.count/3;const mesh=new T.Mesh(g,mats[b]);mesh.castShadow=b!=="paving"&&b!=="sign";mesh.receiveShadow=true;root.add(mesh)}
- for(const g of [...raw,cube,plane,leaf,cylinder])g.dispose();
- return {textures:[atlas,tile],water,stats:{triangles}}
+ let triangles=2,crownMesh:T.Mesh|undefined,crownHDMesh:T.Mesh|undefined;for(const b of Object.keys(chunks) as Batch[]){const list=chunks[b];if(!list.length){mats[b].dispose();continue}const g=mergeGeometries(list);for(const k of list)k.dispose();if(!g)continue;if(b!=="crownHD")triangles+=g.attributes.position.count/3;const mesh=new T.Mesh(g,mats[b]);mesh.castShadow=b!=="paving"&&b!=="sign";mesh.receiveShadow=true;root.add(mesh);if(b==="crown")crownMesh=mesh;if(b==="crownHD")crownHDMesh=mesh}
+ let foliage:T.Mesh|undefined,detailCards=0;
+ if(leafMaterial){
+  const detail=commonsPlantSprays(),parts:T.BufferGeometry[]=[];
+  for(const a of detail){
+   const g=plane.clone(),uv=g.attributes.uv,col=new Float32Array(g.attributes.position.count*3);
+   for(let i=0;i<uv.count;i++){uv.setXY(i,(a.tile+(3+uv.getX(i)*122)/128)/2,(3+uv.getY(i)*122)/128);col.set([a.tint,a.tint,a.tint],i*3)}
+   g.setAttribute("color",new T.BufferAttribute(col,3));m.compose(p.set(a.x,a.y,a.z),q.setFromEuler(e.set(a.rx,a.ry,a.rz)),s.set(a.w,a.h,1));g.applyMatrix4(m);parts.push(g)
+  }
+  if(parts.length){const combined=mergeGeometries(parts);parts.forEach(g=>g.dispose());if(combined){combined.computeBoundingSphere();foliage=new T.Mesh(combined,leafMaterial);foliage.name="Commons / fine olive and rosemary sprays";foliage.castShadow=false;foliage.receiveShadow=true;foliage.visible=quality;root.add(foliage);detailCards=detail.length}}
+ }
+ for(const g of [...raw,cube,plane,leaf,cylinder,irregularLeaf])g.dispose();
+ function setPlantDetail(hd:boolean){const use=hd&&Boolean(foliage&&crownHDMesh);if(foliage)foliage.visible=use;if(crownMesh)crownMesh.visible=!use;if(crownHDMesh)crownHDMesh.visible=use;return use?detailCards:0}
+ setPlantDetail(quality);
+ return {textures:[atlas,tile],water,stats:{triangles,detailCards},setPlantDetail}
 }

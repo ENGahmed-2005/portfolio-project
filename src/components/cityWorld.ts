@@ -379,7 +379,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   box(p.color,bay[0]-side*.6,1.4,bay[1]+1.35,.65,.34,.65);
  }
  const garage=addCityGarageForecourt(scene);surfaceTextures.push(...garage.textures);canvas.dataset.garageTriangles=String(garage.stats.triangles);
- const commons=addCityCommons(scene,Boolean(callbacks.quality));surfaceTextures.push(...commons.textures);waterSurfaces.push(commons.water);canvas.dataset.commonsTriangles=String(commons.stats.triangles);canvas.dataset.commonsVisible="yes";
+ const commons=addCityCommons(scene,Boolean(callbacks.quality),streetTreeMaterials.leaves);surfaceTextures.push(...commons.textures);waterSurfaces.push(commons.water);canvas.dataset.commonsTriangles=String(commons.stats.triangles);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(Boolean(callbacks.quality)));canvas.dataset.commonsVisible="yes";
  const workshop=addCityServicesWorkshop(scene);surfaceTextures.push(...workshop.textures);canvas.dataset.workshopTriangles=String(workshop.stats.triangles);canvas.dataset.workshopVisible="yes";
  const contactTower=addCityContactTower(scene);surfaceTextures.push(...contactTower.textures);canvas.dataset.contactTowerTriangles=String(contactTower.stats.triangles);canvas.dataset.contactTowerVisible="yes";
  const projectArchive=addCityProjectArchive(scene);surfaceTextures.push(...projectArchive.textures);canvas.dataset.archiveTriangles=String(projectArchive.stats.triangles);canvas.dataset.archiveVisible="yes";
@@ -1080,7 +1080,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  }
  function applyWindowDetail(hd:boolean){architecture.setWindowDetail(hd);canvas.dataset.windowDetail=hd?"recessed-frames-pbr":"flat-atlas";canvas.dataset.windowRoughness=hd?"roughness-atlas":"flat"}
  function applyHillDetail(hd:boolean){hillside.setQuality(hd);canvas.dataset.hillDetail=hd?(hillside.hasLeafDetail?"soil-normal-leaf-sprays":"soil-normal-clusters"):"flat-grain-clusters"}
- function applyQualityMaterials(v:boolean){applyWindowDetail(v);applyHillDetail(v);for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
+ function applyQualityMaterials(v:boolean){applyWindowDetail(v);applyHillDetail(v);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(v));for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
  // Frame owner: coalesce state/asset/resize changes, never submit WebGL
  // from a key handler, React commit, ResizeObserver, or loader callback.
  function requestRender(snap=false){if(disposed)return;forceDraw=true;forceCameraSnap=forceCameraSnap||snap}
