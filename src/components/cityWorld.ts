@@ -110,6 +110,7 @@ import {describeStorefront} from "@/lib/cityStorefront";
 import {createCityWater} from "./cityWater";
 import {advanceWaterClock,initialWaterClock} from "@/lib/cityWaterClock";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {partitionStaticBatch,staticTriangleCount} from "./cityStaticBatchCells";
 import {places,spawn,collides as worldCollides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt as worldHeightAt,coastalAvenueX,coastalShoreX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
 export type CityQualityTier="lite"|"balanced"|"hd";
@@ -420,7 +421,24 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    const key=child.material.uuid+":"+child.castShadow+":"+child.receiveShadow;
    const g=groups.get(key)||{items:[],mat:child.material,cast:child.castShadow,receive:child.receiveShadow};g.items.push(child);groups.set(key,g);
  }
- for(const group of groups.values()){if(group.items.length<2)continue;const clones=group.items.map(i=>i.geometry.clone().applyMatrix4(i.matrixWorld));const geometry=mergeGeometries(clones,false);clones.forEach(g=>g.dispose());if(!geometry)continue;geometry.computeBoundingSphere();const batched=new T.Mesh(geometry,group.mat);batched.castShadow=group.cast;batched.receiveShadow=group.receive;group.items.forEach(i=>{scene.remove(i);if(i.userData.ownedStreetTreeGeometry)i.geometry.dispose()});scene.add(batched)}
+ let tiledStaticGroups=0,tiledStaticBatches=0,tiledStaticTriangles=0;
+ for(const group of groups.values()){
+  if(group.items.length<2)continue;
+  const parts=partitionStaticBatch(group.items),built:T.Mesh[]=[];
+  // Build every cell before removing any source mesh. A failed merge
+  // leaves the original geometry intact; no missing partial batches.
+  for(const part of parts){
+   const clones=part.items.map(i=>i.geometry.clone().applyMatrix4(i.matrixWorld));const geometry=mergeGeometries(clones,false);clones.forEach(g=>g.dispose());
+   if(!geometry){built.forEach(m=>m.geometry.dispose());built.length=0;break}
+   geometry.computeBoundingSphere();const batched=new T.Mesh(geometry,group.mat);batched.castShadow=group.cast;batched.receiveShadow=group.receive;
+   if(parts.length>1)batched.name="Static foliage and city detail / cell "+part.id;
+   built.push(batched);
+  }
+  if(!built.length)continue;
+  if(parts.length>1){tiledStaticGroups++;tiledStaticBatches+=built.length;tiledStaticTriangles+=group.items.reduce((n,m)=>n+staticTriangleCount(m),0)}
+  group.items.forEach(i=>{scene.remove(i);if(i.userData.ownedStreetTreeGeometry)i.geometry.dispose()});built.forEach(m=>scene.add(m));
+ }
+ canvas.dataset.staticTiledGroups=String(tiledStaticGroups);canvas.dataset.staticTiledBatches=String(tiledStaticBatches);canvas.dataset.staticTiledTriangles=String(tiledStaticTriangles);
  // Clickable desks and exhibits with project-specific objects. Screens first show a local caption;
  // actual interface images are loaded only when a visitor gets near the desk.
  let openExhibit:CityExhibitId|null=null;const exhibits=new Map<CityExhibitId,ReturnType<typeof addCityExhibit>>();
