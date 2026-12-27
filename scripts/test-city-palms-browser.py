@@ -5,10 +5,12 @@ BASE=os.environ['CITY_BASE'];OUT=Path(os.environ['CITY_QA_DIR']);OUT.mkdir(paren
 ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=ARGS)
- for tier in ['lite','hd']:
+ for tier in os.environ.get('CITY_PALM_TIERS','lite,hd').split(','):
   page=b.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce');errs=[];req=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('console',lambda e:errs.append(e.text) if e.type=='error' and ('Shader Error' in e.text or 'VALIDATE_STATUS' in e.text) else None);page.on('request',lambda r:req.append(r.url));page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=120000)
   if tier=='hd':expect(cv).to_have_attribute('data-real-avatar-model','ready',timeout=120000)
-  n=int(cv.get_attribute('data-palm-frond-trees'));tri=int(cv.get_attribute('data-palm-frond-triangles'));assert n==38 and tri/n==720,(n,tri)
+  n=int(cv.get_attribute('data-palm-frond-trees'));tri=int(cv.get_attribute('data-palm-frond-triangles'));assert n==38 and tri/n==1248,(n,tri)
+  assert int(cv.get_attribute('data-palm-bark-triangles'))==n*500
+  assert int(cv.get_attribute('data-palm-local-meshes'))==n*2
   for dest in ['coast','overlook']:
    page.locator('[data-scenery="'+dest+'"]').click();expect(stage).to_be_focused();expect(cv).to_have_attribute('data-player-x','-122.00' if dest=='coast' else '-116.15',timeout=30000)
    before=float(cv.get_attribute('data-travel-distance'));draw_before=int(cv.get_attribute('data-render-count') or 0);page.keyboard.down('w')
@@ -18,5 +20,5 @@ with sync_playwright() as p:
 
   assert not errs,errs
   if tier=='lite':assert not any('/models/' in u for u in req),req
-  print(tier,n,'original paired-leaflet palms',tri,'triangles; actual coastal/overlook renders and walking',flush=True);page.close()
+  print(tier,n,'original two-mesh date palms',tri,'triangles; actual coastal/overlook renders and walking',flush=True);page.close()
  b.close()
