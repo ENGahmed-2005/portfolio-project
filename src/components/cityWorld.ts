@@ -259,7 +259,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
  canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
  const coastalBirds=createCityCoastalBirds(scene);canvas.dataset.coastalBirdTriangles=String(coastalBirds.triangles);
-  const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);
+  const harbor=addCityHarborWalk(scene,{quality:callbacks.quality,coastX:coastalAvenueX});surfaceTextures.push(...harbor.textures);canvas.dataset.harborDetails=String(harbor.stats.faces);canvas.dataset.harborFinish="local-limestone-cedar";canvas.dataset.harborBenchSlats=String(harbor.stats.benchSlats);canvas.dataset.harborFinishBatches=String(harbor.stats.drawCalls);
  const overlook=addCityCoastalOverlook(scene);surfaceTextures.push(...overlook.textures);canvas.dataset.overlookTriangles=String(overlook.stats.triangles);
  const plaza=addCityCoastalPlaza(scene);surfaceTextures.push(...plaza.textures);canvas.dataset.plazaTriangles=String(plaza.stats.triangles);
  const market=addCityCoastalMarket(scene);surfaceTextures.push(...market.textures);canvas.dataset.marketTriangles=String(market.stats.triangles);canvas.dataset.marketStalls=String(market.stats.stalls);canvas.dataset.marketGoodsAtlas=String(market.stats.goodsAtlas);canvas.dataset.marketDrawBatches=String(market.stats.batches);

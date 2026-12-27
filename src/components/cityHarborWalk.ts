@@ -1,7 +1,9 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import {HARBOR_TILE_SIZE,makeHarborFinishTile,type HarborFinishKind} from "../lib/cityHarborFinish";
 
-type DetailBatch = "stone" | "wood" | "metal" | "fabric" | "sign";
+type DetailBatch = "stone" | "wood" | "bench" | "metal" | "fabric" | "sign";
 type Options = { quality?: boolean; minX?: number; coastX?: (z:number)=>number };
 const sand="#c5ae86", pale="#d0c6b1", mortar="#a29b8a", wood="#947557", rail="#635f54";
 const center=(z:number)=>-131 + .95*Math.sin((z-18)*.06);
@@ -26,18 +28,22 @@ function labels(): T.Texture|null {
  * stop at (-122,44) remain open. No new gameplay obstacles or assets. */
 export function addCityHarborWalk(scene:T.Object3D, options:Options={}){
  const group=new T.Group();group.name="Mediterranean harbor promenade";scene.add(group);
+ const localTile=(kind:HarborFinishKind)=>{const t=new T.DataTexture(makeHarborFinishTile(kind),HARBOR_TILE_SIZE,HARBOR_TILE_SIZE,T.RGBAFormat);t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return t};
+ const limestoneTile=localTile("limestone"),cedarTile=localTile("cedar");
  const signTexture=labels(), materials:Record<DetailBatch,T.MeshStandardMaterial>={
-  stone:new T.MeshStandardMaterial({vertexColors:true,roughness:.96}),
+  stone:new T.MeshStandardMaterial({vertexColors:true,map:limestoneTile,roughness:.96}),
+  bench:new T.MeshStandardMaterial({vertexColors:true,map:cedarTile,roughness:.85}),
   wood:new T.MeshStandardMaterial({vertexColors:true,roughness:.89}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.81,metalness:.13}),
   fabric:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
   sign:new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,map:signTexture,roughness:.82}),
  };
- const list:Record<DetailBatch,T.BufferGeometry[]>={stone:[],wood:[],metal:[],fabric:[],sign:[]};
+ const list:Record<DetailBatch,T.BufferGeometry[]>={stone:[],wood:[],bench:[],metal:[],fabric:[],sign:[]};
  const mat=new T.Matrix4(),q=new T.Quaternion(),a=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),color=new T.Color();
  const rawBox=new T.BoxGeometry(1,1,1),rawCyl=new T.CylinderGeometry(.5,.5,1,10),rawPlane=new T.PlaneGeometry(1,1),rawTorus=new T.TorusGeometry(.4,.045,5,16);
  const [boxG,cylG,planeG,ringG]=[rawBox,rawCyl,rawPlane,rawTorus].map(g=>g.toNonIndexed());
- let canopyCount=0,benchCount=0,marketCount=0,harborCount=0;
+ const seatG=new RoundedBoxGeometry(.13,.10,1.80,1,.021),backG=new RoundedBoxGeometry(.075,.083,1.79,1,.016);
+ let canopyCount=0,benchCount=0,benchSlats=0,marketCount=0,harborCount=0;
  function tint(g:T.BufferGeometry,c:string){
   color.set(c);const n=g.getAttribute("position").count,values=new Float32Array(n*3);
   for(let i=0;i<n;i++){values[i*3]=color.r;values[i*3+1]=color.g;values[i*3+2]=color.b}
@@ -98,7 +104,12 @@ export function addCityHarborWalk(scene:T.Object3D, options:Options={}){
  function bench(x:number,z:number,towardWater=true){
   const side=towardWater?1:-1;
   for(const dz of [-.71,.71]){box("stone","#aba294",x,.48,z+dz,.52,.51,.19);box("metal","#605c54",x+side*.23,.76,z+dz,.06,.68,.06);}
-  for(let i=0;i<3;i++){box("wood",wood,x+(i-1)*.145,.765,z,.13,.10,1.80);box("wood",wood,x+side*.26,.96+i*.105,z,.075,.083,1.79);}
+  for(let i=0;i<3;i++){
+   piece(seatG,"bench",["#927654","#a1835f","#a68a65"][i],x+(i-1)*.145,.765,z,1,1,1);
+   piece(backG,"bench",["#9d7b56","#ac8c68","#997a58"][i],x+side*.26,.96+i*.105,z,1,1,1);benchSlats+=2;
+  }
+  // Flush bolts on the outer slats, remaining inside the existing footprint.
+  for(const dz of [-.70,.70])for(const dx of [-.145,.145])cyl("metal","#756d5d",x+dx,.816,z+dz,.014,.009);
   benchCount++;
  }
  for(const z of [39,49,59,77])bench(outer(z)+1.35,z);
@@ -177,10 +188,22 @@ export function addCityHarborWalk(scene:T.Object3D, options:Options={}){
  for(const batch of Object.keys(list) as DetailBatch[]){
   const gs=list[batch];if(!gs.length){materials[batch].dispose();continue;}
   const merged=mergeGeometries(gs,false);gs.forEach(g=>g.dispose());if(!merged){materials[batch].dispose();continue;}
+  // World-scaled stone UVs avoid a different, stretched texture on every
+  // narrow joint or long seawall segment. Bench grain runs along each slat.
+  if(batch==="stone"||batch==="bench"){
+   const pos=merged.getAttribute("position"),normal=merged.getAttribute("normal"),uv=merged.getAttribute("uv");
+   for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    if(batch==="bench")uv.setXY(i,(x+y*.54)/.24,z/1.6);
+    else if(Math.abs(normal.getY(i))>=Math.max(Math.abs(normal.getX(i)),Math.abs(normal.getZ(i))))uv.setXY(i,x/1.25,z/1.25);
+    else if(Math.abs(normal.getX(i))>=Math.abs(normal.getZ(i)))uv.setXY(i,z/1.25,y/1.25);
+    else uv.setXY(i,x/1.25,y/1.25);
+   }
+  }
   const mesh=new T.Mesh(merged,materials[batch]);mesh.name="harbor / "+batch;
-  mesh.receiveShadow=true;mesh.castShadow=batch==="wood"||batch==="fabric"&&Boolean(options.quality);
+  mesh.receiveShadow=true;mesh.castShadow=batch==="wood"||batch==="bench"||batch==="fabric"&&Boolean(options.quality);
   group.add(mesh);drawCalls++;faces+=merged.getAttribute("position").count/3;
  }
- for(const g of [boxG,cylG,planeG,ringG,rawBox,rawCyl,rawPlane,rawTorus])g.dispose();
- return {group,textures:signTexture?[signTexture]:[],stats:{drawCalls,faces,canopyCount,benchCount,marketCount,harborCount}};
+ for(const g of [boxG,cylG,planeG,ringG,rawBox,rawCyl,rawPlane,rawTorus,seatG,backG])g.dispose();
+ return {group,textures:signTexture?[limestoneTile,cedarTile,signTexture]:[limestoneTile,cedarTile],stats:{drawCalls,faces,canopyCount,benchCount,benchSlats,marketCount,harborCount}};
 }
