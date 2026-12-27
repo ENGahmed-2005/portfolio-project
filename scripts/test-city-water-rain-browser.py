@@ -20,7 +20,7 @@ with sync_playwright() as p:
   page.add_init_script(PROBE);page.on('pageerror',lambda e:errs.append(str(e)));page.on('console',lambda e:errs.append(e.text) if e.type=='error' and any(x in e.text for x in ['Shader','VALIDATE_STATUS','GL_INVALID','THREE.WebGL']) else None);page.on('request',lambda r:req.append(r.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=150000)
   if tier=='hd':expect(cv).to_have_attribute('data-pbr-materials','4',timeout=150000)
-  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00');stage.focus();page.keyboard.down('w')
+  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);stage.focus();page.keyboard.down('w')
   try:expect(cv).to_have_attribute('data-boat-board','true',timeout=90000)
   finally:page.keyboard.up('w')
   expect(cv).to_have_attribute('data-player-speed','0.000',timeout=30000);progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')");pier=(cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'))

@@ -106,8 +106,15 @@ export function createLocalResident(source:T.Group){
  function look(angle:number){if(!head)return false;head.rotation.y=headRest+angle;return true}
  let phase=0;
  function animate(distance:number,speed:number){phase=(phase+Math.abs(distance)*5.4)%(Math.PI*2);const swing=speed>.085?Math.sin(phase)*Math.min(.31,speed*.26):0;
-  arms[0].rotation.x=swing*.75;arms[1].rotation.x=-swing*.75;legs[0].rotation.x=-swing;legs[1].rotation.x=swing;for(let i=0;i<2;i++){elbows[i].rotation.x=speed>.085?.14+Math.max(0,(i?swing:-swing))*.5:0;knees[i].rotation.x=speed>.085?-Math.max(0,(i?-swing:swing))*.75:0}
+  arms[0].rotation.x=swing*.75;arms[1].rotation.set(-swing*.75,0,0);legs[0].rotation.x=-swing;legs[1].rotation.x=swing;for(let i=0;i<2;i++){elbows[i].rotation.x=speed>.085?.14+Math.max(0,(i?swing:-swing))*.5:0;knees[i].rotation.x=speed>.085?-Math.max(0,(i?-swing:swing))*.75:0}
+ }
+ // The idle pose is freshly evaluated by animate() before each draw.
+ const upperBase=new T.Quaternion(),lowerBase=new T.Quaternion();
+ function greet(pose:{outward:number;forward:number;elbow:number}){
+  upperBase.copy(arms[1].quaternion);lowerBase.copy(elbows[1].quaternion);
+  arms[1].rotation.z=pose.outward;arms[1].rotation.x+=pose.forward;elbows[1].rotation.x+=pose.elbow;
+  return {upper:arms[1].quaternion.angleTo(upperBase),lower:elbows[1].quaternion.angleTo(lowerBase)};
  }
  function reset(){phase=0;animate(0,0);look(0)}
- return {root,tint,animate,reset,look};
+ return {root,tint,animate,reset,look,greet};
 }

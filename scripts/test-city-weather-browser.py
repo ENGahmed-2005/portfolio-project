@@ -15,6 +15,8 @@ with sync_playwright() as p:
   page.goto(BASE+('/ar/' if lang=='ar' else '/'),wait_until='domcontentloaded')
   page.locator('[data-city-start="lite"]').click(timeout=90000);stage=page.locator('.city-stage');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]')
   expect(cv).to_have_attribute('data-weather-mode','clear')
+  if width<500:
+   expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','compact');page.locator('[data-city-tools-toggle]').tap();expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','full')
   page.wait_for_timeout(300);stage.scroll_into_view_if_needed();before=snapshot(cv);shot(page,f'{lang}-clear.png')
   page.locator('[data-city-weather="clear"]').click();expect(cv).to_have_attribute('data-weather-mode','overcast');expect(cv).to_have_attribute('data-sky-source','local-overcast');page.wait_for_timeout(300);shot(page,f'{lang}-overcast.png')
   page.locator('[data-city-weather="overcast"]').click();expect(cv).to_have_attribute('data-weather-mode','rain');expect(cv).to_have_attribute('data-weather-drops','120' if reduced=='no-preference' else '0')

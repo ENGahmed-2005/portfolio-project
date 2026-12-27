@@ -61,6 +61,8 @@ import {avatarCadence,airbornePose,residentWalkCadence} from "@/lib/cityAvatarMo
 import {RESIDENT_CACHE_LIMIT,residentCacheVictim} from "@/lib/cityResidentCache";
 import {neutralAvatarPresence,stepAvatarPresence} from "@/lib/cityAvatarPresence";
 import {createAvatarPresenceRig} from "@/lib/cityAvatarPresenceRig";
+import {advanceResidentGreeting,initialResidentGreetingClock,residentGreetingPose,RESIDENT_GREETING_DURATION} from "@/lib/cityResidentGreeting";
+import {createResidentGreetingRig} from "@/lib/cityResidentGreetingRig";
 import {stepResidentGlance} from "@/lib/cityResidentGlance";
 import {applyPortraitToPlayer} from "./cityPortraitAvatar";
 import {makeAvatarJumpClip,makeAvatarHelmClip,makeAvatarSwimClip} from "./cityAvatarJump";
@@ -681,9 +683,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetAvatarPresence();resetSteering()}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
  const characterSurface=createCharacterSurface();
- const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number;gazeRig:ReturnType<typeof createAvatarPresenceRig>};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>(),residentGlances=new Map<string,number>();let residentCacheTick=0,residentCacheEvictions=0;
+ const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number;gazeRig:ReturnType<typeof createAvatarPresenceRig>;greetingRig:ReturnType<typeof createResidentGreetingRig>};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>(),residentGlances=new Map<string,number>();let residentCacheTick=0,residentCacheEvictions=0;
  function disposeNeighbour(n:ResidentVisual){
-  n.gazeRig?.restore();residentGlances.delete(n.path.id);n.mixer.stopAllAction();n.mixer.uncacheRoot(n.model);scene.remove(n.root);
+  n.greetingRig?.restore();n.gazeRig?.restore();residentGlances.delete(n.path.id);n.mixer.stopAllAction();n.mixer.uncacheRoot(n.model);scene.remove(n.root);
   const bones=new Set<T.Skeleton>();n.model.traverse(o=>{if(o instanceof T.SkinnedMesh)bones.add(o.skeleton)});for(const skeleton of bones)skeleton.dispose();
   for(const material of n.materials)material.dispose();const index=neighbours.indexOf(n);if(index>=0)neighbours.splice(index,1);
   if(!neighbours.some(other=>other.path.shirt===n.path.shirt))characterSurface.releaseWardrobe(n.path.shirt);
@@ -704,7 +706,16 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   ...localResidents.flatMap(n=>n.path&&n.visual.root.visible?[{root:n.visual.root,path:n.path,state:stateFor(n.path),motion:stateFor(n.path).speed>.085?"Walk":"Idle",representation:"local",cadence:null,stature:null}]:[])
  ]}
  let residentConversationId:string|null=null,lastResidentConversationId:string|null=null;
- function setResidentConversation(id:string|null){residentConversationId=id;if(id)residentGlances.delete(id);requestRender(true)}
+ let greetingId:string|null=null,greetingClock=initialResidentGreetingClock,lastGreetingDraw=-Infinity;
+ const greetingViewport=matchMedia("(min-width: 1050px)");
+ function clearResidentGreeting(){if(greetingId&&neighbours.some(n=>n.path.id===greetingId&&n.root.visible))shadowDirty=true;greetingId=null;greetingClock=initialResidentGreetingClock;lastGreetingDraw=-Infinity;for(const n of neighbours)n.greetingRig?.restore();canvas.dataset.residentGreeting="null"}
+ function setResidentConversation(id:string|null){
+  if(id!==residentConversationId){
+   clearResidentGreeting();
+   if(id&&!reduced&&greetingViewport.matches){greetingId=id;}
+  }
+  residentConversationId=id;if(id)residentGlances.delete(id);requestRender(true)
+ }
  function placeResident(root:T.Group,path:PedestrianPath,state:PedestrianState){root.position.set(path.x,heightAt(path.x,state.z)+.13,state.z);root.rotation.y=pedestrianFacingYaw(path,state,{x,z},residentConversationId===path.id)}
  function prepareLocalResidents(){
   const paths=selectPedestrianPaths({x,z},!top&&arena.state.status==="idle");
@@ -818,7 +829,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
     const mixer=new T.AnimationMixer(copy),wc=gltf.animations.find(a=>a.name==="Walk"),ic=gltf.animations.find(a=>a.name==="Idle");
     const walk=wc?mixer.clipAction(wc):undefined,idle=ic?mixer.clipAction(ic):undefined;
     idle?.play();mixer.update(.22);
-    neighbour.visible=false;shadowDirty=true;selectedKey="uninitialized";neighbours.push({root:neighbour,model:copy,mixer,path,state,idle,walk,stature,motion:"Idle",materials:[...shirtMaterials.values()],lastUsed:residentCacheTick,gazeRig:createAvatarPresenceRig(copy,neighbour)});forceDraw=true;
+    neighbour.visible=false;shadowDirty=true;selectedKey="uninitialized";neighbours.push({root:neighbour,model:copy,mixer,path,state,idle,walk,stature,motion:"Idle",materials:[...shirtMaterials.values()],lastUsed:residentCacheTick,gazeRig:createAvatarPresenceRig(copy,neighbour),greetingRig:createResidentGreetingRig(copy,neighbour)});forceDraw=true;
    };
    prepareNeighbours=()=>{
     const enabled=highQuality&&!top&&arena.state.status==="idle";
@@ -928,7 +939,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(status===fenceGl.TIMEOUT_EXPIRED)canvas.dataset.gpuFenceTimeouts=String(++gpuFenceTimeouts);
   fenceGl.deleteSync(renderFence);renderFence=null;return true;
  }
- let lastCharacterShadowKey="",lastCharacterShadowAt=-Infinity;
+ let lastCharacterShadowKey="",lastCharacterShadowAt=-Infinity,lastWorldVisualTime=0;
  function draw(){
   const prepareStart=performance.now();applyPendingViewport();
   // Resizing clears the drawing buffer. Apply the queued ratio only inside
@@ -963,16 +974,29 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    glances.push({id:n.path.id,degrees:Number((applied?angle*180/Math.PI:0).toFixed(2)),representation:"local"});
   }
   canvas.dataset.residentGlances=JSON.stringify(glances);
+  // A short render-only greeting can animate while the modal pauses gameplay.
+  // There is never an extra simulation step or an NPC position change.
+  if(greetingId&&(reduced||!greetingViewport.matches||!paused||photoPose||greetingId!==residentConversationId))clearResidentGreeting();
+  if(greetingId){
+   lastGreetingDraw=performance.now();greetingClock=advanceResidentGreeting(greetingClock,lastGreetingDraw);
+   const pose=residentGreetingPose(greetingClock.elapsed);
+   const hd=neighbours.find(n=>n.path.id===greetingId&&n.root.visible);
+   const local=localResidents.find(n=>n.path?.id===greetingId&&n.visual.root.visible);
+   const rotation=hd?hd.greetingRig?.apply(pose):local?.visual.greet(pose);
+   if(hd&&rotation&&rotation.upper>.001)shadowDirty=true;
+   if(greetingClock.elapsed>=RESIDENT_GREETING_DURATION)clearResidentGreeting();
+   else canvas.dataset.residentGreeting=JSON.stringify({id:greetingId,representation:hd?"hd":"local",elapsed:greetingClock.elapsed,upper:rotation?.upper??0,lower:rotation?.lower??0});
+  }else if(canvas.dataset.residentGreeting!=="null")canvas.dataset.residentGreeting="null";
   refreshHDProps();updateFoliageOcclusion();refreshRoadsterVisual();recordSteering();recordRoadsterLighting();
   const residentsForFrame=visibleResidents();
   const shade=contacts.update({person:{x,z,yaw,visible:person.visible&&walking,ground:Math.hypot(x-arenaSite.x,z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},car:{x:car.position.x,z:car.position.z,yaw:car.rotation.y,visible:car.visible,ground:Math.hypot(car.position.x-arenaSite.x,car.position.z-arenaSite.z)<=arenaSite.radius?{y:.187,slopeX:0,slopeZ:0}:undefined},
    residents:residentsForFrame.map(n=>({x:n.path.x,z:n.state.z,visible:true,yaw:n.root.rotation.y})),
    jump:jumpY,high:highQuality,night:lightMode==="night",top});
   canvas.dataset.contactShadowCount=String(shade.visible);canvas.dataset.contactPlayerOpacity=shade.playerOpacity.toFixed(3);canvas.dataset.contactCarOpacity=shade.carOpacity.toFixed(3);
-  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficModelLoads=JSON.stringify(traffic.loadState());const trafficForFrame=traffic.visuals();canvas.dataset.trafficVisuals=JSON.stringify(trafficForFrame);canvas.dataset.trafficContacts=JSON.stringify(trafficContacts.update(trafficForFrame,{x,z},highQuality,lightMode==="night",top||Boolean(inside)));canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");canvas.dataset.localAvatarJoints=[...elbows,...knees].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();canvas.dataset.showcaseModelLoads=JSON.stringify(landmarks.loadState());const time=performance.now();updateAnchoredBoats(time,x,z,reduced,Boolean(photoPose)||paused,top);const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
+  canvas.dataset.contactCarZ=car.position.z.toFixed(2);traffic.quality(highQuality,x,z);canvas.dataset.trafficModels=traffic.loaded();canvas.dataset.trafficModelLoads=JSON.stringify(traffic.loadState());const trafficForFrame=traffic.visuals();canvas.dataset.trafficVisuals=JSON.stringify(trafficForFrame);canvas.dataset.trafficContacts=JSON.stringify(trafficContacts.update(trafficForFrame,{x,z},highQuality,lightMode==="night",top||Boolean(inside)));canvas.dataset.localAvatarPose=[...arms,...legs].map(p=>p.rotation.x.toFixed(3)).join(",");canvas.dataset.localAvatarJoints=[...elbows,...knees].map(p=>p.rotation.x.toFixed(3)).join(",");landmarks.update(x,z,highQuality,top);canvas.dataset.showcaseModels=landmarks.loaded();canvas.dataset.showcaseModelLoads=JSON.stringify(landmarks.loadState());const time=performance.now();if(!paused||lastWorldVisualTime===0)lastWorldVisualTime=time;const ambientTime=paused?lastWorldVisualTime:time;updateAnchoredBoats(time,x,z,reduced,Boolean(photoPose)||paused,top);const docentState=docents.update(x,z,time,reduced,Boolean(photoPose)||paused,top,highQuality);canvas.dataset.hostVisible=String(docentState.visible);canvas.dataset.hostAnimated=String(docentState.animated);canvas.dataset.hostMotionPhase=docentState.phase.toFixed(3);canvas.dataset.hostMotionId=docentState.nearest;canvas.dataset.hostMotionY=docentState.height.toFixed(3);canvas.dataset.hostMotionYaw=docentState.yaw.toFixed(3);
   if(openExhibit&&(!walking||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==openExhibit||arena.state.status!=="idle"))openExhibit=null;
-  for(const [id,exhibit] of exhibits){exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
-  const rainDrops=rain.update(x,heightAt(x,z),z,time,weatherMode==="rain"&&!top&&!inside,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:time/1000,freeze:reduced||Boolean(photoPose)});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);
+  for(const [id,exhibit] of exhibits){if(!paused)exhibit.step(openExhibit===id,reduced);canvas.dataset["exhibit"+id.charAt(0).toUpperCase()+id.slice(1)]=exhibit.fraction().toFixed(3)}canvas.dataset.exhibitOpen=openExhibit??"none";
+  const rainDrops=rain.update(x,heightAt(x,z),z,ambientTime,weatherMode==="rain"&&!top&&!inside,reduced||Boolean(photoPose),highQuality);canvas.dataset.weatherDrops=String(rainDrops);canvas.dataset.weatherPhase=rain.phase().toFixed(3);const birds=coastalBirds.update({x,z,night:lightMode==="night",top,seconds:ambientTime/1000,freeze:reduced||Boolean(photoPose)||paused});canvas.dataset.coastalBirdCount=String(birds);canvas.dataset.coastalBirdPhase=coastalBirds.phase().toFixed(3);waterClock=advanceWaterClock(waterClock,time,!reduced&&!photoPose&&!paused&&!top);for(const water of waterSurfaces)water.update(waterClock.seconds);canvas.dataset.waterPhase=waterClock.seconds.toFixed(3);
   // Only sample on frames already requested by the world. The same visual
   // clock freezes during photo/pause; primary pose and movement still own limbs.
   const idle=cityIdlePose(waterClock.seconds,!reduced&&walking&&!boatRide&&!top&&person.visible&&localAvatar.root.visible&&Math.abs(motion.speed)<.12&&jumpY<=.001);
@@ -986,7 +1010,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    activePalms++;maxPalmAngle=Math.max(maxPalmAngle,Math.abs(w.x),Math.abs(w.z));if(!samplePalm)samplePalm=slot.z.toFixed(1)+":"+w.x.toFixed(4)+":"+w.z.toFixed(4);
   }
   canvas.dataset.palmWindTime=palmWindTime.value.toFixed(3);canvas.dataset.palmWindStrength=palmWindStrength.value.toFixed(3);canvas.dataset.palmWindCrownCount=String(activePalms);canvas.dataset.palmWindMax=maxPalmAngle.toFixed(4);canvas.dataset.palmWindSample=samplePalm;
-if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=time*.0011}
+if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marker.rotation.y=ambientTime*.0011}
   const detailRange=highQuality?120:80;const visibilityKey=String(highQuality)+":"+String(top);
   if(visibilityMode!==visibilityKey||Math.hypot(visibilityX-x,visibilityZ-z)>=1.5){
    visibilityX=x;visibilityZ=z;visibilityMode=visibilityKey;visibilityCount++;const urbanVisibility=urban.setVisibility(x,z,highQuality,top);canvas.dataset.urbanVisibleTriangles=String(urbanVisibility.visibleTriangles);canvas.dataset.urbanVisibleBatches=String(urbanVisibility.visibleBatches);
@@ -1225,7 +1249,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    }
    return;
   }
-  if(photoPose){if(photoPending?.reading)return;if((forceDraw||photoPending)&&gpuReady()){forceDraw=false;forceCameraSnap=false;setCamera(true);draw();finishPhotoCapture()}return}if(paused){if(forceDraw&&gpuReady()){if(forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()}return}
+  if(photoPose){if(photoPending?.reading)return;if((forceDraw||photoPending)&&gpuReady()){forceDraw=false;forceCameraSnap=false;setCamera(true);draw();finishPhotoCapture()}return}if(paused){const greetingDue=Boolean(greetingId&&now-lastGreetingDraw>90);if((forceDraw||greetingDue)&&gpuReady()){if(forceCameraSnap)setCamera(true);forceDraw=false;forceCameraSnap=false;draw()}return}
   const beforeMoveX=x,beforeMoveZ=z;
   const turn=clamp(Number(keys.right)-Number(keys.left)+stickX,-1,1),throttle=clamp(Number(keys.up)-Number(keys.down)-stickY,-1,1);let changed=false;
   if(boatRide){
@@ -1281,7 +1305,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
     old?.fadeOut(.18);next?.reset().fadeIn(.18).play();n.motion=motion;
    }
    if(n.walk)n.walk.timeScale=residentWalkCadence(n.state.speed,n.stature);
-   n.gazeRig?.restore();n.mixer.update(dt);
+   n.greetingRig?.restore();n.gazeRig?.restore();n.mixer.update(dt);
    const oldGlance=residentGlances.get(n.path.id)??0,nextGlance=stepResidentGlance(oldGlance,n.path,n.state,{x,z},dt,walking&&!inside&&!boatRide&&residentConversationId!==n.path.id);
    residentGlances.set(n.path.id,nextGlance);
    if(Math.abs(n.state.z-before.z)>.001||Math.abs(nextGlance-oldGlance)>.003)pedestriansMoving=true;
