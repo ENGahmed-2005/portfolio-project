@@ -143,12 +143,13 @@ export function CreativeCity({lang}:{lang:Language}){
   setWorldPrep("loading");
   void prepareWorldBundle().then(()=>{if(prepAlive.current)setWorldPrep("ready")},()=>{if(prepAlive.current)setWorldPrep("error")});
  };
- const [mapReason,setMapReason]=useState<"selected"|"cancelled"|"error">("selected");
- const mapPanelTitle=useRef<HTMLElement>(null);
- const mapReasonText=mapReason==="error"?t("3D could not load on this device or connection. The map remains available; labs not yet downloaded need a connection.","تعذّر تحميل العرض ثلاثي الأبعاد على هذا الجهاز أو الاتصال. الخريطة متاحة؛ المختبرات غير المحمّلة تحتاج إلى اتصال."):mapReason==="cancelled"?t("3D loading cancelled. Explore the map now; 3D is always optional.","أُلغي تحميل العالم ثلاثي الأبعاد. استكشف الخريطة الآن؛ العرض ثلاثي الأبعاد اختياري."):t("Explore projects and story missions without loading 3D. Labs not yet downloaded may need a connection.","استكشف المشاريع ومهام القصة دون تحميل العالم ثلاثي الأبعاد. قد تحتاج المختبرات غير المحمّلة إلى اتصال.");
+ const [mapReason,setMapReason]=useState<"selected"|"cancelled"|"error"|"runtime-error">("selected");
+ const mapPanelTitle=useRef<HTMLElement>(null),mapFallbackTitle=useRef<HTMLHeadingElement>(null);
+ const mapReasonText=mapReason==="runtime-error"?t("3D graphics stopped during exploration. Saved progress and the map remain available. You can choose graphics options to start 3D again.","توقّف العرض ثلاثي الأبعاد أثناء الاستكشاف. تقدّمك المحفوظ والخريطة متاحان؛ اختر خيارات الرسومات لإعادة الدخول."):mapReason==="error"?t("3D could not load on this device or connection. The map remains available; labs not yet downloaded need a connection.","تعذّر تحميل العرض ثلاثي الأبعاد على هذا الجهاز أو الاتصال. الخريطة متاحة؛ المختبرات غير المحمّلة تحتاج إلى اتصال."):mapReason==="cancelled"?t("3D loading cancelled. Explore the map now; 3D is always optional.","أُلغي تحميل العالم ثلاثي الأبعاد. استكشف الخريطة الآن؛ العرض ثلاثي الأبعاد اختياري."):t("Explore projects and story missions without loading 3D. Labs not yet downloaded may need a connection.","استكشف المشاريع ومهام القصة دون تحميل العالم ثلاثي الأبعاد. قد تحتاج المختبرات غير المحمّلة إلى اتصال.");
  useEffect(()=>{
    if(mode==="map"&&showMap){shell.current?.scrollIntoView({block:"start",behavior:"auto"});mapPanelTitle.current?.focus({preventScroll:true});}
- },[mode,showMap]);
+   else if(mode==="map"&&(mapReason==="error"||mapReason==="runtime-error")){mapFallbackTitle.current?.focus({preventScroll:true});}
+ },[mode,showMap,mapReason]);
  const closeMap=()=>{setShowMap(false);if(mode==="map")requestAnimationFrame(()=>shell.current?.querySelector<HTMLButtonElement>('[data-city-start="map"]')?.focus());else if(mode==="world")focusGame()};
  const [worldWidgets,setWorldWidgets]=useState<typeof import("./CityWorldWidgets")|null>(null);
  const ProjectCardWidget=worldWidgets?.CityProjectCard??CityProjectCard;
@@ -254,7 +255,10 @@ export function CreativeCity({lang}:{lang:Language}){
  useEffect(()=>{if(mode==="world")engine.current?.setWeather(weatherMode)},[mode,weatherMode]);
  const light=cityLightModes.find(m=>m.id===lightMode)!;const changeLight=()=>{chooseAutoTime(false);const next=nextCityLightMode(lightMode);timeModeRef.current=next;setLightMode(next);engine.current?.setLightMode(next);focusGame()};
  const soundField=cityAudioField(snap.x,snap.z,snap.heading,mode==="world");
- const sound=useCitySound({enabled:soundEnabled,field:soundField,speed:snap.speed,active:mode!=="loading"&&sceneVisible&&!photoOpen&&!pauseOpen,walking:snap.walking,waterTravel:snap.swimming?"swim":snap.boating?"boat":undefined,music,nature,effects,morning:lightMode==="morning",rain:mode==="world"&&weatherMode==="rain",indoors:Boolean(snap.interior)});
+ // Map/arrival retain their optional ambient mix, but must never use a
+ // stale walking/engine/swimming snapshot after the 3D world is disposed.
+ const worldAudio=mode==="world";
+ const sound=useCitySound({enabled:soundEnabled,field:soundField,speed:worldAudio?snap.speed:0,active:mode!=="loading"&&sceneVisible&&!photoOpen&&!pauseOpen,walking:worldAudio?snap.walking:true,waterTravel:worldAudio?(snap.swimming?"swim":snap.boating?"boat":undefined):undefined,music,nature,effects,morning:lightMode==="morning",rain:worldAudio&&weatherMode==="rain",indoors:worldAudio&&Boolean(snap.interior)});
  const soundRef=useRef(sound);soundRef.current=sound;
  const autoSound=()=>{if(!soundMuted.current){sound.start();setSoundEnabled(true)}};
  const toggleSound=()=>{if(soundEnabled){soundMuted.current=true;sound.stop();setSoundEnabled(false)}else{soundMuted.current=false;sound.start();setSoundEnabled(true)}try{localStorage.setItem("amk-city-audio-muted",soundMuted.current?"1":"0")}catch{}if(mode==="world")focusGame()};
@@ -281,11 +285,11 @@ export function CreativeCity({lang}:{lang:Language}){
   const check=()=>setSlow(Boolean(net?.saveData||["slow-2g","2g","3g"].includes(net?.effectiveType??"")||(net?.downlink!==undefined&&net.downlink<1.5)));check();net?.addEventListener?.("change",check);return()=>net?.removeEventListener?.("change",check);
  },[]);
  function chooseMode(quality:CityQualityTier){if(requested)return;nextCheckpoint.current=resumeWanted?checkpoint:null;setResumeWanted(false);autoSound();setShowMap(false);setQualityTier(quality);setLoadStage("engine");setMode("loading");setRequested(quality)}
- const openMapMode=(reason:"selected"|"cancelled"|"error")=>{nextCheckpoint.current=null;setResumeWanted(false);setRequested(null);setMapReason(reason);setMode("map");setShowMap(reason!=="error")};
+ const openMapMode=(reason:"selected"|"cancelled"|"error"|"runtime-error")=>{nextCheckpoint.current=null;setResumeWanted(false);setRequested(null);setMapReason(reason);setMode("map");setShowMap(reason==="selected"||reason==="cancelled")};
  const returnGraphics=()=>{setShowMap(false);setRequested(null);setMode("ready");requestAnimationFrame(()=>shell.current?.querySelector<HTMLButtonElement>('[data-city-start="lite"]')?.focus())};
  useEffect(()=>{
   if(!requested)return;
-  let cancelled=false,failed=false;let io:IntersectionObserver|undefined;let created:CityEngine|null=null;
+  let cancelled=false,failed=false,enteredWorld=false;let io:IntersectionObserver|undefined;let created:CityEngine|null=null;
   // Yield a paint after real milestones. No timer-based fake percentage:
   // the import must resolve before build, and createCity renders its first
   // frame synchronously before the world is marked playable.
@@ -298,19 +302,19 @@ export function CreativeCity({lang}:{lang:Language}){
     if(cancelled||!host.current)return;
     setLoadStage("world");await paint();
     if(cancelled||!host.current)return;
-    const c=createCity(host.current,{quality:requested==="hd",tier:requested,followPreset:followPresetRef.current,lookSensitivity:lookSensitivityRef.current,calmMotion:calmMotion.current,onPickup:collect,onBreak:breakCache,onArenaCue:kind=>soundRef.current.cue(kind),onPracticeCue:kind=>{soundRef.current.cue(kind==="glitch"?"burst":"open");setToast(kind==="glitch"?t("Digital glitch · temporary slow field","خلل رقمي · تباطؤ مؤقت"):kind==="tip"?t("Practice tree tipped · resets automatically","سقطت شجرة التدريب · تعود تلقائيًا"):t("Pushable cube","مكعب قابل للإزاحة"))},onVisit:id=>visitRef.current(id),collected:progressRef.current.collected,destroyed:progressRef.current.destroyed,boost:levelFor(progressRef.current)>=2,paintColor:garagePaints.find(p=>p.id===progressRef.current.garagePaint)?.color,onState:update,onError:()=>{failed=true;if(!cancelled)openMapMode("error")}});
+    const c=createCity(host.current,{quality:requested==="hd",tier:requested,followPreset:followPresetRef.current,lookSensitivity:lookSensitivityRef.current,calmMotion:calmMotion.current,onPickup:collect,onBreak:breakCache,onArenaCue:kind=>soundRef.current.cue(kind),onPracticeCue:kind=>{soundRef.current.cue(kind==="glitch"?"burst":"open");setToast(kind==="glitch"?t("Digital glitch · temporary slow field","خلل رقمي · تباطؤ مؤقت"):kind==="tip"?t("Practice tree tipped · resets automatically","سقطت شجرة التدريب · تعود تلقائيًا"):t("Pushable cube","مكعب قابل للإزاحة"))},onVisit:id=>visitRef.current(id),collected:progressRef.current.collected,destroyed:progressRef.current.destroyed,boost:levelFor(progressRef.current)>=2,paintColor:garagePaints.find(p=>p.id===progressRef.current.garagePaint)?.color,onState:update,onError:()=>{failed=true;if(!cancelled){if(enteredWorld)save();openMapMode(enteredWorld?"runtime-error":"error")}}});
     created=c;
     if(cancelled||failed){c.dispose();created=null;return}
     engine.current=c;if(nextCheckpoint.current){c.waypoint(nextCheckpoint.current);nextCheckpoint.current=null}setWorldWidgets(widgets);setLoadStage("ready");
     await paint();if(cancelled||failed)return;
     // Keep even a cached startup visibly transitional, while real stages remain truthful.
     const remaining=650-(performance.now()-began);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));if(cancelled||failed)return;
-    setMode("world");requestAnimationFrame(()=>{shell.current?.scrollIntoView({block:"center",behavior:"instant"});shell.current?.focus({preventScroll:true})});
+    enteredWorld=true;setMode("world");requestAnimationFrame(()=>{shell.current?.scrollIntoView({block:"center",behavior:"instant"});shell.current?.focus({preventScroll:true})});
     io=new IntersectionObserver(()=>{const element=host.current;if(!element)return;const rect=element.getBoundingClientRect();const visible=rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight&&rect.right>0&&rect.left<window.innerWidth;c.setActive(visible);setSceneVisible(visible)},{threshold:.05});io.observe(host.current);
    }catch{if(!cancelled)openMapMode("error")}
   };
   const id=requestAnimationFrame(()=>void start());return()=>{cancelled=true;cancelAnimationFrame(id);io?.disconnect();created?.dispose();if(engine.current===created)engine.current=null};
- },[update,collect,breakCache,requested]);
+ },[update,collect,breakCache,requested,save]);
  useEffect(()=>{const stop=()=>{if(engine.current){for(const key of Object.keys(engine.current.keys) as (keyof CityEngine["keys"])[])engine.current.keys[key]=false}};const release=(e:KeyboardEvent)=>{const mapped=keyMap[cityGameKey(e)];if(mapped&&engine.current)engine.current.keys[mapped]=false};window.addEventListener("keyup",release);window.addEventListener("blur",stop);document.addEventListener("visibilitychange",stop);return()=>{window.removeEventListener("keyup",release);window.removeEventListener("blur",stop);document.removeEventListener("visibilitychange",stop)}},[]);
  const visit=useCallback((id:CityId)=>{if(engine.current&&snapRef.current.near===id)rememberCheckpoint(id);mutate(p=>p.visited.includes(id)?p:{...p,visited:[...p.visited,id]});setReply(null);setBlockedLab(!navigator.onLine&&labIds.has(id)&&!loadedLabs.has(id)?id:null);setSelected(id);engine.current?.setPaused(true);soundRef.current.cue("open")},[mutate,rememberCheckpoint]);
  visitRef.current=visit;
@@ -483,7 +487,7 @@ export function CreativeCity({lang}:{lang:Language}){
    {talking&&<CityConversationLoader host={talking} lang={lang} progress={progress} onClose={endTalk} onNavigate={navigateFromHost} mode={mode==="world"?"world":"map"} current={snap.near} nextStation={nextStory}/>}
    <div ref={host} className="city-canvas" aria-hidden={mode!=="world"} onPointerDown={()=>{if(inspection)closeGarage();shell.current?.focus({preventScroll:true})}}/>
    {(mode==="ready"||mode==="loading")&&<CityArrival lang={lang} mode={mode} stage={loadStage} slow={slow} hydrated={hydrated} checkpointLabel={checkpointLabel} resumeWanted={resumeWanted} onResume={setResumeWanted} onChoose={chooseMode} onMap={()=>{autoSound();openMapMode("selected")}} onCancel={()=>openMapMode("cancelled")} sharedStationLabel={sharedStation?places.find(p=>p.id===sharedStation)?.[lang]:undefined} onSharedStation={()=>{if(sharedStation){openMapMode("selected");travel(sharedStation)}}}/>}
-   {(mode==="map"&&!showMap)&&<div className="city-fallback city-start-screen"><div>{map}</div><div><p className="city-kicker">AMK / {t("CITY GUIDE","دليل المدينة")}</p><h2>{t("Explore at your own pace.","استكشف بطريقتك.")}</h2><p>{mapReasonText}</p><CityQualityChoices lang={lang} hydrated={hydrated} mode="map" slow={slow} onChoose={chooseMode} onMap={()=>{autoSound();setShowMap(true)}}/><button className="city-return-graphics" data-city-retry-3d onClick={returnGraphics}>{t("Graphics options","خيارات الرسومات")}</button><a href={pagePath(lang,"profile")+"#work"}>{t("Browse work","تصفّح الأعمال")}</a></div></div>}
+   {(mode==="map"&&!showMap)&&<div className="city-fallback city-start-screen"><div>{map}</div><div><p className="city-kicker">AMK / {t("CITY GUIDE","دليل المدينة")}</p><h2 ref={mapFallbackTitle} tabIndex={-1} data-city-fallback-title>{t("Explore at your own pace.","استكشف بطريقتك.")}</h2><p>{mapReasonText}</p><CityQualityChoices lang={lang} hydrated={hydrated} mode="map" slow={slow} onChoose={chooseMode} onMap={()=>{autoSound();setShowMap(true)}}/><button className="city-return-graphics" data-city-retry-3d onClick={returnGraphics}>{t("Graphics options","خيارات الرسومات")}</button><a href={pagePath(lang,"profile")+"#work"}>{t("Browse work","تصفّح الأعمال")}</a></div></div>}
    {mode==="world"&&snap.physicsZone&&!selected&&!photoOpen&&!inspection&&(!snap.arena||snap.arena.status==="idle")&&<div className="city-physics-hud" data-city-physics-zone><strong>{t("AMK physics yard","ساحة فيزياء AMK")}</strong><small>{t("Push cubes · tip the practice tree · touch the digital node","ادفع المكعبات · حرّك شجرة التدريب · المس العقدة الرقمية")}</small>{snap.glitchActive&&<span role="status">{t("Digital field active","حقل رقمي نشط")}</span>}<button type="button" data-city-physics-reset onClick={()=>{const ok=engine.current?.restorePractice();setToast(ok?t("Training props restored · progress unchanged","أُعيدت أدوات التدريب · تقدّمك محفوظ"):t("Move clear of the starting props and parked car first.","ابتعد عن مواقع الأدوات والسيارة المتوقفة أولًا."));focusGame()}}>{t("Restore practice props","أعد أدوات التدريب")}</button></div>}
    {mode==="world"&&snap.boatBoard&&!selected&&!snap.boating&&<div className="city-swim-entry"><button data-city-swim onClick={boardSwim}>{t("Swim in the fictional lane","سباحة في الممر الخيالي")}</button></div>}
    {mode==="world"&&snap.boating&&!selected&&<div className="city-sea-hud" data-city-sea-hud><strong>{snap.swimming?t("Fictional swim lane","ممر سباحة خيالي"):t("Mediterranean boat","قارب المتوسط")}</strong><small>{Math.round(snap.boatDockDistance??0)} {snap.swimming?t("m to start","م إلى البداية"):t("m to mooring","م إلى نقطة الرسو")} · <span className="city-sea-keyboard">{t("WASD steering","WASD للتحكم")}</span><span className="city-sea-touch">{t("Use the joystick","استخدم عصا التحكم")}</span></small><button data-city-return-pier onClick={backToPier}>{t("Return to pier","العودة للرصيف")}</button></div>}
