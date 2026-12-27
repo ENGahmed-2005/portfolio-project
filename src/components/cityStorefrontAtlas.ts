@@ -1,5 +1,5 @@
 import * as T from "three";
-import {STORE_DISPLAY_SIZE,STORE_TILE_SIZE,STORE_CATEGORY_COUNT,STORE_SHUTTER_COUNT,storeTileRect} from "@/lib/cityStorefront";
+import {STORE_DISPLAY_SIZE,STORE_TILE_SIZE,STORE_CATEGORY_COUNT,STORE_SHUTTER_COUNT,storeTileRect} from "../lib/cityStorefront";
 
 const palette=["#d5ad6a","#a77851","#a9b3a1","#b76d50","#83936b","#d3c7a9"];
 const shelf="#534639",dark="#303b35";

@@ -5,7 +5,7 @@ import math,os,json
 BASE=os.environ['CITY_BASE']; OUT=Path(os.environ['CITY_QA_DIR']); OUT.mkdir(parents=True,exist_ok=True)
 ARGS=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']
 def state(cv):
- return cv.evaluate("""c=>{const d=c.dataset;return {x:+d.playerX,z:+d.playerZ,heading:+d.playerHeading,travel:+d.travelDistance,speed:+d.playerSpeed,epoch:d.travelEpoch,mode:d.playerMode,arm:+d.photoArm,yaw:+d.photoYaw,height:+d.photoHeight,fov:+d.photoFov,framing:d.photoFraming,confirmed:d.photoConfirmed,triangles:+d.triangles,calls:+d.drawCalls,stores:d.urbanStores,upgraded:d.urbanStorefronts,displays:d.urbanDisplayPanels,shutters:d.urbanShutterPanels,kindCounts:d.urbanDisplayKinds,urbanTriangles:d.urbanTriangles,urbanDrawCalls:d.urbanDrawCalls,curbs:d.urbanCurbs,openings:d.urbanOpeningCount}}""")
+ return cv.evaluate("""c=>{const d=c.dataset;return {x:+d.playerX,z:+d.playerZ,heading:+d.playerHeading,travel:+d.travelDistance,speed:+d.playerSpeed,epoch:d.travelEpoch,mode:d.playerMode,arm:+d.photoArm,yaw:+d.photoYaw,height:+d.photoHeight,fov:+d.photoFov,framing:d.photoFraming,confirmed:d.photoConfirmed,triangles:+d.triangles,calls:+d.drawCalls,stores:d.urbanStores,upgraded:d.urbanStorefronts,displays:d.urbanDisplayPanels,shutters:d.urbanShutterPanels,kindCounts:d.urbanDisplayKinds,urbanTriangles:d.urbanTriangles,urbanDrawCalls:d.urbanDrawCalls,urbanMaterialBatches:d.urbanMaterialBatches,urbanVisibleTriangles:d.urbanVisibleTriangles,urbanVisibleBatches:d.urbanVisibleBatches,curbs:d.urbanCurbs,openings:d.urbanOpeningCount}}""")
 def move(page,board,cv,key,axis,goal,direction):
  board.focus();page.keyboard.down(key)
  try:page.wait_for_function("(a)=>{const d=document.querySelector('canvas[data-city-canvas]').dataset;return (+d[a.axis]-a.goal)*a.direction>=0}",arg={'axis':axis,'goal':goal,'direction':direction},timeout=90000)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
    for key,v in [('data-pbr-materials','4'),('data-avatar-model','animated-human'),('data-car-model','tesla-roadster')]:expect(cv).to_have_attribute(key,v,timeout=120000)
   progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   actual=state(cv);assert [actual[k] for k in ['stores','upgraded','displays','shutters','kindCounts']]==['38','21','32','5','6'],actual
-  assert int(actual['openings'])>20 and actual['urbanDrawCalls']=='5',actual
+  assert int(actual['openings'])>20 and actual['urbanMaterialBatches']=='5' and int(actual['urbanDrawCalls'])>5 and 0<int(actual['urbanVisibleTriangles'])<=int(actual['urbanTriangles']),actual
   # Existing public scenic travel then ordinary keyboard walk; no debug setters.
   page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute('data-player-x','-84.23');epoch=state(cv)['epoch']
   # Stand on the road before the café's west-facing closed shutter.

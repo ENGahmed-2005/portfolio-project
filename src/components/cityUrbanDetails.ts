@@ -1,7 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import type {CityBuilding} from "@/lib/city";
-import {describeStorefront,storeDisplayIndex,storeShutterIndex,storeTileUv} from "@/lib/cityStorefront";
+import type {CityBuilding} from "../lib/city";
+import {describeStorefront,storeDisplayIndex,storeShutterIndex,storeTileUv} from "../lib/cityStorefront";
 import {makeStorefrontAtlas} from "./cityStorefrontAtlas";
 
 type Point={x:number;z:number;radius?:number};
@@ -37,7 +37,7 @@ const ground=.125;
 export function addCityUrbanDetails(scene:T.Object3D,buildings:readonly CityBuilding[],opts:Options){
  const group=new T.Group();group.name="Coastal streets / storefronts";scene.add(group);
  const atlas=makeSigns(),displays=makeStorefrontAtlas();
- const batches:Record<GroupName,T.BufferGeometry[]>={solid:[],surface:[],glass:[],signs:[],display:[]};
+ const batches=new Map<string,{kind:GroupName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>(),cellSize=96;
  const solidMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91});
  const surfaceMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
  const glassMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.1,roughness:.39});
@@ -58,7 +58,10 @@ export function addCityUrbanDetails(scene:T.Object3D,buildings:readonly CityBuil
    const uv=geometry.getAttribute("uv");
    for(let i=0;i<uv.count;i++){if(k==="display"){const [u,v]=storeTileUv(signIndex,uv.getX(i),uv.getY(i));uv.setXY(i,u,v)}else uv.setY(i,(signs.length-signIndex-1+.035+uv.getY(i)*.93)/signs.length);}
   }
-  batches[k].push(geometry);
+  // Geometry retains exact world-space attributes. Group pieces into coarse
+  // spatial cells so local and aerial views need not submit city-wide details.
+  const cellX=Math.floor(x/cellSize),cellZ=Math.floor(z/cellSize),key=cellX+":"+cellZ+":"+k;
+  let batch=batches.get(key);if(!batch){batch={kind:k,cellX,cellZ,parts:[]};batches.set(key,batch)}batch.parts.push(geometry);
  }
  const box=(k:GroupName,c:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxG,k,c,x,y,z,w,h,d,rx,ry,rz);
  const {bounds,bridges,crossStreets,canals}=opts;
@@ -174,16 +177,25 @@ export function addCityUrbanDetails(scene:T.Object3D,buildings:readonly CityBuil
    for(let k=0;k<4;k++)panel("solid","#797e76",-span*.18,2.72+k*.065,.219,.49,.018);
   }
  }
- let faces=0,drawCalls=0;
- for(const name of Object.keys(batches) as GroupName[]){
-  const parts=batches[name];
-  if(!parts.length){mats[name].dispose();continue;}
-  const merged=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());
-  if(!merged){mats[name].dispose();continue;}
-  const mesh=new T.Mesh(merged,mats[name]);mesh.name="street props / "+name;
-  mesh.castShadow=name==="solid"&&Boolean(opts.quality);mesh.receiveShadow=true;group.add(mesh);
-  faces+=merged.getAttribute("position").count/3;drawCalls++;
+ let faces=0,drawCalls=0;const materialKinds=new Set<GroupName>(),tiles:{mesh:T.Mesh;bounds:T.Box3;faces:number}[]=[];
+ for(const {kind,cellX,cellZ,parts} of batches.values()){
+  if(!parts.length)continue;
+  const merged=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(!merged)continue;
+  merged.computeBoundingBox();merged.computeBoundingSphere();const mesh=new T.Mesh(merged,mats[kind]);mesh.name="street props / "+kind+" / "+cellX+":"+cellZ;
+  mesh.userData.urbanKind=kind;mesh.castShadow=kind==="solid"&&Boolean(opts.quality);mesh.receiveShadow=true;group.add(mesh);
+  const count=merged.getAttribute("position").count/3;faces+=count;drawCalls++;materialKinds.add(kind);tiles.push({mesh,bounds:merged.boundingBox!,faces:count});
+ }
+ for(const k of Object.keys(mats) as GroupName[])if(!materialKinds.has(k))mats[k].dispose();
+ function setVisibility(x:number,z:number,hd:boolean,top:boolean){
+  let visibleTriangles=0,visibleBatches=0;
+  const reveal=hd?100:75;
+  for(const t of tiles){
+   const dx=Math.max(t.bounds.min.x-x,0,x-t.bounds.max.x),dz=Math.max(t.bounds.min.z-z,0,z-t.bounds.max.z);
+   t.mesh.visible=!top&&Math.hypot(dx,dz)<=reveal;
+   if(t.mesh.visible){visibleTriangles+=t.faces;visibleBatches++}
+  }
+  return {visibleTriangles,visibleBatches}
  }
  for(const g of [...templates,boxRaw,planeRaw,cylRaw,dishRaw])g.dispose();
- return {group,textures:[atlas,displays].filter((v):v is T.Texture=>Boolean(v)),stats:{curbs,stores,dishes,grilles,signCount,faces,drawCalls,upgradedStores,displayPanels,shutterPanels,displayKinds:displayKinds.size}};
+ return {group,textures:[atlas,displays].filter((v):v is T.Texture=>Boolean(v)),setVisibility,tiles,stats:{curbs,stores,dishes,grilles,signCount,faces,drawCalls,materialBatches:materialKinds.size,upgradedStores,displayPanels,shutterPanels,displayKinds:displayKinds.size}};
 }
