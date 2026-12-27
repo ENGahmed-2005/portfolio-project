@@ -113,6 +113,7 @@ import {createCityWater} from "./cityWater";
 import {advanceWaterClock,initialWaterClock} from "@/lib/cityWaterClock";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {partitionStaticBatch,staticTriangleCount} from "./cityStaticBatchCells";
+import {addCityFacadeContact} from "./cityFacadeContact";
 import {places,spawn,collides as worldCollides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,crates,nearestCrate,heightAt as worldHeightAt,coastalAvenueX,coastalShoreX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
 export type CityQualityTier="lite"|"balanced"|"hd";
@@ -328,6 +329,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const residences=addCityResidentialCorner(scene,{quality:callbacks.quality});surfaceTextures.push(...residences.textures);canvas.dataset.residentialTriangles=String(residences.stats.triangles);
  const regularBuildings=secondaryBuildings.filter(p=>!p.showcase&&!isResidentialCorner(p));const urbanProtected=[spawn,...fragments,...crates,...places.map(p=>({x:p.bay[0],z:p.bay[1]})),...sceneryStops,{x:arenaSite.x,z:arenaSite.z,radius:arenaSite.radius+3}];const storefronts=new Map(regularBuildings.flatMap(p=>{const v=describeStorefront(p,bridges,crossStreets,urbanProtected);return v.upgrade?[[p,{face:v.face,width:v.width}] as const]:[]}));const architecture=addGazaArchitecture(scene,regularBuildings,{quality:callbacks.quality,storefronts});const distant=addCityDistantLOD(scene,regularBuildings);surfaceTextures.push(...distant.textures);canvas.dataset.distantTriangles=String(distant.stats.triangles);
  // One low-cost merged background batch with a shared original façade atlas.
+ const facadeContact=addCityFacadeContact(architecture.tiles,regularBuildings);canvas.dataset.facadeContactCount=String(facadeContact.count);canvas.dataset.facadeContactTriangles=String(facadeContact.triangles);canvas.dataset.facadeContactCells=String(facadeContact.cells);
  const skyline=addCityDistantLOD(scene,outerSkyline(),{horizon:true,sharedTexture:distant.texture});canvas.dataset.skylineBuildings=String(skyline.stats.buildings);canvas.dataset.skylineTriangles=String(skyline.stats.triangles);canvas.dataset.skylineBatches=String(skyline.stats.batches);
  const landmarks=createLandmarkBuildings(scene,secondaryBuildings,Boolean(callbacks.quality),()=>{if(!disposed){shadowDirty=true;requestRender()}});
  surfaceTextures.push(...architecture.textures);canvas.dataset.windowAtlasTiles=String(architecture.stats.windowStyleCounts.length);canvas.dataset.windowFrameCount=String(architecture.stats.frameCount);canvas.dataset.windowFrameBatches=String(architecture.stats.frameBatches);canvas.dataset.windowFrameTriangles=String(architecture.stats.frameTriangles);canvas.dataset.roofTankCount=String(architecture.stats.tankCount);canvas.dataset.roofTankDetailBatches=String(architecture.stats.tankDetailBatches);canvas.dataset.roofTankDetailTriangles=String(architecture.stats.tankDetailTriangles);canvas.dataset.windowStyledCount=String(architecture.stats.windowsCount-architecture.stats.windowStyleCounts[0]);canvas.dataset.windowPlainCount=String(architecture.stats.windowStyleCounts[0]);canvas.dataset.architectureFaces=String(architecture.stats.faces);canvas.dataset.balconyPlanters=String(architecture.stats.balconyPlanters);canvas.dataset.balconyFabric=String(architecture.stats.balconyFabric);canvas.dataset.architectureBatches=String(architecture.stats.batches);const solar=addCityRoofSolar(scene);surfaceTextures.push(...solar.textures);canvas.dataset.roofSolarArrays=String(solar.arrays);canvas.dataset.roofSolarPanels=String(solar.panels);canvas.dataset.roofSolarTriangles=String(solar.triangles);
@@ -985,6 +987,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    const gardenDetail=!top&&Math.hypot(x-134,z-155)<(highQuality?58:42);garden.showCanopy(gardenDetail);canvas.dataset.gardenDetailVisible=gardenDetail?"yes":"no";
    for(const group of kioskGroups)group.visible=top||Math.hypot(group.position.x-x,group.position.z-z)<detailRange;
   }
+  const contactVisible=String(top||inside?0:facadeContact.visibleCells());if(canvas.dataset.facadeContactVisible!==contactVisible)canvas.dataset.facadeContactVisible=contactVisible;
   for(const [id,g] of fragmentMeshes)g.visible=!collected.has(id)&&(top||Math.hypot(g.position.x-x,g.position.z-z)<detailRange);
   for(const [id,g] of crateMeshes)g.visible=!destroyed.has(id)&&(top||Math.hypot(g.position.x-x,g.position.z-z)<detailRange);
   const labelSubject=inspect&&walking?parked:{x,z};let labelVisible=0;const labelHidden:string[]=[];
@@ -1154,7 +1157,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    finally{if(!disposed){recordCoastalLoads();applyCoastalFinish(highQuality);requestRender()}}
   }));
  }
- function applyWindowDetail(hd:boolean){architecture.setWindowDetail(hd);canvas.dataset.roofTankDetailEnabled=String(hd&&architecture.stats.tankCount>0);canvas.dataset.windowDetail=hd?"recessed-frames-pbr":"flat-atlas";canvas.dataset.windowRoughness=hd?"roughness-atlas":"flat"}
+ function applyWindowDetail(hd:boolean){architecture.setWindowDetail(hd);canvas.dataset.facadeContactOpacity=facadeContact.setAppearance(hd,lightMode==="night").toFixed(3);canvas.dataset.roofTankDetailEnabled=String(hd&&architecture.stats.tankCount>0);canvas.dataset.windowDetail=hd?"recessed-frames-pbr":"flat-atlas";canvas.dataset.windowRoughness=hd?"roughness-atlas":"flat"}
  function applyHillDetail(hd:boolean){hillside.setQuality(hd);canvas.dataset.hillDetail=hd?(hillside.hasLeafDetail?"soil-normal-leaf-sprays":"soil-normal-clusters"):"flat-grain-clusters"}
  function applyQualityMaterials(v:boolean){applyWindowDetail(v);applyHillDetail(v);setBaseWalkDetail(v);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(v));for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
  // Frame owner: coalesce state/asset/resize changes, never submit WebGL

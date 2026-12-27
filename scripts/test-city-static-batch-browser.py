@@ -16,7 +16,10 @@ with sync_playwright() as p:
   page.locator('.city-stage').scroll_into_view_if_needed()
   saved=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   for site in ['bridge','plaza','commons']:
-   page.locator('[data-scenery="'+site+'"]').click();page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute('data-photo-mode','yes')
+   page.locator('[data-scenery="'+site+'"]').click()
+   x,z={'bridge':('3.40','25.70'),'plaza':('-94.10','49.20'),'commons':('53.00','-56.00')}[site]
+   expect(cv).to_have_attribute('data-player-x',x,timeout=90000);expect(cv).to_have_attribute('data-player-z',z,timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
+   page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute('data-photo-mode','yes')
    for axis,v in [('distance','5'),('height','3'),('fov','49')]:page.locator('[data-photo-axis="'+axis+'"]').fill(v)
    for yaw in [0,90,180,-90]:
     before=int(cv.get_attribute('data-render-count'));page.locator('[data-photo-axis="yaw"]').fill(str(yaw))
