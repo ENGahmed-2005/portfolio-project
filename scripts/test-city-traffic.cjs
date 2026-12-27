@@ -4,9 +4,9 @@ const T=require('three'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-traffic-'
 try{
  execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/components/cityTraffic.ts','--module','nodenext','--moduleResolution','nodenext','--target','es2020','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
- const {createTrafficVisual}=require(path.join(dir,'cityTrafficVisual.js'));
- const {createCityTraffic}=require(path.join(dir,'cityTraffic.js'));
- const {trafficLighting,createTrafficBeamTexture}=require(path.join(dir,'cityTrafficLights.js'));
+ const {createTrafficVisual}=require(path.join(dir,'components','cityTrafficVisual.js'));
+ const {createCityTraffic}=require(path.join(dir,'components','cityTraffic.js'));
+ const {trafficLighting,createTrafficBeamTexture}=require(path.join(dir,'components','cityTrafficLights.js'));
  assert(trafficLighting('night',false,true).front>trafficLighting('morning',false,true).front);
  assert(trafficLighting('night',true,true).rear>trafficLighting('night',false,true).rear);
  assert.equal(trafficLighting('night',true,false).beam,0);assert.equal(trafficLighting('morning',false,true).beam,0);
@@ -23,6 +23,7 @@ try{
   stats[kind]={min:bounds.min.toArray(),max:bounds.max.toArray(),triangles,meshes};
  }
  const scene=new T.Scene(),traffic=createCityTraffic(scene,()=>{}),initial=traffic.visuals(),taxi=()=>traffic.visuals()[1];
+ assert.deepEqual(traffic.loadState(),Object.fromEntries(['sedan','taxi','van'].map(k=>[k,{phase:'idle',attempts:0}])));assert.equal(traffic.allowRecovery(false),false);
  assert.deepEqual(traffic.positions().map(p=>[p.x.toFixed(1),p.z.toFixed(1)]),[['-2.8','61.4'],['2.8','5.0'],['79.5','65.4']]);
  // A pedestrian directly ahead keeps taxi stationary; then clear road permits normal speed.
  for(let i=0;i<120;i++)traffic.step(1/60,{x:2.8,z:8},null,false,false);
@@ -36,5 +37,6 @@ try{
  assert.equal(taxi().speed,0);assert(taxi().z< p.z);assert.equal(taxi().local,true);
  assert(taxi().yielding);assert.equal(taxi().lights.rear,2.4);assert(!taxi().beamVisible);
  const stopped=taxi();for(let i=0;i<120;i++)traffic.step(0,{x:8,z:0},null,false,false);assert.equal(taxi().phase,stopped.phase);
+ assert(Object.values(traffic.loadState()).every(e=>e.phase==='idle'&&e.attempts===0));
  traffic.close();console.log({stats,initial,drive,stopped},'PASS authored mesh bounds, routes, achieved wheel phase, pedestrian and parked vehicle yield, frozen state');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}

@@ -1,4 +1,5 @@
 import * as T from "three";
+import {createCityPropLoadLifecycle} from "../lib/cityPropLoadLifecycle";
 import {createTrafficVisual,type TrafficKind as Kind} from "./cityTrafficVisual";
 import {createTrafficBeamTexture,trafficLighting,type TrafficLightMode} from "./cityTrafficLights";
 type Pt={x:number;z:number};
@@ -23,7 +24,7 @@ export function createCityTraffic(scene:T.Scene,onReady:()=>void){
   root.position.set(x,.15,z);root.rotation.y=yaw;
   return {kind:r.kind,path:r.path,segment:0,x,z,yaw,speed:0,fallback,root,model:null,wheels:[],localWheels:visual.wheels,phase:0,yielding:false,localLamps:visual.lamps,modelLamps:{front:[],rear:[]},beams,beamMaterial,lightKey:"",high:false};
  });
- const sources=new Map<Kind,T.Group>(),loading=new Set<Kind>(),textures:T.Texture[]=[beamTexture];let closed=false;
+ const sources=new Map<Kind,T.Group>(),loads=createCityPropLoadLifecycle<Kind>(["sedan","taxi","van"]),textures:T.Texture[]=[beamTexture];let closed=false;
  const file:Record<Kind,string>={sedan:"family-sedan.glb",van:"delivery-van.glb",taxi:"yellow-taxi.glb"};
  const normalize=(source:T.Group,kind:Kind)=>{
   const model=new T.Group(),instance=source.clone(true);model.add(instance);model.updateMatrixWorld(true);
@@ -57,12 +58,12 @@ export function createCityTraffic(scene:T.Scene,onReady:()=>void){
    const near=Math.hypot(slot.x-x,slot.z-z)<72;slot.high=high&&near;
    if(high&&near&&sources.has(slot.kind)&&!slot.model){const model=normalize(sources.get(slot.kind)!,slot.kind);slot.root.add(model);slot.model=model;model.traverse(o=>{if(/^wheel_(FL|FR|RL|RR)$/.test(o.name)){slot.wheels.push(o);o.rotateX((/_(FR|RR)$/.test(o.name)?-1:1)*slot.phase)}});selectImportedLamps(slot,model)}
    const show=Boolean(high&&near&&slot.model);slot.fallback.visible=!show;if(slot.model)slot.model.visible=show;updateLights(slot);
-   if(!high||!near||loading.has(slot.kind)||sources.has(slot.kind)||closed)continue;
-   loading.add(slot.kind);const kind=slot.kind;
+   if(!high||!near||sources.has(slot.kind)||closed||navigator.onLine===false||!loads.start(slot.kind,true))continue;
+   const kind=slot.kind;
    void import("three/addons/loaders/GLTFLoader.js").then(async({GLTFLoader})=>{const gltf=await new GLTFLoader().loadAsync("/models/environment/traffic/"+file[kind]);if(closed){gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose()}});return}
     gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=true;o.castShadow=false;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const t of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.emissiveMap])if(t&&!textures.includes(t))textures.push(t)}});
-    sources.set(kind,gltf.scene);onReady();
-   }).catch(()=>{/* retain local fallback */});
+    sources.set(kind,gltf.scene);loads.ready(kind);onReady();
+   }).catch(()=>{if(!closed){loads.fail(kind);onReady()}/* retain local fallback */});
   }
  }
  function step(dt:number,player:Pt,parked:Pt|null,high:boolean,top:boolean){
@@ -79,5 +80,5 @@ export function createCityTraffic(scene:T.Scene,onReady:()=>void){
   }
   quality(high,player.x,player.z);return moved;
  }
- return {step,quality,setLighting,close(){closed=true},textures,loaded:()=>[...sources.keys()].join(","),positions:()=>slots.map(s=>({x:s.x,z:s.z})),visuals:()=>slots.map(s=>({kind:s.kind,x:+s.x.toFixed(3),z:+s.z.toFixed(3),speed:+s.speed.toFixed(3),yaw:+s.yaw.toFixed(4),phase:+s.phase.toFixed(4),local:s.fallback.visible,visible:s.root.visible,wheels:s.localWheels.length,yielding:s.yielding,lights:trafficLighting(lightMode,s.yielding,s.high),beamVisible:s.beams.visible})),blocked(x:number,z:number,r:number){return slots.some(s=>s.root.visible&&Math.hypot(x-s.x,z-s.z)<1.4+r)}};
+ return {step,quality,setLighting,allowRecovery(eligible:boolean){return !closed&&loads.allowRecovery(eligible)},loadState:()=>loads.snapshot(),close(){closed=true},textures,loaded:()=>[...sources.keys()].join(","),positions:()=>slots.map(s=>({x:s.x,z:s.z})),visuals:()=>slots.map(s=>({kind:s.kind,x:+s.x.toFixed(3),z:+s.z.toFixed(3),speed:+s.speed.toFixed(3),yaw:+s.yaw.toFixed(4),phase:+s.phase.toFixed(4),local:s.fallback.visible,visible:s.root.visible,wheels:s.localWheels.length,yielding:s.yielding,lights:trafficLighting(lightMode,s.yielding,s.high),beamVisible:s.beams.visible})),blocked(x:number,z:number,r:number){return slots.some(s=>s.root.visible&&Math.hypot(x-s.x,z-s.z)<1.4+r)}};
 }
