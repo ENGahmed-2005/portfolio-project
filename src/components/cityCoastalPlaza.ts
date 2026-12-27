@@ -20,22 +20,57 @@ function plaque(){
  g.direction="ltr";g.font="bold 32px sans-serif";g.fillStyle="#daca9e";g.fillText("HARBOUR COURTYARD",384,179);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;return tex;
 }
+/** Small original, seamless linen weave. Shared between the three sails;
+ * local canvas texture, not an image downloaded by Lite clients. */
+function linenWeave(){
+ if(typeof document==="undefined")return null;
+ const canvas=document.createElement("canvas");canvas.width=canvas.height=64;
+ const c=canvas.getContext("2d");if(!c)return null;
+ const pix=c.createImageData(64,64);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const i=(y*64+x)*4,u=x%4,v=y%4,warp=((x>>2)+(y>>2))%2===0;
+  const grey=warp?236+Math.round(11*Math.sin(u*Math.PI/2))-Math.round(3*Math.sin(v*Math.PI/2)):236+Math.round(11*Math.sin(v*Math.PI/2))-Math.round(3*Math.sin(u*Math.PI/2));
+  pix.data[i]=pix.data[i+1]=pix.data[i+2]=grey;pix.data[i+3]=255;
+ }
+ c.putImageData(pix,0,0);
+ const tex=new T.CanvasTexture(canvas);tex.name="AMK original harbour linen";tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex;
+}
 function random(seed=136523){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 
 export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<typeof makeStreetTreeMaterials>,quality:boolean){
  const group=new T.Group();group.name="Harbour courtyard / coastal plaza";scene.add(group);
- const labels=plaque(),rng=random(),materials:Record<Batch,T.MeshStandardMaterial>={
+ const labels=plaque(),linen=linenWeave(),rng=random(),materials:Record<Batch,T.MeshStandardMaterial>={
   surface:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   paving:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   stone:new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),
   timber:new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),
-  cloth:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  cloth:new T.MeshStandardMaterial({vertexColors:true,map:linen,roughness:1,side:T.DoubleSide}),
   plant:new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),
   sign:new T.MeshStandardMaterial({vertexColors:true,map:labels,roughness:.9}),
  };
  const pieces:Record<Batch,T.BufferGeometry[]>={surface:[],paving:[],stone:[],timber:[],cloth:[],plant:[],sign:[]};
  const raw=[new T.BoxGeometry(1,1,1),new T.CylinderGeometry(.5,.43,1,8),new T.IcosahedronGeometry(.5,0),new T.PlaneGeometry(1,1)];
  const [cube,cyl,leaf,plane]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
+ const foliageVolumes=new T.IcosahedronGeometry(.5,1);const smoothBush=foliageVolumes.index?foliageVolumes.toNonIndexed():foliageVolumes.clone();
+ const shrubCards:T.BufferGeometry[]=[];let shrubCardCount=0,sailTriangles=0;
+ const plantsRandom=random(648294);
+ function shrubSprays(x:number,y:number,z:number,plant:number){
+  if(!treeMaterials.leaves)return;
+  const n=quality?7:5;
+  for(let i=0;i<n;i++){
+   const a=i*2.399+plant*.77,outer=i===n-1?0:.18+plantsRandom()*.08;
+   const card=plane.clone();
+   const uv=card.getAttribute("uv"),tile=(i+plant)%2;
+   for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+tile)/2);
+   const az=a+Math.PI/2,tilt=-.24+(plantsRandom()-.5)*.55;
+   matrix.compose(p.set(x+Math.cos(a)*outer,y+.035+plantsRandom()*.14,z+Math.sin(a)*outer),
+    q.setFromEuler(e.set(tilt,az,(plantsRandom()-.5)*.38)),s.set(.42,.48+plantsRandom()*.09,1));
+   card.applyMatrix4(matrix);const c=new T.Color(["#f4f1dc","#e8f0dd","#fff7df","#e2eace"][((i+plant)%4)]);
+   const nverts=card.getAttribute("position").count,colors=new Float32Array(nverts*3);
+   for(let j=0;j<nverts;j++){colors[j*3]=c.r;colors[j*3+1]=c.g;colors[j*3+2]=c.b;}
+   card.setAttribute("color",new T.BufferAttribute(colors,3));shrubCards.push(card);shrubCardCount++;
+  }
+ }
  const matrix=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),tint=new T.Color();
  function paint(g:T.BufferGeometry,b:Batch,c:string,variance=0){
   tint.set(c);const n=g.getAttribute("position").count,a=new Float32Array(n*3);
@@ -114,8 +149,10 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   if(index!==0){
    for(let j=0;j<7;j++){
     const a=j*2.399,xx=o.x+Math.cos(a)*o.rx*.46,zz=o.z+Math.sin(a)*o.rz*.43;
-    add(leaf,"plant",["#68815b","#859268","#a1a777","#71906e"][j%4],xx,.70+(j%3)*.08,zz,.54,.64,.52,.3,a,.2,.22);
-    if(j%2===0)add(leaf,"plant","#dab477",xx,.98+(j%3)*.08,zz,.16,.13,.14,.12,a);
+    const yy=.69+(j%3)*.065;
+    add(smoothBush,"plant",["#68815b","#859268","#a1a777","#71906e"][j%4],xx,yy,zz,.45,.49,.43,.3,a,.2,.09);
+    shrubSprays(xx,yy,zz,index*7+j);
+    if(j%2===0){for(let k=0;k<3;k++){const aa=a+k*2.094;add(smoothBush,"plant","#d9aa63",xx+Math.cos(aa)*.09,yy+.24,zz+Math.sin(aa)*.09,.058,.056,.058,.12,aa);}}
    }
   }
  }
@@ -179,10 +216,17 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   box("timber","#bda27a",x,2.98,z,.20,.12,.20);
  }
  function sail(x0:number,x1:number,z0:number,z1:number,color:string,phase:number){
-  const n=8,m=4,verts:number[]=[];
+  const n=12,m=6,verts:number[]=[],normal:number[]=[],uv:number[]=[];
   const v=(i:number,j:number)=>{const u=i/n,t=j/m;return [x0+(x1-x0)*u+.09*Math.sin(t*Math.PI),3.02+(3.64-3.02)*t-.29*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)+.065*Math.sin(Math.PI*2*u+phase)*Math.sin(Math.PI*t),z0+(z1-z0)*t+.12*Math.sin(Math.PI*u+t)];};
-  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=v(i,j),b=v(i+1,j),c=v(i+1,j+1),d=v(i,j+1);verts.push(...a,...b,...c,...a,...c,...d);}
-  triangles("cloth",color,verts,.04);
+  const point=(i:number,j:number)=>{
+   const a=v(i,j),du=new T.Vector3(...v(i+.001,j)).sub(new T.Vector3(...v(i-.001,j)));
+   const dt=new T.Vector3(...v(i,j+.001)).sub(new T.Vector3(...v(i,j-.001)));
+   const norm=du.cross(dt).normalize();
+   verts.push(...a);normal.push(norm.x,norm.y,norm.z);uv.push(a[0]*2,a[2]*2);
+  };
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){point(i,j);point(i+1,j);point(i+1,j+1);point(i,j);point(i+1,j+1);point(i,j+1);}
+  const cloth=new T.BufferGeometry();cloth.setAttribute("position",new T.Float32BufferAttribute(verts,3));cloth.setAttribute("normal",new T.Float32BufferAttribute(normal,3));cloth.setAttribute("uv",new T.Float32BufferAttribute(uv,2));paint(cloth,"cloth",color,.012);
+  sailTriangles+=verts.length/9;
   beam("timber","#8f7758",v(0,0),v(n,0),.065);
  }
  sail(-100.02,-96.15,54.28,56.5,"#dbc69f",.1);
@@ -200,12 +244,16 @@ export function addCityCoastalPlaza(scene:T.Object3D,treeMaterials:ReturnType<ty
   box("stone","#e3c68b",x,1.97,56.005,.12,.21,.028);
  }
  let batches=oliveLeaves?2:1,count=oliveTriangles;
+ if(shrubCards.length&&treeMaterials.leaves){
+  const g=mergeGeometries(shrubCards);shrubCards.forEach(card=>card.dispose());
+  if(g){const m=new T.Mesh(g,treeMaterials.leaves);m.receiveShadow=true;group.add(m);count+=g.getAttribute("position").count/3;batches++;}
+ }
  for(const b of Object.keys(pieces) as Batch[]){
   const list=pieces[b];if(!list.length){materials[b].dispose();continue;}
   const g=mergeGeometries(list);list.forEach(item=>item.dispose());if(!g){materials[b].dispose();continue;}
   count+=g.getAttribute("position").count/3;
   const mesh=new T.Mesh(g,materials[b]);mesh.castShadow=b==="stone"||b==="cloth"||b==="plant";mesh.receiveShadow=true;group.add(mesh);batches++;
  }
- [...raw,cube,cyl,leaf,plane].forEach(g=>g.dispose());
- return {group,olive,surfaceMaterial:materials.surface,textures:labels?[labels]:[],stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length},obstacles:coastalPlazaObstacles};
+ [...raw,cube,cyl,leaf,plane,foliageVolumes,smoothBush].forEach(g=>g.dispose());
+ return {group,olive,surfaceMaterial:materials.surface,textures:[labels,linen].filter((t):t is T.CanvasTexture=>Boolean(t)),stats:{triangles:count,batches,arches:piers.length-1,planters:islands.length,shrubCards:shrubCardCount,sailTriangles,linen:Boolean(linen)},obstacles:coastalPlazaObstacles};
 }
