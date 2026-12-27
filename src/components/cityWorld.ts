@@ -4,7 +4,7 @@ import {createDatePalm} from "./cityDatePalm";
 import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
-import {makeSurfaceTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
+import {makeSurfaceTile,makePavementNormalTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
 import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
 import {createCityContactShadows} from "./cityContactShadows";
@@ -175,7 +175,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const surfaceTextures:T.Texture[]=[...practiceVisual.textures,...entrances.textures];
  function localSurface(kind:SurfaceKind){
   const tex=new T.DataTexture(makeSurfaceTile(kind),SURFACE_SIZE,SURFACE_SIZE,T.RGBAFormat);
-  tex.colorSpace=kind==="sand"?T.NoColorSpace:T.SRGBColorSpace;
+  tex.colorSpace=kind==="asphalt"?T.SRGBColorSpace:T.NoColorSpace;
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
   tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);tex.needsUpdate=true;surfaceTextures.push(tex);return tex;
  }
@@ -207,7 +207,18 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }}
  const beachGeo=new T.BufferGeometry();beachGeo.setAttribute("position",new T.Float32BufferAttribute(beachPositions,3));beachGeo.setAttribute("uv",new T.Float32BufferAttribute(beachUV,2));beachGeo.setAttribute("color",new T.Float32BufferAttribute(beachColors,3));beachGeo.setIndex(beachIndices);beachGeo.computeVertexNormals();const localSand=localSurface("sand");const beachMat=new T.MeshStandardMaterial({vertexColors:true,map:localSand,roughness:.97,side:T.DoubleSide});canvas.dataset.beachSurface="local-sand";const beach=new T.Mesh(beachGeo,beachMat);beach.receiveShadow=true;scene.add(beach);
 
- box(walk,centerX,-.02,centerZ,worldWidth+.4,.12,worldLength+4,scene,false);
+ // Give the existing unmarked, flat pavement a world-scaled local surface.
+ // The original volume, road heights, pathways and collisions are untouched.
+ const baseWalk=box(walk,centerX,-.02,centerZ,worldWidth+.4,.12,worldLength+4,scene,false),baseWalkGeo=baseWalk.geometry.clone(),baseUV=baseWalkGeo.attributes.uv,basePos=baseWalkGeo.attributes.position,baseNorm=baseWalkGeo.attributes.normal;
+ for(let i=0;i<baseUV.count;i++){const wx=centerX+basePos.getX(i)*(worldWidth+.4),wy=-.02+basePos.getY(i)*.12,wz=centerZ+basePos.getZ(i)*(worldLength+4);
+  if(Math.abs(baseNorm.getY(i))>.5)baseUV.setXY(i,wx/3.8,wz/3.8);else if(Math.abs(baseNorm.getX(i))>.5)baseUV.setXY(i,wz/3.8,wy/3.8);else baseUV.setXY(i,wx/3.8,wy/3.8)}
+ baseUV.needsUpdate=true;baseWalk.geometry=baseWalkGeo;
+ const baseWalkMap=localSurface("pavement"),baseWalkNormal=new T.DataTexture(makePavementNormalTile(),SURFACE_SIZE,SURFACE_SIZE,T.RGBAFormat);
+ baseWalkNormal.name="AMK original micro aggregate normal";baseWalkNormal.colorSpace=T.NoColorSpace;baseWalkNormal.wrapS=baseWalkNormal.wrapT=T.RepeatWrapping;baseWalkNormal.minFilter=T.LinearMipmapLinearFilter;baseWalkNormal.magFilter=T.LinearFilter;baseWalkNormal.generateMipmaps=true;baseWalkNormal.needsUpdate=true;surfaceTextures.push(baseWalkNormal);
+ const baseWalkMat=new T.MeshStandardMaterial({color:walk,map:baseWalkMap,roughness:.96,normalScale:new T.Vector2(.42,.42)});baseWalk.material=baseWalkMat;
+ function setBaseWalkDetail(hd:boolean){baseWalkMat.normalMap=hd?baseWalkNormal:null;baseWalkMat.needsUpdate=true;canvas.dataset.baseGroundSurface=baseWalkMat.map===baseWalkMap?"original-pavement":"flat";canvas.dataset.baseGroundNormal=baseWalkMat.normalMap===baseWalkNormal?"micro-aggregate":"off"}
+ setBaseWalkDetail(Boolean(callbacks.quality));
+ function setBaseWalkWet(raining:boolean){baseWalkMat.color.set(walk).multiplyScalar(raining?.84:1);baseWalkMat.roughness=raining?.72:.96;canvas.dataset.baseGroundWet=String(raining);canvas.dataset.baseGroundRoughness=baseWalkMat.roughness.toFixed(2)}setBaseWalkWet(false);
  for(const x of bridges.filter(x=>x!==-106))box(road,x,.065,centerZ,x===0?12:5.5,.12,worldLength,scene,false);
  function coastRibbon(color:string,offset:number,width:number,y:number){const v:number[]=[],uv:number[]=[],ids:number[]=[];const segments=160;for(let i=0;i<=segments;i++){const z=bounds.minZ+worldLength*i/segments,x=coastalAvenueX(z)+offset;v.push(x-width/2,y,z,x+width/2,y,z);uv.push((x-width/2)/5,z/5,(x+width/2)/5,z/5);if(i<segments){const j=i*2;ids.push(j,j+2,j+1,j+1,j+2,j+3)}}const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setIndex(ids);geo.computeVertexNormals();const mesh=new T.Mesh(geo,mats(color));mesh.receiveShadow=true;scene.add(mesh)}
  coastRibbon(road,0,5.7,.132);coastRibbon("#c9bc9d",-2.63,.15,.159);coastRibbon("#c9bc9d",2.63,.15,.159);
@@ -1080,7 +1091,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  }
  function applyWindowDetail(hd:boolean){architecture.setWindowDetail(hd);canvas.dataset.windowDetail=hd?"recessed-frames-pbr":"flat-atlas";canvas.dataset.windowRoughness=hd?"roughness-atlas":"flat"}
  function applyHillDetail(hd:boolean){hillside.setQuality(hd);canvas.dataset.hillDetail=hd?(hillside.hasLeafDetail?"soil-normal-leaf-sprays":"soil-normal-clusters"):"flat-grain-clusters"}
- function applyQualityMaterials(v:boolean){applyWindowDetail(v);applyHillDetail(v);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(v));for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
+ function applyQualityMaterials(v:boolean){applyWindowDetail(v);applyHillDetail(v);setBaseWalkDetail(v);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(v));for(const m of [roadMat,beachMat,architecture.materials.stone,architecture.materials.concrete]){if(m.userData.hdMap){m.map=v?m.userData.hdMap:m.userData.liteMap;m.normalMap=v?m.userData.hdNormal:m.userData.liteNormal;m.needsUpdate=true}}recordSurfaceSources();applyCoastalFinish(v)}
  // Frame owner: coalesce state/asset/resize changes, never submit WebGL
  // from a key handler, React commit, ResizeObserver, or loader callback.
  function requestRender(snap=false){if(disposed)return;forceDraw=true;forceCameraSnap=forceCameraSnap||snap}
@@ -1237,7 +1248,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   waterSurfaces.forEach(w=>{const weatherSky=weatherMode!=="clear"?weatherSkies.get(lightMode):undefined;w.setSky(highQuality?(weatherSky??lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setRain(weatherMode==="rain");w.setAtmosphere(weatherMode==="clear"?profile.waterSky:profile.night?"#425873":"#9caaad",weatherMode==="clear"?profile.waterSun:profile.night?"#8299b3":"#c4ced0")})
  }
  function applyWeatherAtmosphere(){applyWindowDetail(highQuality);const profile=cityLightProfiles[lightMode],wet=weatherMode!=="clear",raining=weatherMode==="rain",rig=cityLightRig(lightMode,weatherMode,highQuality);
-  applyCoastalFinish(highQuality);wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
+  applyCoastalFinish(highQuality);setBaseWalkWet(raining);wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
   ambient.color.set(wet?(lightMode==="night"?"#8195b3":"#b5c3ca"):profile.ambientSky);ambient.intensity=rig.ambient;sun.intensity=rig.sun;fill.intensity=rig.fill;scene.environmentIntensity=rig.environment;scene.backgroundIntensity=highQuality&&hdrSky&&scene.background===hdrSky?rig.hdrBackground:1;canvas.dataset.lightRig=JSON.stringify(rig);
   if(scene.fog instanceof T.Fog)scene.fog.color.set(wet?(lightMode==="night"?"#34475e":"#b3bdc1"):profile.fog);
   if(wet){let tex=weatherSkies.get(lightMode);if(!tex){tex=createWeatherSky(lightMode);weatherSkies.set(lightMode,tex);surfaceTextures.push(tex)}scene.background=tex;if(highQuality)scene.environment=tex;canvas.dataset.skySource="local-overcast";scene.backgroundIntensity=1;}
