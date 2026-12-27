@@ -62,6 +62,7 @@ with sync_playwright() as p:
   requests=[];page.on('request',lambda q:requests.append(q.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').tap(timeout=90000)
   cv=page.locator('canvas[data-city-canvas]');expect(page.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=120000)
+  expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','compact');page.locator('[data-city-tools-toggle]').tap()
   page.locator('[data-city-light="morning"]').click(timeout=90000);expect(cv).to_have_attribute('data-light-mode','sunset',timeout=60000)
   page.locator('[data-city-light="sunset"]').click(timeout=90000);expect(cv).to_have_attribute('data-light-mode','night',timeout=60000)
   page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.trafficVisuals||'[]').length===3&&JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.trafficVisuals).every(v=>!v.beamVisible)",timeout=60000)

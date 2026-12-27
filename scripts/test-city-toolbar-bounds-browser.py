@@ -27,6 +27,7 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':w,'height':844},device_scale_factor=1,has_touch=True,is_mobile=True,reduced_motion='reduce');errs=[];req=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('request',lambda r:req.append(r.url))
   page.goto(BASE+('/ar/' if lang=='ar' else '/'),wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').tap(timeout=90000);stage=page.locator('.city-stage');expect(stage).to_have_attribute('data-city-mode','world',timeout=120000)
   cv=stage.locator('canvas[data-city-canvas]');expect(cv).to_have_attribute('data-camera-confirmed','true',timeout=90000)
+  expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','compact');page.locator('[data-city-tools-toggle]').tap();expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','full')
   full=measure(page,f'{lang}-{w}-full');shot(page,f'{lang}-{w}-full.png')
   toggle=page.locator('[data-city-tools-toggle]');toggle.tap(timeout=90000);expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','compact')
   compact=measure(page,f'{lang}-{w}-compact');shot(page,f'{lang}-{w}-compact.png')

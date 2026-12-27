@@ -149,6 +149,7 @@ with sync_playwright() as p:
  map_panel.locator('[data-city-retry-3d]').tap();expect(mobile.locator('.city-stage')).to_have_attribute('data-city-mode','ready')
  mobile.locator('[data-city-start="lite"]').tap();mb=mobile.locator('.city-stage');expect(mb).to_have_attribute('data-city-mode','world',timeout=90000);mcv=mobile.locator('canvas[data-city-canvas]')
  mobile.locator('[data-scenery="coast"]').tap();expect(mcv).to_have_attribute('data-player-x','-122.00')
+ expect(mobile.locator('.city-tools')).to_have_attribute('data-city-tools','compact');mobile.locator('[data-city-tools-toggle]').tap()
  mobile.get_by_role('button',name='مستويات الصوت').tap();mb.scroll_into_view_if_needed()
  wait_audio(mobile,"a.contexts===1&&a.panners===0&&a.states[0]==='running'&&a.targets.g7>.9")
  ms=mobile.locator('[data-city-sound-state]');expect(ms).to_have_attribute('data-sound-mix','centered');expect(ms).to_have_attribute('data-city-sound-state','active')

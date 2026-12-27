@@ -8,6 +8,7 @@ def shot(page,name):
 def begin(page,touch=False,startPractice=True):
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');action=lambda e:e.tap() if touch else e.click()
  action(page.locator('[data-city-start="lite"]'));board=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=90000)
+ if touch:expect(page.locator('.city-tools')).to_have_attribute('data-city-tools','compact');action(page.locator('[data-city-tools-toggle]'))
  action(page.locator('[data-scenery="commons"]'));expect(cv).to_have_attribute('data-player-x','53.00');hud=page.locator('.city-training-hud')
  if startPractice:action(page.locator('[data-city-training-toggle]'));expect(hud).to_have_attribute('data-training-stage','walk')
  return board,cv,hud

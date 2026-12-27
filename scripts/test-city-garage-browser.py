@@ -13,6 +13,7 @@ def open_world(page,kind):
 def garage(page,board,cv):
  page.locator('[data-scenery="garage"]').click();expect(cv).to_have_attribute('data-player-x','12.15');expect(cv).to_have_attribute('data-garage-triangles', '1858');shot(page,'garage-forecourt.png',board)
 def open_paint(page):
+ if page.locator('.city-tools').get_attribute('data-city-tools')=='compact':page.locator('[data-city-tools-toggle]').click()
  page.get_by_role('button',name='معاينة السيارة').click();expect(page.locator('.city-garage-hud')).to_be_visible(timeout=30000)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=args)

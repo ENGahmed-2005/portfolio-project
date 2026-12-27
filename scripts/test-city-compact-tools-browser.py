@@ -22,6 +22,7 @@ with sync_playwright() as p:
   click=lambda l:l.tap() if mobile else l.click()
   expect(control('[data-city-tools-toggle]')).to_have_count(0)
   click(control('[data-city-start="lite"]'));stage=control('.city-stage');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
+  if mobile:expect(control('.city-tools')).to_have_attribute('data-city-tools','compact');click(control('[data-city-tools-toggle]'))
   cv=control('canvas[data-city-canvas]');click(control('[data-city-fullscreen-toggle]'))
   expect(control('.city-experience')).to_have_attribute('data-city-fullscreen-mode',re.compile('native|expanded'))
   toggle=control('[data-city-tools-toggle]');expect(toggle).to_have_attribute('aria-expanded','true')
