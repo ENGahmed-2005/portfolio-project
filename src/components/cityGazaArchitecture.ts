@@ -1,5 +1,4 @@
 import * as T from "three";
-import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import type {CityBuilding} from "../lib/city";
 import {storefrontOpeningOverlap} from "../lib/cityStorefront";
 import {createWindowAtlasPixels,windowStyle,windowAtlasUv,WINDOW_ATLAS_COUNT} from "../lib/cityWindowAtlas";
@@ -7,6 +6,54 @@ import {roofTankRibGeometry} from "./cityRoofTankRibs";
 
 type BatchName="stone"|"concrete"|"solid"|"metal"|"glass";
 type Rng=()=>number;
+/** Stream the same non-indexed vertices into each cell/material buffer.
+ * This avoids thousands of temporary cloned geometries and a second merge
+ * over their attributes. Keep Float32 rounding and piece order identical. */
+class ArchitectureBatch {
+ private count=0;
+ private positions=new Float32Array(256*3);
+ private normals=new Float32Array(256*3);
+ private colors=new Float32Array(256*3);
+ private uvs=new Float32Array(256*2);
+ private position=new T.Vector3();
+ private normal=new T.Vector3();
+ private normalMatrix=new T.Matrix3();
+ private reserve(needed:number){
+  if(needed<=this.positions.length/3)return;
+  let size=this.positions.length/3;while(size<needed)size*=2;
+  const grow=(old:Float32Array,length:number)=>{const next=new Float32Array(length);next.set(old);return next};
+  this.positions=grow(this.positions,size*3);this.normals=grow(this.normals,size*3);
+  this.colors=grow(this.colors,size*3);this.uvs=grow(this.uvs,size*2);
+ }
+ append(source:T.BufferGeometry,matrix:T.Matrix4,color:T.Color,batch:BatchName,w:number,h:number,d:number,windowTile:number){
+  const position=source.getAttribute("position"),normal=source.getAttribute("normal"),uv=source.getAttribute("uv");
+  this.reserve(this.count+position.count);this.normalMatrix.getNormalMatrix(matrix);
+  for(let i=0;i<position.count;i++){
+   const j=(this.count+i)*3,k=(this.count+i)*2;
+   this.position.fromBufferAttribute(position,i).applyMatrix4(matrix);
+   this.normal.fromBufferAttribute(normal,i).applyNormalMatrix(this.normalMatrix);
+   this.positions[j]=this.position.x;this.positions[j+1]=this.position.y;this.positions[j+2]=this.position.z;
+   this.normals[j]=this.normal.x;this.normals[j+1]=this.normal.y;this.normals[j+2]=this.normal.z;
+   this.colors[j]=color.r;this.colors[j+1]=color.g;this.colors[j+2]=color.b;
+   let u=uv.getX(i),v=uv.getY(i);
+   if(batch==="stone"||batch==="concrete"){
+    const sx=Math.abs(normal.getX(i))>.5?d:w,sy=Math.abs(normal.getY(i))>.5?d:h;
+    u=u*sx/3;v=v*sy/3;
+   }else if(batch==="glass"){[u,v]=windowAtlasUv(windowTile,u,v)}
+   this.uvs[k]=u;this.uvs[k+1]=v;
+  }
+  this.count+=position.count;
+ }
+ finish(){
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.BufferAttribute(this.positions.slice(0,this.count*3),3));
+  g.setAttribute("normal",new T.BufferAttribute(this.normals.slice(0,this.count*3),3));
+  g.setAttribute("uv",new T.BufferAttribute(this.uvs.slice(0,this.count*2),2));
+  g.setAttribute("color",new T.BufferAttribute(this.colors.slice(0,this.count*3),3));
+  return g;
+ }
+}
+
 function seeded(x:number,z:number):Rng {
  let s=(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)^0x5f3461c3)>>>0;
  return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
@@ -64,7 +111,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.12}),
   glass:windowMaterial,
  };
- const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;parts:T.BufferGeometry[]}>();const cellSize=72;
+ const pending=new Map<string,{batch:BatchName;cellX:number;cellZ:number;vertices:ArchitectureBatch}>();const cellSize=72;
  const windowFrames=new Map<string,{mat:T.Matrix4;color:T.Color}[]>(),tankDetails=new Map<string,{mat:T.Matrix4;color:T.Color}[]>();
  const frameGeometry=windowFrameGeometry(),frameMaterial=new T.MeshStandardMaterial({roughness:.72,metalness:.12});
  const tankGeometry=roofTankRibGeometry(),tankMaterial=new T.MeshStandardMaterial({roughness:.79,metalness:.04});
@@ -82,23 +129,10 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   if(Math.min(w,h,d)<=0)return;
   pos.set(x,y,z);scale.set(w,h,d);quat.setFromEuler(euler.set(rx,ry,rz));
   matrix.compose(pos,quat,scale);
-  const g=source.clone().applyMatrix4(matrix),count=g.getAttribute("position").count;
-  const colors=new Float32Array(count*3);color.set(tint);
-  for(let i=0;i<count;i++){colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;}
-  g.setAttribute("color",new T.BufferAttribute(colors,3));
-  // Physical masonry scale varies with the face dimensions, not building count.
-  if(batch==="stone"||batch==="concrete"){
-   const uv=g.getAttribute("uv"),normal=source.getAttribute("normal");
-   for(let i=0;i<count;i++){
-    const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));
-    const sx=nx>.5?d:w,sy=ny>.5?d:h;
-    uv.setXY(i,uv.getX(i)*sx/3,uv.getY(i)*sy/3);
-   }
-  }else if(batch==="glass"){
-   const uv=g.getAttribute("uv");
-   for(let i=0;i<count;i++){const [u,v]=windowAtlasUv(windowTile,uv.getX(i),uv.getY(i));uv.setXY(i,u,v)}
-  }
-  const cellX=Math.floor(x/cellSize),cellZ=Math.floor(z/cellSize),key=`${cellX}:${cellZ}:${batch}`;let tile=pending.get(key);if(!tile){tile={batch,cellX,cellZ,parts:[]};pending.set(key,tile)}tile.parts.push(g);
+  color.set(tint);
+  const cellX=Math.floor(x/cellSize),cellZ=Math.floor(z/cellSize),key=`${cellX}:${cellZ}:${batch}`;let tile=pending.get(key);if(!tile){tile={batch,cellX,cellZ,vertices:new ArchitectureBatch()};pending.set(key,tile)}
+  tile.vertices.append(source,matrix,color,batch,w,h,d,windowTile);
+
  }
  const box=(batch:BatchName,tint:string,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>piece(boxGeo,batch,tint,x,y,z,w,h,d,rx,ry,rz);
  const tank=(tint:string,x:number,y:number,z:number,r:number,h:number)=>piece(cylinderGeo,"solid",tint,x,y,z,r*2,h,r*2);
@@ -288,7 +322,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  let faces=0,batches=0;
  const tiles=new Map<string,T.Group>();
  for(const tile of pending.values()){
-  const geometry=mergeGeometries(tile.parts,false);for(const part of tile.parts)part.dispose();if(!geometry)continue;
+  const geometry=tile.vertices.finish();
   geometry.computeBoundingSphere();geometry.computeBoundingBox();const key=`${tile.cellX}:${tile.cellZ}`;let holder=tiles.get(key);
   if(!holder){holder=new T.Group();holder.name="architecture tile / "+key;holder.userData.centerX=(tile.cellX+.5)*cellSize;holder.userData.centerZ=(tile.cellZ+.5)*cellSize;group.add(holder);tiles.set(key,holder)}
   const mesh=new T.Mesh(geometry,materials[tile.batch]);mesh.name="architecture / "+tile.batch;mesh.castShadow=tile.batch!=="glass";mesh.receiveShadow=true;holder.add(mesh);

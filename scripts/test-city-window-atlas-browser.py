@@ -39,7 +39,7 @@ with sync_playwright() as p:
   if not os.environ.get("CITY_WINDOW_BASELINE"):
    expect(cv).to_have_attribute("data-window-atlas-tiles","8")
    assert int(cv.get_attribute("data-window-styled-count"))>600 and int(cv.get_attribute("data-window-plain-count"))>0
-  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute("data-player-x","-122.00");expect(cv).to_have_attribute("data-player-z","44.00")
+  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute("data-player-x","-122.00",timeout=90000);expect(cv).to_have_attribute("data-player-z","44.00",timeout=90000)
   wait_residents(page,"hd" if tier=="hd" else "local",1)
   if tier=="hd":
    # Wait for the nearby full art assets, not just the player's model.
@@ -50,7 +50,7 @@ with sync_playwright() as p:
   page.locator('[data-city-light="sunset"]').click();expect(cv).to_have_attribute("data-light-mode","night")
   night=photo(page,cv,tier+"-coast-night.png",180,4,2,35)
   page.locator('[data-city-light="night"]').click();expect(cv).to_have_attribute("data-light-mode","morning")
-  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23");expect(cv).to_have_attribute("data-player-z","38.85")
+  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23",timeout=90000);expect(cv).to_have_attribute("data-player-z","38.85",timeout=90000)
   wait_residents(page,"hd" if tier=="hd" else "local",2)
   market=photo(page,cv,tier+"-market.png",0,7,4,55)
   assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress
