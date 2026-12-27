@@ -99,6 +99,7 @@ import {advanceSteering,straightSteering,wheelSpinDelta,type CitySteering} from 
 import {createCityTraffic} from "./cityTraffic";
 import {createLocalAvatar,createLocalResident} from "./cityLocalAvatar";
 import {createCharacterSurface} from "./cityCharacterSurface";
+import {relaxAvatarIdle} from "./cityAvatarIdleFit";
 import {coastalFinishMeters} from "@/lib/cityCoastalFinish";
 import {cityIdlePose} from "@/lib/cityIdlePose";
 import {createLandmarkBuildings} from "./cityLandmarkBuildings";
@@ -732,7 +733,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    canvas.dataset.avatarEmbroidery=requested==="hd"&&characterSurface.brandPlayer(root)?"ready":"off";
    gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex)textures.push(tex)}});
    if(realAvatarRoot){resetAvatarPresence();presenceRig=null;realAvatarMixer?.stopAllAction();realAvatarActions.clear();realCurrentAction=null;person.remove(realAvatarRoot);realAvatarRoot.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])tex?.dispose();m.dispose()}}})}
-   realAvatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)realAvatarActions.set(clip.name,realAvatarMixer.clipAction(clip));
+   realAvatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)realAvatarActions.set(clip.name,realAvatarMixer.clipAction(relaxAvatarIdle(clip)));
    const ja=realAvatarMixer.clipAction(makeAvatarJumpClip(gltf.animations.find(a=>a.name==="Idle")));ja.setLoop(T.LoopOnce,1);ja.clampWhenFinished=true;realAvatarActions.set("Jump",ja);realAvatarActions.set("Sail",realAvatarMixer.clipAction(makeAvatarHelmClip(gltf.animations.find(a=>a.name==="Idle"))));realAvatarActions.set("Swim",realAvatarMixer.clipAction(makeAvatarSwimClip(gltf.animations.find(a=>a.name==="Idle"))));
    realAvatarRoot=root;presenceRig=createAvatarPresenceRig(root,person);realAvatarQuality=requested;canvas.dataset.realAvatarQuality=requested;person.add(root);canvas.dataset.realAvatarModel="ready";mainLoads.ready(kind);recordMainLoads();chooseHumanVisibility();publish();
   }catch{if(!disposed){mainLoads.fail(kind);recordMainLoads();canvas.dataset.realAvatarModel="fallback";if(!avatarRoot&&!realAvatarRoot&&qualityTier!=="lite"){canvas.dataset.avatarModel="fallback";if(qualityTier==="hd")void loadAvatar()}publish()}}finally{realHumanLoading=false;if(!disposed&&canvas.dataset.qualityTier==="hd"&&requested==="balanced")void loadRealHuman()}
