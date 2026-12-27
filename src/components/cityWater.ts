@@ -16,6 +16,7 @@ export type CityWater = {
   update: (seconds: number) => void;
   setQuality: (high: boolean) => void;
   setNight: (night: boolean) => void;
+  setRain: (rain: boolean) => void;
   setSky: (sky: T.Texture | null) => void;
   setSunDirection: (dir: T.Vector3) => void;
   setAtmosphere: (sky:T.ColorRepresentation,sun:T.ColorRepresentation) => void;
@@ -35,6 +36,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uTime: { value: 0 },
       uQuality: { value: options.quality ? 1 : 0 },
       uNight: { value: 0 },
+      uRain: { value: 0 },
       uFoam: { value: options.foam === false ? 0 : 1 },
       uSeaShore: { value: options.shoreX === undefined ? 0 : 1 },
       uShoreX: { value: options.shoreX ?? 0 },
@@ -72,7 +74,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
     `,
     fragmentShader: /* glsl */ `
       varying vec3 vWorld;
-      uniform float uTime, uQuality, uNight, uFoam;
+      uniform float uTime, uQuality, uNight, uFoam, uRain;
       uniform float uSeaShore, uShoreX, uCanal, uChannelZ, uChannelHalf;
       uniform vec3 uDeep, uShallow, uSky, uSun, uFoamColor, uSunDir;
       uniform sampler2D uSkyMap;
@@ -81,6 +83,26 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       // Fade unresolved wave frequencies by their actual fragment footprint.
       // This preserves near-water detail without distant horizon moire.
       float waveAA(float phase){return 1.0-smoothstep(0.64,3.14159,fwidth(phase));}
+      // One staggered, finite rain-ring per world-space cell. The center
+      // and maximum radius stay within each cell; no seams, noise texture
+      // or extra water geometry. Derivative fade avoids distant shimmer.
+      float rainHash(vec2 cell) {
+        return fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
+      }
+      vec2 rainRing(vec2 p,float t,float distanceToCamera) {
+        vec2 uv=p*1.05,cell=floor(uv);
+        vec2 center=.30+.40*vec2(rainHash(cell+vec2(8.3,1.7)),rainHash(cell+vec2(4.1,9.6)));
+        float age=fract(t*.95+rainHash(cell));
+        float radius=.018+.17*age;
+        float d=length(fract(uv)-center),footprint=fwidth(d);
+        float a=max(.004,footprint);
+        float fade=smoothstep(.02,.15,age)*(1.0-smoothstep(.55,1.0,age))
+          *(1.0-smoothstep(.012,.065,footprint))*(1.0-smoothstep(8.0,26.0,distanceToCamera))
+          *smoothstep(.12,.38,rainHash(cell+vec2(11.6,3.8)));
+        float crest=(1.0-smoothstep(.004+a,.010+a,abs(d-radius)))*fade;
+        float trough=(1.0-smoothstep(.006+a,.014+a,abs(d-max(0.0,radius-.022))))*fade;
+        return vec2(crest,trough);
+      }
       void main() {
         vec2 p = vWorld.xz;
         vec3 V = normalize(cameraPosition - vWorld);
@@ -168,6 +190,13 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         float shoreMask = max(uSeaShore,uCanal)*uFoam;
         float foam = crests*shoreMask*(0.46+0.22*farFade);
         water = mix(water,uFoamColor*mix(1.0,0.22,uNight),foam);
+        if(uRain>.5){
+          vec2 ripple=rainRing(p,t,horizontalDistance);
+          // Gentle contrast from changing micro-surface reflections. Use the
+          // same water clock as waves, so pause/photo/reduced motion hold it.
+          water *= 1.0-.075*ripple.y;
+          water += mix(uSky,vec3(.08,.12,.20),uNight)*(.085*ripple.x);
+        }
         gl_FragColor = vec4(water,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -188,6 +217,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
     setNight(night) {
       uniforms.uNight.value = night ? 1 : 0;
     },
+    setRain(rain) { uniforms.uRain.value=rain?1:0; },
     setSky(sky) { uniforms.uSkyMap.value=sky;uniforms.uUseSkyMap.value=sky?1:0; },
     setSunDirection(dir) { uniforms.uSunDir.value.copy(dir).normalize(); },
     setAtmosphere(sky,sun){uniforms.uSky.value.set(sky);uniforms.uSun.value.set(sun)},

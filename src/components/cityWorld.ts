@@ -1118,14 +1118,14 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   scene.background=lightSky??new T.Color(profile.fog);canvas.dataset.skySource=lightSky===hdrSky&&hdrSky?"licensed-hdr":lightSky?lightMode==="night"?"local-night":"local-clouds":"fallback";
   scene.environment=highQuality?(lightMode==="morning"?(hdrSky??environment):(lightSky??environment)):null;
   applyWeatherAtmosphere();
-  waterSurfaces.forEach(w=>{const weatherSky=weatherMode!=="clear"?weatherSkies.get(lightMode):undefined;w.setSky(highQuality?(weatherSky??lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setAtmosphere(weatherMode==="clear"?profile.waterSky:profile.night?"#425873":"#9caaad",weatherMode==="clear"?profile.waterSun:profile.night?"#8299b3":"#c4ced0")})
+  waterSurfaces.forEach(w=>{const weatherSky=weatherMode!=="clear"?weatherSkies.get(lightMode):undefined;w.setSky(highQuality?(weatherSky??lightSky??null):null);w.setSunDirection(lightDirection);w.setNight(profile.night);w.setRain(weatherMode==="rain");w.setAtmosphere(weatherMode==="clear"?profile.waterSky:profile.night?"#425873":"#9caaad",weatherMode==="clear"?profile.waterSun:profile.night?"#8299b3":"#c4ced0")})
  }
  function applyWeatherAtmosphere(){const profile=cityLightProfiles[lightMode],wet=weatherMode!=="clear",raining=weatherMode==="rain",rig=cityLightRig(lightMode,weatherMode,highQuality);
   wetRoad.setWet(raining);roadMat.roughness=raining?.32:.82;roadMat.metalness=raining?.045:0;roadMat.color.set(raining?"#b1bfc1":"#ffffff");canvas.dataset.wetRoadPatches=String(raining?wetRoad.count:0);canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);
   ambient.color.set(wet?(lightMode==="night"?"#8195b3":"#b5c3ca"):profile.ambientSky);ambient.intensity=rig.ambient;sun.intensity=rig.sun;fill.intensity=rig.fill;scene.environmentIntensity=rig.environment;scene.backgroundIntensity=highQuality&&hdrSky&&scene.background===hdrSky?rig.hdrBackground:1;canvas.dataset.lightRig=JSON.stringify(rig);
   if(scene.fog instanceof T.Fog)scene.fog.color.set(wet?(lightMode==="night"?"#34475e":"#b3bdc1"):profile.fog);
   if(wet){let tex=weatherSkies.get(lightMode);if(!tex){tex=createWeatherSky(lightMode);weatherSkies.set(lightMode,tex);surfaceTextures.push(tex)}scene.background=tex;if(highQuality)scene.environment=tex;canvas.dataset.skySource="local-overcast";scene.backgroundIntensity=1;}
-  canvas.dataset.weatherMode=weatherMode;
+  canvas.dataset.weatherMode=weatherMode;canvas.dataset.waterRain=raining?"1":"0";
  }
  function setWeather(value:CityWeatherMode){const next=normalizeWeather(value);if(disposed||next===weatherMode)return;weatherMode=next;shadowDirty=true;applyLightEnvironment();requestRender(true)}
  function setLightMode(value:CityLightMode){
