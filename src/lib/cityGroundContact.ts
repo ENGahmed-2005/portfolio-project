@@ -41,3 +41,11 @@ export function contactPose(kind:"person"|"car"|"resident",jump:number,high:bool
  const width=kind==="car"?2.65:kind==="resident"?1.22:1.42,depth=kind==="car"?5.02:kind==="resident"?1.08:1.23;
  const factor=1+j*.35;return{width:width*factor,depth:depth*factor,opacity:base*(night?.64:1)/(1+j*1.35)};
 }
+
+/** Soft tyre/underbody contact for non-shadow-casting ambient vehicles.
+ * Fade in world distance so no additional far scenery or model is needed. */
+export function trafficContactPose(kind:"sedan"|"taxi"|"van",distance:number,high:boolean,night:boolean){
+ const d=Number.isFinite(distance)?Math.max(0,distance):Infinity;
+ const t=Math.max(0,Math.min(1,(d-22)/20)),fade=1-t*t*(3-2*t);
+ return {width:2.72,depth:kind==="van"?5.45:4.85,opacity:(high?.78:.72)*(night?.62:1)*fade};
+}

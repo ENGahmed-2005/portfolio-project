@@ -1,5 +1,5 @@
 import * as T from "three";
-import {cityContactGround,contactPose,type ContactGround} from "@/lib/cityGroundContact";
+import {cityContactGround,contactPose,trafficContactPose,type ContactGround} from "@/lib/cityGroundContact";
 type ContactSubject={x:number;z:number;yaw?:number;visible:boolean;ground?:ContactGround};
 function texture(){
  const c=document.createElement("canvas");c.width=c.height=96;
@@ -28,4 +28,31 @@ export function createCityContactShadows(scene:T.Object3D){
   return {visible,playerOpacity,carOpacity};
  }
  return {group,texture:tex,update,triangles:8};
+}
+
+type TrafficContact={kind:"sedan"|"taxi"|"van";x:number;z:number;yaw:number;visible:boolean};
+/** Three bounded decals share the existing 96px player/contact texture.
+ * Keep them on the exterior render layer; no shadow map or new assets. */
+export function createTrafficContacts(scene:T.Object3D,tex:T.Texture){
+ const group=new T.Group();group.name="Ambient vehicle contact shading";scene.add(group);
+ const geometry=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+ const meshes=Array.from({length:3},(_,i)=>{
+  const material=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const mesh=new T.Mesh(geometry,material);mesh.name="Traffic contact "+i;mesh.visible=false;group.add(mesh);return mesh;
+ });
+ const up=new T.Vector3(0,1,0),normal=new T.Vector3(),turn=new T.Quaternion();
+ return {update(vehicles:readonly TrafficContact[],player:{x:number;z:number},high:boolean,night:boolean,hidden:boolean){
+  const rows:{kind:TrafficContact["kind"];x:number;z:number;y:number;yaw:number;opacity:number}[]=[];
+  for(const [i,mesh] of meshes.entries()){
+   const v=vehicles[i];
+   if(hidden||!v?.visible){mesh.visible=false;continue}
+   const pose=trafficContactPose(v.kind,Math.hypot(v.x-player.x,v.z-player.z),high,night);
+   mesh.visible=pose.opacity>.008;if(!mesh.visible)continue;
+   const ground=cityContactGround(v.x,v.z);
+   mesh.position.set(v.x,ground.y,v.z);mesh.scale.set(pose.width,1,pose.depth);
+   normal.set(-ground.slopeX,1,-ground.slopeZ).normalize();mesh.quaternion.setFromUnitVectors(up,normal);turn.setFromAxisAngle(up,v.yaw);mesh.quaternion.multiply(turn);mesh.material.opacity=pose.opacity;
+   rows.push({kind:v.kind,x:v.x,z:v.z,y:ground.y,yaw:v.yaw,opacity:+pose.opacity.toFixed(3)});
+  }
+  return rows;
+ }};
 }

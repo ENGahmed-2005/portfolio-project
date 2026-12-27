@@ -32,9 +32,15 @@ with sync_playwright() as p:
  start=number(cv,'player-z');board.focus();page.keyboard.down('w')
  try:page.wait_for_function("(z)=>Math.abs(Number(document.querySelector('canvas[data-city-canvas]').dataset.playerZ)-z)>1",arg=start,timeout=20000)
  finally:page.keyboard.up('w')
- assert abs(number(cv,'contact-car-z')-number(cv,'player-z'))<.7
+ # State/HUD coordinates publish at 150 ms while the contact is rendered
+ # each frame. Read both after stopping, not across different moving frames.
+ print('Driving samples at key release',cv.evaluate("e=>({contact:e.dataset.contactCarZ,player:e.dataset.playerZ,speed:e.dataset.playerSpeed})"),flush=True)
+ expect(cv).to_have_attribute('data-player-speed','0.000',timeout=45000)
+ page.wait_for_function("()=>{const d=document.querySelector('canvas[data-city-canvas]').dataset;return +d.playerSpeed===0&&Math.abs(+d.contactCarZ-+d.playerZ)<.05}",timeout=45000)
+ print('Settled actual car contact',cv.evaluate("e=>({contact:e.dataset.contactCarZ,player:e.dataset.playerZ,speed:e.dataset.playerSpeed})"),flush=True)
+ assert abs(number(cv,'player-z')-start)>1
  shot(page,'car-contact-driving.png',board);page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','walking');contact_count(page,2)
- cam=page.get_by_role('button',name=re.compile('الكاميرا'));cam.click();expect(cv).to_have_attribute('data-contact-shadow-count','0');cam.click();contact_count(page,2)
+ cam=page.get_by_role('button',name='منظر جوي من الأعلى',exact=True);cam.click();expect(cv).to_have_attribute('data-contact-shadow-count','0');cam.click();contact_count(page,2)
  assert not errors,errors;assert not any('/models/' in u for u in req)
  print('Lite actual player/car ground decals plus nearby resident decals, jump opacity',ground,airborne,'car shadow follows driving and top view hides decals; no model fetch.',flush=True);page.close()
  hd=b.new_page(viewport={'width':1280,'height':900},screen={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce',accept_downloads=True);he=[];hd.on('pageerror',lambda e:he.append(str(e)))
