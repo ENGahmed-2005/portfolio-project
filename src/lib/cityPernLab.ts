@@ -50,3 +50,27 @@ export function simulatePern(s:PernState,r:Request):PernState{
  const changed=existing&&(existing.name!==name||existing.price!==price||existing.stock!==stock||existing.category!==category);
  return result(200,{product},"UPDATE products SET name=$1, price=$2, stock=$3, category=$4 WHERE id=$5 RETURNING *",[name,price,stock,category,r.id],{products:s.products.map(p=>p.id===r.id?product:p),phase:s.phase===2&&r.id===s.createdId&&changed?3:s.phase});
 }
+
+/** Visit-only snapshots of actual simulated requests. Serialized bodies are
+ * immutable evidence, not another call or a database audit log. */
+export const PERN_HISTORY_LIMIT=8;
+export type PernHistoryEntry={
+ sequence:number;method:Method;path:string;requestJson:string|null;
+ status:Response["status"];responseJson:string|null;sql:string;paramsJson:string;
+ beforeCount:number;afterCount:number;
+};
+export type PernConsoleState={simulation:PernState;history:readonly PernHistoryEntry[];nextSequence:number;selected:number|null};
+export function createPernConsole():PernConsoleState{return {simulation:createPernLab(),history:[],nextSequence:1,selected:null}}
+export function sendPernRequest(console:PernConsoleState,request:Request):PernConsoleState{
+ const simulation=simulatePern(console.simulation,request),response=simulation.response!;
+ const body=requestBody(request),entry:PernHistoryEntry={
+  sequence:console.nextSequence,method:request.method,path:"/api/products"+(request.resource==="item"?"/"+request.id:"")+queryString(request),
+  requestJson:body===null?null:JSON.stringify(body,null,2),status:response.status,
+  responseJson:response.body===null?null:JSON.stringify(response.body,null,2),sql:response.sql,paramsJson:JSON.stringify(response.params),
+  beforeCount:console.simulation.products.length,afterCount:simulation.products.length,
+ };
+ return {simulation,history:[entry,...console.history].slice(0,PERN_HISTORY_LIMIT),nextSequence:console.nextSequence+1,selected:null};
+}
+export function inspectPernHistory(console:PernConsoleState,sequence:number):PernConsoleState{
+ return console.history.some(entry=>entry.sequence===sequence)?{...console,selected:console.selected===sequence?null:sequence}:console;
+}

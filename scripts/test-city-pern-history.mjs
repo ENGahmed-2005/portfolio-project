@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {createPernConsole,sendPernRequest,inspectPernHistory,PERN_HISTORY_LIMIT,initialRequest} from "../src/lib/cityPernLab.ts";
+let c=createPernConsole(),r={...initialRequest};
+const send=(req,status,before,after)=>{
+ const prior=c;c=sendPernRequest(c,req);const h=c.history[0];
+ assert.equal(h.status,status);assert.equal(h.beforeCount,before);assert.equal(h.afterCount,after);assert.equal(h.sequence,prior.nextSequence);assert.equal(c.selected,null);return h;
+};
+send(r,200,3,3);send({...r,method:"POST"},400,3,3);
+const input={...r,method:"POST",name:"Demo flash drive",price:"14.5",stock:"6",category:"electronics"};
+const created=send(input,201,3,4);assert.deepEqual(JSON.parse(created.requestJson),{name:"Demo flash drive",category:"electronics",price:14.5,stock:6});
+const productId=c.simulation.createdId;assert.equal(JSON.parse(created.responseJson).product.stock,6);send(input,409,4,4);
+send({...input,method:"PATCH",resource:"item",id:productId,stock:"9"},200,4,4);
+assert.equal(JSON.parse(created.responseJson).product.stock,6);
+const deleted=send({...input,method:"DELETE",resource:"item",id:productId},204,4,3);assert.equal(deleted.responseJson,null);assert.equal(deleted.requestJson,null);
+send({...r,resource:"item",id:productId},404,3,3);assert.equal(c.simulation.phase,5);
+const saved=c.simulation,oldHistory=c.history;c=inspectPernHistory(c,created.sequence);assert.equal(c.selected,created.sequence);assert.strictEqual(c.simulation,saved);assert.strictEqual(c.history,oldHistory);
+assert.strictEqual(inspectPernHistory(c,999),c);c=inspectPernHistory(c,created.sequence);assert.equal(c.selected,null);
+const q=send({...r,q:"Demo notebook",page:"1",limit:"1"},200,3,3);
+assert.equal(q.path,"/api/products?q=Demo+notebook&page=1&limit=1");assert.equal(q.requestJson,null);assert.deepEqual(JSON.parse(q.paramsJson),["Demo notebook",1,0]);
+for(let i=0;i<12;i++)send(r,200,3,3);
+assert.equal(c.history.length,PERN_HISTORY_LIMIT);assert.deepEqual(c.history.map(h=>h.sequence),[20,19,18,17,16,15,14,13]);
+assert.strictEqual(inspectPernHistory(c,created.sequence),c);const reset=createPernConsole();assert.equal(reset.history.length,0);assert.equal(reset.nextSequence,1);assert.equal(reset.selected,null);assert.equal(reset.simulation.phase,0);
+console.log("PASS bounded actual simulated request snapshots, exact errors/SQL/null 204, immutable historical bodies, read-only review and reset");

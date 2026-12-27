@@ -11,3 +11,24 @@
 .dash-lab-empty{color:#d9c99b;font-size:.80rem}
 .api-debug-lab h4{margin:0}.api-debug-progress{display:grid;gap:.4rem}.api-debug-progress progress{width:100%;height:.55rem;accent-color:#d7c087}.api-debug-cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px}.api-debug-cases button{font-size:.8rem;text-align:start;min-height:44px;line-height:1.4}.api-debug-cases button[aria-pressed=true]{background:#d8bf83;color:#17352e;font-weight:700}.api-debug-cases bdi{font-weight:800}.api-debug-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.65rem}.api-debug-actions{display:grid;gap:.5rem}.api-debug-actions button{text-align:start;min-height:44px}.api-debug-actions button[data-answer=correct]{background:#28583e;border:1px solid #9fdab6}.api-debug-actions button[data-answer=wrong]{background:#6d492f;border:1px solid #eec28c}.api-debug-actions button:disabled{cursor:default;color:#f4ebd7}.api-debug-feedback{border-inline-start:3px solid #f1bd76;padding:.65rem;background:#493927;border-radius:6px}.api-debug-feedback[data-debug-feedback=correct],.api-debug-recovery{background:#224b39;border:1px solid #8cb89e;border-radius:8px;padding:.7rem}.api-debug-recovery pre{background:#102722;border-radius:6px;padding:.6rem}
 .api-debug-lab .api-debug-actions button:disabled{opacity:.8}.api-debug-lab .api-debug-actions button[data-answer=correct]:disabled{opacity:1;font-weight:700}
+
+/* Bounded, read-only request history. It stays inside the deferred lab. */
+.pern-history{border:1px solid #758f83;border-radius:.65rem;padding:.75rem;min-width:0}
+.pern-history summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;padding:.55rem 0}
+.pern-history summary bdi{float:inline-end;color:#e4c98c}
+.pern-history p,.pern-history small{font-size:.82rem;color:#c5d9ca}
+.pern-history-list{list-style:none;padding:0;margin:.7rem 0;display:grid;gap:.42rem;min-width:0}
+.pern-history-list button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;text-align:start;min-height:44px}
+.pern-history-list button[aria-pressed=true]{border-color:#f1ce83;background:#395b4d;box-shadow:inset 0 0 0 1px #f1ce83}
+.pern-history-path{font:600 12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;min-width:0;justify-self:start;text-align:left}
+.pern-history-status{font:700 12px/1.5 ui-monospace,monospace;color:#b6e1c4;white-space:nowrap}
+.pern-history-status[data-status^="4"]{color:#f7c58e}
+.pern-history-list small{grid-column:1/-1}
+.pern-history-inspection{display:grid;gap:.4rem;min-width:0;border-radius:.5rem;padding:.72rem;background:#102722}
+.pern-history-inspection pre{margin:0 0 .4rem}
+.pern-history summary:focus-visible,.pern-history-list button:focus-visible{outline:3px solid #f1ce83;outline-offset:2px}
+
+.pern-history-payload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.pern-history-payload>div{min-width:0;background:#18332d;border:1px solid #557365;border-radius:6px;padding:.55rem}
+.pern-history-payload b{display:block;margin-bottom:.35rem;color:#e6cb8f}
+@media(max-width:600px){.pern-history-payload{grid-template-columns:minmax(0,1fr)}}
