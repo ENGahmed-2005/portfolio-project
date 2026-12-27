@@ -433,7 +433,11 @@
     justify-content: space-between;
     gap: 3px;
   }
-  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {flex:1 1 30px;min-width:30px;padding-inline:3px}
+  /* Intrinsic wrapping keeps the quality tag inside its own button.
+     Both full and compact modes retain 44px touch targets. The current
+     follow preset remains in the control's accessible name and panel. */
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {flex:1 0 auto;min-width:44px;min-inline-size:44px;min-height:44px;padding-inline:3px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button .city-follow-tag {display:none}
   .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-progression {
     grid-template-columns: minmax(92px,1fr) minmax(0,1.5fr) auto;
     gap: 5px 8px;
@@ -460,7 +464,7 @@
   .city-experience:has(> .city-stage[data-city-mode="world"]) > .city-bottom button {min-height:40px}
 }
 @media (pointer: coarse) {
-  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {min-height:44px;min-inline-size:39px}
+  .city-experience:has(> .city-stage[data-city-mode="world"]) .city-tools button {min-height:44px;min-inline-size:44px}
   .city-stage[data-city-mode="world"] .city-joystick {
     width:118px;height:118px;
     left:max(13px,env(safe-area-inset-left));bottom:max(13px,env(safe-area-inset-bottom));
