@@ -70,6 +70,7 @@ import {addCityPocketPlanting} from "./cityPocketPlanting";
 import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cityPocketPlantingData";
 import {addCityRoofSolar} from "./cityRoofSolarVisual";
 import {addCityFacadeLamps} from "./cityFacadeLampVisual";
+import {addCityStreetLamps} from "./cityStreetLamps";
 import {addCityNeighbourhoodGround} from "./cityNeighbourhoodGround";
 import {addCityOuterGround} from "./cityOuterGround";
 import {addCityJunctionMarks} from "./cityRoadJunctions";
@@ -278,7 +279,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  
  box("#c4ab7b",-141,.2,-75,9,.4,10);
  cyl("#d7d3c0",-141,4,-75,1.45,7.7);cyl("#b76d53",-141,3.4,-75,1.48,.65);cyl("#b76d53",-141,5.8,-75,1.48,.6);cyl("#ded4b9",-141,8.1,-75,1.75,.32);cyl("#daca8d",-141,8.7,-75,1.0,1.1);mesh(coneG,"#4e665c",-141,9.55,-75,1.55,1.0,1.55);
- for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=14){for(const x of [-6,6]){cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});cyl("#555f58",x,1.65,z,.075,3.1);box("#948569",x,3.15,z,.65,.09,.15);box("#f4deb0",x,3.06,z,.46,.1,.18)}}
+ const streetLamps=addCityStreetLamps(scene,bounds,{canals,heightAt});surfaceTextures.push(...streetLamps.textures);for(const {x,z} of streetLamps.positions)cameraTrees.push({x,z,radius:.32,height:3.4,bottom:0});canvas.dataset.streetLampCount=String(streetLamps.positions.length);canvas.dataset.streetLampBatches=String(streetLamps.batches);canvas.dataset.streetLampTriangles=String(streetLamps.triangles);canvas.dataset.streetLampEmissive="0.00";canvas.dataset.streetLampPoolCount=String(streetLamps.pools.length);canvas.dataset.streetLampPoolOpacity="0.00";
  const wayfinding=addCityWayfinding(scene);surfaceTextures.push(...wayfinding.textures);canvas.dataset.wayfindingCount=String(wayfinding.count);canvas.dataset.wayfindingTriangles=String(wayfinding.triangles);canvas.dataset.wayfindingBatches=String(wayfinding.batches);
  const hillside=addCityHillLandscape(scene);surfaceTextures.push(...hillside.textures);canvas.dataset.hillLandscapeTriangles=String(hillside.triangles);canvas.dataset.hillTrees=String(hillside.trees);canvas.dataset.hillShrubs=String(hillside.shrubs);
  const garden=addCityOliveGarden(scene,{heightAt,quality:callbacks.quality});surfaceTextures.push(...garden.textures);canvas.dataset.gardenTriangles=String(garden.stats.triangles);canvas.dataset.gardenLeaves=String(garden.stats.leafCount);canvas.dataset.gardenTwigs=String(garden.stats.twigCount);canvas.dataset.gardenBatches=String(garden.stats.batches);
@@ -1134,7 +1135,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   sun.color.set(profile.sunColor);sun.intensity=profile.sun;fill.color.set(profile.fillColor);fill.intensity=profile.fill;
   sun.target.position.set(x,heightAt(x,z),z);sun.position.copy(sun.target.position).addScaledVector(lightDirection,70);sun.target.updateMatrixWorld();
   scene.fog=new T.Fog(profile.fog,200,780);renderer.toneMappingExposure=profile.exposure;
-  windowsMat.emissiveIntensity=profile.windows;studio.windowMaterial.emissiveIntensity=profile.windows;library.windowMaterial.emissiveIntensity=profile.windows;academy.windowMaterial.emissiveIntensity=profile.windows;projectArchive.windowMaterial.emissiveIntensity=profile.windows;contactTower.windowMaterial.emissiveIntensity=profile.windows*.52;contactTower.lanternMaterial.emissiveIntensity=.18+profile.windows*.85;contactTower.signMaterial.emissiveIntensity=.26+profile.windows*.35;workshop.windowMaterial.emissiveIntensity=profile.windows;residences.windowMaterial.emissiveIntensity=profile.residences;architecture.windowMaterial.emissiveIntensity=profile.architecture;for(const beam of beams)beam.intensity=profile.streetLamps;
+  windowsMat.emissiveIntensity=profile.windows;studio.windowMaterial.emissiveIntensity=profile.windows;library.windowMaterial.emissiveIntensity=profile.windows;academy.windowMaterial.emissiveIntensity=profile.windows;projectArchive.windowMaterial.emissiveIntensity=profile.windows;contactTower.windowMaterial.emissiveIntensity=profile.windows*.52;contactTower.lanternMaterial.emissiveIntensity=.18+profile.windows*.85;contactTower.signMaterial.emissiveIntensity=.26+profile.windows*.35;workshop.windowMaterial.emissiveIntensity=profile.windows;residences.windowMaterial.emissiveIntensity=profile.residences;architecture.windowMaterial.emissiveIntensity=profile.architecture;for(const beam of beams)beam.intensity=profile.streetLamps;canvas.dataset.streetLampEmissive=streetLamps.setLightMode(next).toFixed(2);canvas.dataset.streetLampPoolOpacity=streetLamps.poolMaterial.opacity.toFixed(2);
   applyLightEnvironment();canvas.dataset.lightMode=next;canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);forceDraw=true;forceCameraSnap=true
  }
  function setNight(v:boolean){setLightMode(v?"night":"morning")}
