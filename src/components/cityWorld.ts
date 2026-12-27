@@ -70,6 +70,7 @@ import {createCityCoastalBirds} from "./cityCoastalBirds";
 import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
 import {harborMotionNear,harborPose,harborMotionPhase,HARBOR_MOTION_RANGE} from "@/lib/cityHarborMotion";
+import {createHarborContact} from "./cityHarborContact";
 import {ARENA_BEST_KEY,LEGACY_ARENA_BEST_KEY,normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "@/lib/cityArenaBest";
 import {addCityPocketPlanting} from "./cityPocketPlanting";
 import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cityPocketPlantingData";
@@ -273,10 +274,12 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const anchoredBoats:{spec:typeof harborBoats[number];fallback:T.Group;slot?:typeof detailedProps[number]}[]=[];
  for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;
   const item:typeof anchoredBoats[number]={spec,fallback:boat.group};if(spec.hd){item.slot={kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group};detailedProps.push(item.slot)}anchoredBoats.push(item)}
+ const harborContact=createHarborContact(scene,harborBoats);canvas.dataset.harborContactTriangles=String(harborContact.triangles);
  let boatPhase=0,boatLast=0;
  function updateAnchoredBoats(now:number,x:number,z:number,reduce:boolean,frozen:boolean,topView:boolean){
   const near=harborMotionNear(harborBoats,x,z),elapsed=(now-(boatLast||now))/1000;boatLast=now;
   boatPhase=harborMotionPhase(boatPhase,elapsed,near&&!reduce&&!frozen&&!topView);
+  const contact=harborContact.update(boatPhase,near&&!topView,lightMode==="night");canvas.dataset.harborContactVisible=String(contact.visible);canvas.dataset.harborContactCount=String(contact.count);canvas.dataset.harborContactPhase=contact.phase.toFixed(3);
   let rocking=0,nearest=Infinity,sample={id:-1,height:0,pitch:0,roll:0};
   for(const item of anchoredBoats){const {spec,fallback,slot}=item,d=Math.hypot(spec.x-x,spec.z-z),active=d<HARBOR_MOTION_RANGE&&!reduce&&!topView;
    const pose=active?harborPose(spec,boatPhase):{height:0,pitch:0,roll:0};
