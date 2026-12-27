@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import {createCityPropLoadLifecycle} from "../src/lib/cityPropLoadLifecycle.ts";
+const t=createCityPropLoadLifecycle(["palm","olive","boat"]);
+assert.equal(t.start("olive",false),false);
+assert.equal(t.start("olive",true),true);
+assert.equal(t.start("olive",true),false);
+assert.equal(t.allowRecovery(true),false);
+assert.equal(t.start("olive",true),false);
+t.fail("olive");
+for(let i=0;i<500;i++)assert.equal(t.start("olive",true),false);
+assert.deepEqual(t.snapshot().olive,{phase:"failed",attempts:1});
+assert.equal(t.allowRecovery(false),false);
+assert.equal(t.start("olive",true),false);
+assert.equal(t.allowRecovery(true),true);
+assert.equal(t.allowRecovery(true),false);
+assert.equal(t.start("olive",false),false);
+assert.equal(t.start("olive",true),true);
+assert.equal(t.start("olive",true),false);
+t.fail("olive");
+for(let i=0;i<500;i++){assert.equal(t.allowRecovery(true),false);assert.equal(t.start("olive",true),false)}
+assert.deepEqual(t.snapshot().olive,{phase:"exhausted",attempts:2});
+assert.equal(t.start("palm",true),true);t.ready("palm");assert.equal(t.start("palm",true),false);t.fail("palm");
+assert.deepEqual(t.snapshot().palm,{phase:"ready",attempts:1});
+assert.equal(t.start("boat",true),true);t.fail("boat");assert.equal(t.allowRecovery(true),true);assert.equal(t.start("boat",true),true);t.ready("boat");
+assert.deepEqual(t.snapshot().boat,{phase:"ready",attempts:2});
+const view=t.snapshot();view.boat.attempts=999;assert.equal(t.snapshot().boat.attempts,2);
+console.log("PASS no per-render retry, offline eligibility, in-flight dedup, recovery cap, permanent fallback, independent kinds and ready preservation");
