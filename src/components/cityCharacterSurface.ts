@@ -79,6 +79,7 @@ export function createCharacterSurface(){
    wardrobes.set(key,next);mat.map=next;mat.color.set("white");mat.needsUpdate=true;return true;
   }catch{return false}
  }
+ function releaseWardrobe(shirt:string){const texture=wardrobes.get(shirt);if(texture){texture.dispose();wardrobes.delete(shirt)}}
  function dispose(){skin?.dispose();for(const tex of wardrobes.values())tex.dispose();wardrobes.clear()}
- return {apply,wardrobe,dispose,stats:()=>({skin:skin!==null,wardrobes:wardrobes.size})};
+ return {apply,wardrobe,releaseWardrobe,dispose,stats:()=>({skin:skin!==null,wardrobes:wardrobes.size})};
 }
