@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {marketBounds,marketStalls} from "../lib/cityCoastalMarketData";
+import {oliveCrateStock,oliveOilBottleProfile,oliveOilBottles,oliveLeafMesh} from "../lib/cityOliveMarketStock";
 import {marketGoodsPixels,goodsTileUv,foldedClothMesh,textileFolds,textileRolls,GOODS_TILES} from "../lib/cityMarketGoods";
 
 /** Small hand-authored scene, all original geometry/textures. Batched by
@@ -51,6 +52,11 @@ export function addCityCoastalMarket(scene:T.Object3D){
   profile([[0,0],[.28,0],[.35,.12],[.39,.54],[.24,.78],[.19,.91],[.23,1],[.14,1],[.14,.81]]),
   new T.CircleGeometry(.5,10));
  const [cube,plane,cylinder,fruit,pot,bowl,jar,disc]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
+ // Smooth radial normals soften the olive facets without more geometry.
+ const olivePos=fruit.attributes.position,oliveNormals=fruit.attributes.normal,oliveN=new T.Vector3();
+ for(let i=0;i<olivePos.count;i++){oliveN.fromBufferAttribute(olivePos,i).normalize();oliveNormals.setXYZ(i,oliveN.x,oliveN.y,oliveN.z);}
+ const bottleRaw=new T.LatheGeometry(oliveOilBottleProfile.map(p=>new T.Vector2(p[0],p[1])),7),bottle=bottleRaw.toNonIndexed();
+ const leafData=oliveLeafMesh(),leaf=new T.BufferGeometry();leaf.setAttribute("position",new T.BufferAttribute(leafData.position,3));leaf.setAttribute("uv",new T.BufferAttribute(leafData.uv,2));leaf.computeVertexNormals();
  const foldData=foldedClothMesh(),fold=new T.BufferGeometry();
  fold.setAttribute("position",new T.BufferAttribute(foldData.position,3));fold.setAttribute("uv",new T.BufferAttribute(foldData.uv,2));fold.computeVertexNormals();
  const m=new T.Matrix4(),p=new T.Vector3(),s=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler(),rgb=new T.Color();
@@ -127,12 +133,29 @@ export function addCityCoastalMarket(scene:T.Object3D){
     box("frame","#a68a5f",xx,1.09,zz,.69,.15,.65);
     for(const vv of [-.32,.32])box("frame","#816748",xx,1.16,zz+vv,.72,.24,.07);
     for(const uu of [-.34,.34])box("frame","#816748",xx+uu,1.16,zz,.07,.24,.65);
-    for(let j=0;j<12;j++){
-     const px=xx+(j%3-.9)*.19,pz=zz+(Math.floor(j/3)-1.5)*.14,yy=1.24+(j%4===0?.06:0);
-     shape(fruit,"goods",[["#768649","#5c7138"],["#d29e42","#dcad58"],["#828b49","#56643b"],["#b75c3f","#db8853"]][i][j%2],px,yy,pz,.21,.18,.21,.1,j,.1,.12);
+    // Distinct green, black and cured olive palettes, with a small upper
+    // pile rather than identical cubic-looking fruit rows. Keep other stalls
+    // and the frame RNG byte-identical to the existing market.
+    colorRand=random(19437+i*13);
+    const stock=oliveCrateStock(xx,zz,i);
+    for(const a of stock)shape(fruit,"goods",a.color,a.x,a.y,a.z,a.w,a.h,a.d,a.rx,a.ry,a.rz,.035);
+    for(const a of stock.slice(-2))shape(leaf,"goods","#59734b",a.x,a.y+.083,a.z,.14,.10,.13,.13,a.ry,0,.05);
+    colorRand=r;for(let n=0;n<12*fruit.attributes.position.count/3;n++)r();
+   }
+   // One small set of olive-oil bottles on the counter in front of the
+   // existing trays. Label and cap are vertex-coloured bands in the same
+   // opaque goods batch, not separate draw calls or a brand texture.
+   colorRand=random(4328);
+   for(const a of oliveOilBottles(x,z)){
+    shape(bottle,"goods",a.color,a.x,a.y,a.z,a.w,a.h,a.w,0,a.rotation,0,.045);
+    const mesh=batches.goods[batches.goods.length-1],c=mesh.attributes.color,src=bottle.attributes.position;
+    for(let j=0;j<src.count;j+=3){
+     const h=(src.getY(j)+src.getY(j+1)+src.getY(j+2))/3;
+     if(h>=.27&&h<.54)rgb.set("#d8cca0");else if(h>=.87)rgb.set("#b69b58");else continue;
+     for(let k=j;k<j+3;k++)c.setXYZ(k,rgb.r,rgb.g,rgb.b);
     }
    }
-   for(let j=0;j<5;j++)shape(pot,"goods",j%2?"#a8b18b":"#8e794f",back+.24,1.55,z-1.26+j*.63,.38,.44,.38);
+   colorRand=r;for(let n=0;n<5*pot.attributes.position.count/3;n++)r();
   }else if(o.kind==="pottery"){
    for(let j=0;j<7;j++){
     const xx=j%2?x+.41:x-.19,zz=z-1.27+j*.40,k=.40+(j%3)*.1;
@@ -166,6 +189,6 @@ export function addCityCoastalMarket(scene:T.Object3D){
   const geo=mergeGeometries(list,false);list.forEach(g=>g.dispose());if(!geo)continue;
   triangles+=geo.getAttribute("position").count/3;const mesh=new T.Mesh(geo,material[b]);mesh.castShadow=b!=="ground"&&b!=="sign";mesh.receiveShadow=true;group.add(mesh);drawBatches++;
  }
- [...raw,cube,plane,cylinder,fruit,pot,bowl,jar,disc,fold].forEach(g=>g.dispose());
- return {group,textures:[labels,floor,goodsMap],stats:{triangles,batches:drawBatches,stalls:marketStalls.length,goodsAtlas:GOODS_TILES}};
+ [...raw,cube,plane,cylinder,fruit,pot,bowl,jar,disc,fold,bottleRaw,bottle,leaf].forEach(g=>g.dispose());
+ return {group,textures:[labels,floor,goodsMap],stats:{triangles,batches:drawBatches,stalls:marketStalls.length,goodsAtlas:GOODS_TILES,produce:"olive-oil-v1" as const}};
 }

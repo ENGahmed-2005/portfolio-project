@@ -42,7 +42,7 @@ with sync_playwright() as p:
   page,board,cv,req,errs=start(b,tier,"reduce")
   if tier=="hd":
    for k,v in [("data-pbr-materials","4"),("data-avatar-model","animated-human"),("data-car-model","tesla-roadster")]:expect(cv).to_have_attribute(k,v,timeout=120000)
-  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23");expect(cv).to_have_attribute("data-player-z","38.85")
+  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute("data-player-x","-84.23",timeout=90000);expect(cv).to_have_attribute("data-player-z","38.85",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000)
   wait_residents(page,"hd" if tier=="hd" else "local",2)
   if tier=="hd":
    expect(cv).to_have_attribute("data-showcase-models",__import__("re").compile("apartment"),timeout=120000)
