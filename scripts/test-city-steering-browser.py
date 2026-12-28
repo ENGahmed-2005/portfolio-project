@@ -29,7 +29,7 @@ def freeze(page,board,cv,key,label):
   finally:page.keyboard.up(key)
  else:page.keyboard.press('p')
  expect(cv).to_have_attribute('data-photo-mode','yes',timeout=30000)
- page.locator('[data-photo-subject="car"]').click()
+ page.locator('button[data-photo-subject="car"]').click()
  for axis,value in [('distance',5),('height',2),('yaw',135),('fov',41)]:page.locator('[data-photo-axis="'+axis+'"]').fill(str(value))
  wait(page,"d.photoConfirmed==='true'&&d.photoSubject==='car'&&+d.photoYaw===135&&+d.photoArm===5&&+d.photoFov===41&&+d.photoHeight===2")
  data=state(cv);print(label,data,flush=True)

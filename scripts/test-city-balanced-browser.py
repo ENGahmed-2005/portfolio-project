@@ -18,7 +18,7 @@ with sync_playwright() as p:
  shot(page,'quality-choices.png',page.locator('[data-city-start="balanced"]'))
  page.locator('[data-city-start="balanced"]').click();board=page.locator('.city-stage');expect(board).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]')
  expect(cv).to_have_attribute('data-quality-tier','balanced');expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-balanced',timeout=120000);expect(cv).to_have_attribute('data-car-model','lite');page.wait_for_timeout(500)
- before=assert_balanced(False);assert 0<before['amk-real-avatar-balanced.glb']<437000,before;assert cv.get_attribute('data-pbr-materials') is None;shot(page,'balanced-before-car.png',board)
+ before=assert_balanced(False);assert 0<before['amk-real-avatar-balanced.glb']<437000,before;expect(cv).to_have_attribute('data-pbr-materials','0');shot(page,'balanced-before-car.png',board)
  # F enters stylized car immediately; actual requested mesh upgrades in place.
  board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');expect(cv).to_have_attribute('data-car-model','tesla-roadster',timeout=120000);expect(cv).to_have_attribute('data-model-wheels','4')
  after=assert_balanced(True);shot(page,'balanced-car-ready.png',board)

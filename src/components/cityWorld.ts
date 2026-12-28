@@ -5,6 +5,7 @@ import {createDatePalm} from "./cityDatePalm";
 import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
+import {createCityLocalRoadsterShell,createLocalRoadsterFrontLamp} from "./cityLocalRoadsterShell";
 import {makeSurfaceTile,makePavementNormalTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,pedestrianPaths,parkingClearOfResidents,residentParkingGap,type ParkedCityPose,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
 import {cityFloatingLabel} from "@/lib/cityFloatingLabels";
@@ -556,14 +557,6 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  canvas.addEventListener("pointerdown",startDrag);canvas.addEventListener("pointermove",moveDrag);canvas.addEventListener("pointerup",endDrag);canvas.addEventListener("pointercancel",endDrag);canvas.addEventListener("lostpointercapture",endDrag);canvas.addEventListener("wheel",wheelView,{passive:false});canvas.addEventListener("contextmenu",cameraContext);
  canvas.addEventListener("click",selectKiosk);
  const car=new T.Group();scene.add(car);
- // Original low-poly touring roadster: sculpted loft, glass canopy, slim LED lamps, forged-style wheels.
- function loft(rings:number[][],material:T.Material,parent:T.Object3D){
-  const positions:number[]=[],indices:number[]=[],sides=16;
-  for(const [z,w,b,h] of rings){for(let i=0;i<sides;i++){const a=(i/sides)*Math.PI*2;const c=Math.cos(a),u=Math.sin(a);positions.push(c*w,b+(u>0?u*.96:u*.25)*(h-b),z)}}
-  for(let r=0;r<rings.length-1;r++)for(let i=0;i<sides;i++){const a=r*sides+i,b=r*sides+(i+1)%sides,c=(r+1)*sides+i,d=(r+1)*sides+(i+1)%sides;indices.push(a,b,c,b,d,c)}
-  for(let i=1;i<sides-1;i++){indices.push(0,i+1,i);const last=(rings.length-1)*sides;indices.push(last,last+i,last+i+1)}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const o=new T.Mesh(g,material);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o
- }
  let garageColor=/^#[0-9a-f]{6}$/i.test(callbacks.paintColor??"")?callbacks.paintColor!.toLowerCase():"#9b2535";
  const realPaints=new Set<T.MeshStandardMaterial>();
  const paint=new T.MeshStandardMaterial({color:garageColor,roughness:.24,metalness:.53,side:T.DoubleSide});
@@ -572,21 +565,20 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const black=new T.MeshStandardMaterial({color:"#1a2b30",roughness:.22,metalness:.35,side:T.DoubleSide});
  const trim=new T.MeshStandardMaterial({color:"#303b3b",roughness:.34,metalness:.65});
  const gold=new T.MeshStandardMaterial({color:"#bea16d",roughness:.31,metalness:.73});
- loft([[-1.78,.56,.45,.51],[-1.62,.84,.50,.68],[-1.23,.98,.49,.88],[-.75,.99,.50,.94],[-.2,.96,.52,.91],[.43,.98,.52,.92],[1.0,1.01,.51,.94],[1.46,.86,.52,.78],[1.7,.68,.45,.59]],paint,car);
- loft([[-.96,.49,.79,.84],[-.67,.66,.84,1.22],[-.29,.68,.9,1.35],[.15,.69,.92,1.37],[.49,.65,.9,1.29],[.92,.49,.86,1.00]],black,car);
- // Carbon side skirts & broad rear diffuser.
- box("#263234",-.87,.35,0,.12,.18,2.5,car);box("#263234",.87,.35,0,.12,.18,2.5,car);
- box("#293638",0,.38,1.52,1.32,.18,.36,car);box("#293638",0,.37,-1.55,1.4,.12,.36,car);
- const roadsterFrontLamp=new T.MeshStandardMaterial({color:"#fff3d6",emissive:"#fff2d8",roughness:.34,emissiveIntensity:.26});
+ car.add(createCityLocalRoadsterShell(paint,black,trim));
+ // Side skirts stay between the open wheel wells.
+ box("#263234",-.87,.39,0,.12,.10,1.13,car);box("#263234",.87,.39,0,.12,.10,1.13,car);
+ box("#293638",0,.38,1.58,1.25,.13,.23,car);box("#293638",0,.36,-1.64,1.25,.09,.25,car);
+ const roadsterFrontLamp=new T.MeshStandardMaterial({color:"#fff3d6",emissive:"#fff2d8",roughness:.34,emissiveIntensity:.26,side:T.DoubleSide});
  const roadsterRearLamp=new T.MeshStandardMaterial({color:"#b53432",emissive:"#e5372f",roughness:.39,emissiveIntensity:.12});
  const roadsterCenterLamp=new T.MeshStandardMaterial({color:"#9a302e",emissive:"#e5372f",roughness:.42,emissiveIntensity:.04});
  for(const side of [-1,1]){
-  const mirror=mesh(sphereG,"#ddd9cd",side*.78,1.0,-.59,.18,.09,.14,car);mirror.rotation.y=side*.2;
-  const lamp=box("#fff3d6",side*.56,.59,-1.56,.49,.075,.10,car);lamp.rotation.y=side*.22;lamp.material=roadsterFrontLamp;
-  const rear=box("#ed514b",side*.55,.64,1.55,.53,.075,.105,car);rear.rotation.y=-side*.15;rear.material=roadsterRearLamp;
+  box("#303b3b",side*.72,.91,-.56,.18,.045,.055,car);const mirror=mesh(sphereG,"#303b3b",side*.83,.95,-.56,.13,.065,.10,car);mirror.rotation.y=side*.2;
+  car.add(createLocalRoadsterFrontLamp(side,roadsterFrontLamp));
+  const rear=box("#ed514b",side*.51,.66,1.63,.47,.065,.075,car);rear.rotation.y=-side*.15;rear.material=roadsterRearLamp;
   box("#394b4d",side*.88,.63,.13,.024,.052,.38,car);
  }
- box("#b93432",0,.64,1.65,.75,.055,.05,car).material=roadsterCenterLamp;
+ box("#b93432",0,.65,1.72,.75,.045,.035,car).material=roadsterCenterLamp;
  const wheels:T.Object3D[]=[],localSteering:SteeringPivot[]=[];
  let modelWheels:T.Object3D[]=[],modelSteering:RoadsterSteeringRig|null=null,modelRoot:T.Group|null=null;
  let modelLampRig:ReturnType<typeof prepareRoadsterLampRig>|null=null,roadsterSignal=idleRoadsterSignal,roadsterLightKey="",roadsterBrakeEvents=0,roadsterLastBrakeRear=0,roadsterWasBraking=false;
