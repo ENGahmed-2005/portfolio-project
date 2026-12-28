@@ -129,6 +129,7 @@ import {buildingDoor,nearestBuildingDoor,type BuildingRoomId} from "@/lib/cityBu
 import {addBuildingEntranceMarkers} from "./cityBuildingEntranceScene";
 import {boatPier,boatSpawn,boatCanBoard,boatCanDock,boatStep,boatBob,type BoatPose} from "@/lib/cityBoating";
 import {addPlayerBoat} from "./cityPlayerBoat";
+import {alignHelmOperator,createHelmGrip,createSkinnedHelmGrip,helmWheelStep} from "./cityBoatHelm";
 import {addSwimWake} from "./citySwimWake";
 import {swimVisual} from "@/lib/citySwimVisual";
 import {createPushBodies,pushAt,driftBodies,tickPracticeProps,physicsCubeStarts,physicsPracticeStarts,practiceResetClear,type PracticeProp} from "@/lib/cityPlayPhysics";
@@ -142,6 +143,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  let relocating:"requested"|"submitted"|null=null;
  let pushBodies=createPushBodies(physicsCubeStarts),practiceProps:PracticeProp[]=physicsPracticeStarts.map(p=>({...p})),glitchUntil=0,pushCueUntil=0;
  let boatRide:{kind:"boat"|"swim";pose:BoatPose;restore:{x:number;z:number;yaw:number;walkAngle:number;carOrbit:number}}|null=null;
+ let helmSteer=0,boatClock=initialWaterClock;
  let inside:{id:InteriorId;kind?:OrdinaryRoomKind;light:boolean;visual:ReturnType<typeof createInteriorScene>;restore:{x:number;z:number;yaw:number;walkAngle:number;carOrbit:number}}|null=null;
  const collides=(x:number,z:number,r=1.05)=>inside&&interiorCoords(x,z)?interiorCollision(x,z,r):worldCollides(x,z,r);
  const heightAt=(x:number,z:number)=>interiorCoords(x,z)?0:worldHeightAt(x,z);
@@ -646,6 +648,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const person=new T.Group();scene.add(person);person.visible=true;
  const localAvatar=createLocalAvatar();person.add(localAvatar.root);
  const arms=localAvatar.arms,legs=localAvatar.legs,elbows=localAvatar.elbows,knees=localAvatar.knees;
+ const localHelmGrip=createHelmGrip(arms.map((upper,i)=>{const end=new T.Object3D();end.position.set(0,-.273,-.003);elbows[i].add(end);return {upper,lower:elbows[i],end,side:i===0?-1:1}}));
+ let modelHelmGrip:ReturnType<typeof createSkinnedHelmGrip>=null,realHelmGrip:ReturnType<typeof createSkinnedHelmGrip>=null;
+
  const localTorso=localAvatar.root.getObjectByName("clothes-and-face")!,localPortrait=localAvatar.root.getObjectByName("amk-portrait-head")!;
  const idleTorsoDepth=localTorso.scale.z,idleHeadYaw=localPortrait.rotation.y,idleHeadTilt=localPortrait.rotation.z;
  const backTexture=texture("AMK","","#d7bb81");textures.push(backTexture);const back=new T.Mesh(new T.PlaneGeometry(.35,.135),new T.MeshBasicMaterial({map:backTexture}));back.position.set(0,1.21,.195);person.add(back);
@@ -791,7 +796,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(realAvatarRoot){resetAvatarPresence();presenceRig=null;realAvatarMixer?.stopAllAction();realAvatarActions.clear();realCurrentAction=null;person.remove(realAvatarRoot);realAvatarRoot.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])tex?.dispose();m.dispose()}}})}
    realAvatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)realAvatarActions.set(clip.name,realAvatarMixer.clipAction(relaxAvatarIdle(clip)));
    const ja=realAvatarMixer.clipAction(makeAvatarJumpClip(gltf.animations.find(a=>a.name==="Idle")));ja.setLoop(T.LoopOnce,1);ja.clampWhenFinished=true;realAvatarActions.set("Jump",ja);realAvatarActions.set("Sail",realAvatarMixer.clipAction(makeAvatarHelmClip(gltf.animations.find(a=>a.name==="Idle"))));realAvatarActions.set("Swim",realAvatarMixer.clipAction(makeAvatarSwimClip(gltf.animations.find(a=>a.name==="Idle"))));
-   realAvatarRoot=root;presenceRig=createAvatarPresenceRig(root,person);realAvatarQuality=requested;canvas.dataset.realAvatarQuality=requested;person.add(root);canvas.dataset.realAvatarModel="ready";mainLoads.ready(kind);recordMainLoads();chooseHumanVisibility();publish();
+   realAvatarRoot=root;realHelmGrip=createSkinnedHelmGrip(root);presenceRig=createAvatarPresenceRig(root,person);realAvatarQuality=requested;canvas.dataset.realAvatarQuality=requested;person.add(root);canvas.dataset.realAvatarModel="ready";mainLoads.ready(kind);recordMainLoads();chooseHumanVisibility();publish();
   }catch{if(!disposed){mainLoads.fail(kind);recordMainLoads();canvas.dataset.realAvatarModel="fallback";if(!avatarRoot&&!realAvatarRoot&&qualityTier!=="lite"){canvas.dataset.avatarModel="fallback";if(qualityTier==="hd")void loadAvatar()}publish()}}finally{realHumanLoading=false;if(!disposed&&canvas.dataset.qualityTier==="hd"&&requested==="balanced")void loadRealHuman()}
  }
  async function loadAvatar(){
@@ -802,7 +807,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(!Number.isFinite(size.y)||size.y<=0)throw Error("Invalid avatar");root.scale.setScalar(1.85/size.y);root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),c=bounds.getCenter(new T.Vector3());root.position.set(-c.x,-bounds.min.y,-c.z);
    gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(tex)textures.push(tex)}});
    avatarMixer=new T.AnimationMixer(gltf.scene);for(const clip of gltf.animations)avatarActions.set(clip.name,avatarMixer.clipAction(clip));const jumpAction=avatarMixer.clipAction(makeAvatarJumpClip(gltf.animations.find(a=>a.name==="Idle")));jumpAction.setLoop(T.LoopOnce,1);jumpAction.clampWhenFinished=true;avatarActions.set("Jump",jumpAction);avatarActions.set("Sail",avatarMixer.clipAction(makeAvatarHelmClip(gltf.animations.find(a=>a.name==="Idle"))));avatarActions.set("Swim",avatarMixer.clipAction(makeAvatarSwimClip(gltf.animations.find(a=>a.name==="Idle"))));
-   avatarRoot=root;shadowDirty=true;person.add(root);
+   avatarRoot=root;modelHelmGrip=createSkinnedHelmGrip(root);shadowDirty=true;person.add(root);
    portraitRig=applyPortraitToPlayer(gltf.scene);chooseHumanVisibility();
   }catch{if(!disposed&&!realAvatarRoot&&qualityTier!=="lite")canvas.dataset.avatarModel="fallback"}finally{avatarLoading=false}
  }
@@ -969,7 +974,11 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   if(pendingScale&&!photoPose&&!paused&&!top&&!inspect){
    renderer.setPixelRatio(Math.min(qualityPixelRatio(highQuality),pendingScale.ratio));shadowDirty=true;scaleAdjustments++;canvas.dataset.renderScaleReason=pendingScale.reason;pendingScale=null;
   }
-  practiceVisual.update(pushBodies,practiceProps,performance.now()/1000,reduced||Boolean(photoPose)||paused);const boatFx=boatVisual.update(boatRide?.kind==="boat"?boatRide.pose:boatSpawn,performance.now()/1000,boatRide?.kind==="boat",reduced||Boolean(photoPose)||paused);canvas.dataset.boatWakeVisible=String(boatFx.wakeVisible);canvas.dataset.boatWakeStatic=String(boatFx.staticWake);canvas.dataset.boatWakeReverse=String(boatFx.reverseWake);canvas.dataset.boatWakeYaw=boatFx.wakeYaw.toFixed(4);canvas.dataset.boatWakePhase=boatFx.wakePhase.toFixed(3);canvas.dataset.boatWakeOffset=boatFx.wakeOffset.toFixed(2);const wakeStrength=swimWake.update(boatRide?.kind==="swim"?boatRide.pose:null,performance.now()/1000,reduced||Boolean(photoPose)||paused);canvas.dataset.swimWakeStrength=wakeStrength.toFixed(3);setCamera();prepareNeighbours?.();prepareLocalResidents();
+  practiceVisual.update(pushBodies,practiceProps,performance.now()/1000,reduced||Boolean(photoPose)||paused);boatClock=advanceWaterClock(boatClock,prepareStart,!reduced&&!photoPose&&!paused&&!top);
+  const atHelm=boatRide?.kind==="boat";const boatFx=boatVisual.update(atHelm?boatRide!.pose:boatSpawn,boatClock.seconds,atHelm,reduced,Boolean(photoPose)||paused||top,helmSteer);
+  if(atHelm)alignHelmOperator(person,boatVisual.root);
+  canvas.dataset.boatHelmSteering=(atHelm?helmSteer:0).toFixed(3);canvas.dataset.boatHelmPhase=boatClock.seconds.toFixed(3);
+  canvas.dataset.boatWakeVisible=String(boatFx.wakeVisible);canvas.dataset.boatWakeStatic=String(boatFx.staticWake);canvas.dataset.boatWakeReverse=String(boatFx.reverseWake);canvas.dataset.boatWakeYaw=boatFx.wakeYaw.toFixed(4);canvas.dataset.boatWakePhase=boatFx.wakePhase.toFixed(3);canvas.dataset.boatWakeOffset=boatFx.wakeOffset.toFixed(2);const wakeStrength=swimWake.update(boatRide?.kind==="swim"?boatRide.pose:null,performance.now()/1000,reduced||Boolean(photoPose)||paused);canvas.dataset.swimWakeStrength=wakeStrength.toFixed(3);setCamera();prepareNeighbours?.();prepareLocalResidents();
   if(residentConversationId||lastResidentConversationId){
    const rows=visibleResidents();let facing:unknown=null;
    for(const row of rows)if(row.path.id===residentConversationId||row.path.id===lastResidentConversationId){const engaged=row.path.id===residentConversationId;row.root.rotation.y=pedestrianFacingYaw(row.path,row.state,{x,z},engaged);if(engaged)facing={id:row.path.id,x:row.path.x,z:row.state.z,yaw:row.root.rotation.y,playerX:x,playerZ:z}}
@@ -1069,7 +1078,14 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   canvas.dataset.roomRenderLayer=String(setCityRoomCameraLayer(camera,Boolean(inside)));
   const localLamp=streetNearLight.update(x,z,lightMode,highQuality&&!inside&&!top);
   canvas.dataset.streetNearLightCount=String(localLamp.count);canvas.dataset.streetNearLightPower=localLamp.power.toFixed(2);canvas.dataset.streetNearLightPositions=JSON.stringify(localLamp.positions);canvas.dataset.streetNearLightShadows=String(localLamp.shadows);
-  renderer.render(scene,camera);
+  const grip=atHelm?(realAvatarRoot?.visible?realHelmGrip:avatarRoot?.visible?modelHelmGrip:localHelmGrip):null;
+  if(grip){
+   const errors=grip.apply(boatVisual.wheel);
+   const playerRelative=boatVisual.root.worldToLocal(person.getWorldPosition(new T.Vector3()));
+   const hullRelative=boatVisual.root.quaternion.clone().invert().multiply(person.quaternion);
+   canvas.dataset.boatHelmGrip=JSON.stringify({representation:realAvatarRoot?.visible?"real":avatarRoot?.visible?"model":"local",errors:errors.map(e=>+e.toFixed(4)),anchor:playerRelative.toArray().map(e=>+e.toFixed(4)),orientation:hullRelative.toArray().map(e=>+e.toFixed(4)),pitch:+boatVisual.root.rotation.x.toFixed(4),roll:+boatVisual.root.rotation.z.toFixed(4),wheel:+boatVisual.wheel.rotation.z.toFixed(4)});
+  }else canvas.dataset.boatHelmGrip="null";
+  try{renderer.render(scene,camera)}finally{grip?.restore()}
   if(software&&fenceGl){if(renderFence)fenceGl.deleteSync(renderFence);renderFence=fenceGl.fenceSync(fenceGl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceIssuedAt=performance.now();if(renderFence)fenceGl.flush()}
   if(photoPose){routeDots.visible=routeWasVisible;routeEnd.visible=routeEndWasVisible}
   const cost=performance.now()-start;renderMsAverage=drawSamples===0?cost:renderMsAverage*.93+cost*.07;drawSamples++;
@@ -1270,7 +1286,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   const beforeMoveX=x,beforeMoveZ=z;
   const turn=clamp(Number(keys.right)-Number(keys.left)+stickX,-1,1),throttle=clamp(Number(keys.up)-Number(keys.down)-stickY,-1,1);let changed=false;
   if(boatRide){
-   const swimming=boatRide.kind==="swim";const q=swimming?swimStep(boatRide.pose,throttle,turn,dt):boatStep(boatRide.pose,throttle,turn,dt);boatRide.pose=q;x=q.x;z=q.z;yaw=q.yaw;speed=q.speed;
+   const swimming=boatRide.kind==="swim";const oldYaw=boatRide.pose.yaw,q=swimming?swimStep(boatRide.pose,throttle,turn,dt):boatStep(boatRide.pose,throttle,turn,dt);if(!swimming)helmSteer=helmWheelStep(helmSteer,oldYaw,q.yaw,dt);boatRide.pose=q;x=q.x;z=q.z;yaw=q.yaw;speed=q.speed;
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
    const bob=boatBob(x,z,now/1000,reduced);person.visible=true;
    if(swimming){
@@ -1278,9 +1294,10 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
     personPhase+=dt*(1.8+Math.abs(speed)*2);for(let i=0;i<2;i++){const phase=personPhase+i*Math.PI;legs[i].rotation.x=reduced?.06:Math.sin(phase)*.24;knees[i].rotation.x=.18;arms[i].rotation.x=reduced?-.75:-.65+Math.sin(phase)*.85;elbows[i].rotation.x=.25+Math.abs(Math.sin(phase))*.35}
     avatarMotion("Swim",dt,speed);canvas.dataset.playerMotion="Swimming";
    }else{
-    person.position.set(x+Math.sin(yaw)*.40,.30+bob.y,z+Math.cos(yaw)*.40);person.rotation.set(0,yaw,0);for(let i=0;i<2;i++){legs[i].rotation.x=0;knees[i].rotation.x=0;arms[i].rotation.x=.64;elbows[i].rotation.x=.40}avatarMotion("Sail",dt,0);canvas.dataset.playerMotion="Sailing";
+    // The render aligns the avatar to the same instantaneous hull matrix.
+    for(let i=0;i<2;i++){legs[i].rotation.x=0;knees[i].rotation.x=0;arms[i].rotation.x=.64;elbows[i].rotation.x=.40}avatarMotion("Sail",dt,0);canvas.dataset.playerMotion="Sailing";
    }
-   changed=Math.abs(speed)>.02||Math.hypot(x-beforeMoveX,z-beforeMoveZ)>.001||Boolean(swimming&&(!reduced||Math.abs(turn)>.01));
+   changed=Math.abs(speed)>.02||Math.hypot(x-beforeMoveX,z-beforeMoveZ)>.001||(!swimming&&Math.abs(helmSteer)>.003)||Boolean(swimming&&(!reduced||Math.abs(turn)>.01));
   }else if(walking){
    let dx=turn*Math.cos(walkAngle)-throttle*Math.sin(walkAngle),dz=-turn*Math.sin(walkAngle)-throttle*Math.cos(walkAngle);const moving=Math.hypot(dx,dz);
    const max=(arena.state.active?3.75*arena.speedMultiplier(keys.boost):keys.boost?6.8:3.3)*(now<glitchUntil?.48:1);if(jumpY>0||jumpV>0){jumpY=Math.max(0,jumpY+jumpV*dt-6.75*dt*dt);jumpV-=13.5*dt;if(jumpY===0)jumpV=0;changed=true}
@@ -1417,7 +1434,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
  function boardBoat(){
   if(disposed||boatRide||inside||photoPose||arena.state.status!=="idle"||!boatCanBoard(x,z,walking))return false;
   const restore={x,z,yaw,walkAngle,carOrbit};clear();clearGuide();invalidateTravel();jumpY=0;jumpV=0;top=false;inspect=false;framingCache=null;
-  boatRide={kind:"boat",pose:{...boatSpawn},restore};({x,z,yaw,speed}=boatRide.pose);walking=false;carOrbit=0;cameraPitch=0;person.visible=true;person.position.set(x,.30,z);person.rotation.y=yaw;paused=false;requestRender(true);publish();return true
+  helmSteer=0;boatRide={kind:"boat",pose:{...boatSpawn},restore};({x,z,yaw,speed}=boatRide.pose);walking=false;carOrbit=0;cameraPitch=0;person.visible=true;person.position.set(x,.30,z);person.rotation.y=yaw;paused=false;requestRender(true);publish();return true
  }
  function boardSwim(){
   if(disposed||boatRide||inside||photoPose||arena.state.status!=="idle"||!boatCanBoard(x,z,walking))return false;
@@ -1425,7 +1442,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   boatRide={kind:"swim",pose:{...swimSpawn},restore};({x,z,yaw,speed}=boatRide.pose);walking=false;carOrbit=0;cameraPitch=0;person.visible=true;const floatPose=swimVisual(0,0,reduced);person.position.set(x+Math.sin(yaw)*floatPose.offset,floatPose.y,z+Math.cos(yaw)*floatPose.offset);person.rotation.set(floatPose.pitch,yaw,0,"YXZ");canvas.dataset.swimFloatBlend="0.000";canvas.dataset.swimFloatY=floatPose.y.toFixed(3);paused=false;requestRender(true);publish();return true;
  }
  function returnBoat(){
-  if(!boatRide)return false;const old=boatRide;boatRide=null;canvas.dataset.swimFloatBlend="0.000";canvas.dataset.swimFloatY="";clear();clearGuide();invalidateTravel();({x,z,yaw,walkAngle,carOrbit}=old.restore);
+  if(!boatRide)return false;const old=boatRide;boatRide=null;helmSteer=0;canvas.dataset.swimFloatBlend="0.000";canvas.dataset.swimFloatY="";clear();clearGuide();invalidateTravel();({x,z,yaw,walkAngle,carOrbit}=old.restore);
   walking=true;person.visible=true;person.position.set(x,heightAt(x,z)+.13,z);person.rotation.set(0,yaw,0,"XYZ");speed=0;top=false;inspect=false;framingCache=null;cameraPitch=0;paused=false;requestRender(true);publish();return true
  }
  function dockBoat(){return Boolean(boatRide&&(boatRide.kind==="swim"?swimCanReturn(boatRide.pose):boatCanDock(boatRide.pose))&&returnBoat())}

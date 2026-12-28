@@ -6,7 +6,7 @@ import type {HarborBoat} from "@/lib/cityHarborBoatsData";
 // of tiny draw calls. It can be hidden independently when an existing HD slot
 // loads its licensed replacement. No textures, network, physics or interaction.
 type Vec=[number,number,number];
-export function createHarborBoat(p:HarborBoat,boatMat:T.MeshStandardMaterial){
+export function createHarborBoat(p:HarborBoat,boatMat:T.MeshStandardMaterial,playerHelm=false){
  const group=new T.Group();group.name="Fishing boat "+p.id;group.position.set(p.x,-.07,p.z);group.rotation.y=p.yaw;
  const chunks:T.BufferGeometry[]=[];const pos:number[]=[],col:number[]=[];
  const tint=new T.Color();const L=p.length,B=p.beam;let detailTriangles=0;
@@ -79,7 +79,7 @@ export function createHarborBoat(p:HarborBoat,boatMat:T.MeshStandardMaterial){
   box("#846e51",0,.51,z-L*.08,B*.4,.24,L*.16);
   detail(()=>{for(const side of [-1,1])box("#8b7354",side*B*.395,1.085,z,.05,.065,L*.35);});
  }else{
-  for(const z of [-L*.25,0,L*.20])box("#d4c19b",0,.43,z,B*.73,.10,.20);
+  for(const z of playerHelm?[-L*.25,L*.20]:[-L*.25,0,L*.20])box("#d4c19b",0,.43,z,B*.73,.10,.20);
  }
  // Simple bow deck box, aft storage and short upright mast; each is scaled
  // with boat length/beam and remains inside its own hull footprint.
