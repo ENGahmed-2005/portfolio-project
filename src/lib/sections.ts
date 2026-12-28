@@ -6,8 +6,8 @@ export const sections = {
     ar: { name: "معرض الأعمال التقليدي", label: "تصفّح الأعمال مباشرة", description: "معرض أعمال أحمد الكحلوت في تطوير الواجهات الأمامية، ومشاريعه وخبراته وطرق التواصل معه." },
   },
   explore: {
-    en: { name: "AMK Creative City", label: "Explore the city", description: "Explore a 3D coastal city inspired by Gaza and Ahmed Kahlout’s journey through engineering, frontend development, Khotwa, MenuPilot and Rukza." },
-    ar: { name: "مدينة AMK", label: "استكشف المدينة", description: "استكشف مدينة ساحلية تفاعلية ثلاثية الأبعاد مستوحاة من غزة، ومحطات مسيرة أحمد الكحلوت ومشاريعه: خطوة وMenuPilot ورُكزة." },
+    en: { name: "AMK Creative City", label: "Explore the city", description: "AMK Creative City is the interactive 3D coding portfolio of Ahmed Al-Kahlout, a PERN Stack developer from Gaza, Palestine. Explore Khotwa, MenuPilot, Rukza, his skills and CV." },
+    ar: { name: "AMK Creative City", label: "استكشف المدينة", description: "AMK Creative City مدينة برمجية تفاعلية ثلاثية الأبعاد وبورتفوليو أحمد الكحلوت، مطوّر PERN Stack من غزة، فلسطين. استكشف خطوة وMenuPilot ورُكزة ومهاراته وسيرته." },
   },
   process: {
     en: { name: "Interface lab", label: "Design & implementation", description: "Switch an order card between Arabic and English and explore the layout, reading order and number-formatting decisions behind a bilingual interface." },

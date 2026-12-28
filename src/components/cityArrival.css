@@ -90,7 +90,7 @@
 @media(max-width:950px){.arrival-world{transform:rotateX(var(--pitch)) rotateZ(var(--yaw)) scale(.87)}.city-arrival{padding:22px;gap:20px;min-height:465px}.arrival-model-view{height:300px}}
 @media(max-width:680px){
  .game-top-inner{min-height:50px;padding:6px 2px}.game-top-brand img{width:29px;height:29px}.game-top-brand small{display:none}.game-top-links{gap:9px;font-size:11px}.game-top-links .game-profile-long{display:none}
- .city-page-shell .city-home{padding-top:10px}.city-page-shell .city-intro{gap:4px;margin-bottom:8px}.city-page-shell .city-intro p:not(.overline){display:none}.city-page-shell .city-intro>a{display:none}.city-page-shell .city-intro h1{font-size:28px}
+ .city-page-shell .city-home{padding-top:10px}.city-page-shell .city-intro{gap:4px;margin-bottom:8px}.city-page-shell .city-intro p:not(.overline){display:block;font-size:11px;line-height:1.35;max-width:420px}.city-page-shell .city-intro>a{display:none}.city-page-shell .city-intro h1{font-size:28px}
  .city-arrival{grid-template-columns:minmax(0,1fr);gap:12px;padding:13px;min-height:0}
  .arrival-model-view{height:200px}.arrival-world{transform:rotateX(var(--pitch)) rotateZ(var(--yaw)) scale(.61)}
  .arrival-model-coordinates{display:none}.arrival-model-caption{padding:2px 0 6px;font-size:9px}.arrival-model-controls button{min-height:30px;min-width:34px}.arrival-model-controls{font-size:10px;gap:5px}

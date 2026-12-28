@@ -24,8 +24,8 @@ const projectSeoTitles: Record<ProjectSlug, Record<Language, string>> = {
 const sectionSeoTitles: Record<SectionSlug, Record<Language, string>> = {
   profile: { en: copy.en.title, ar: copy.ar.title },
   explore: {
-    en: "AMK Creative City | Interactive Portfolio | Ahmed Kahlout",
-    ar: "مدينة AMK | بورتفوليو أحمد الكحلوت التفاعلي",
+    en: "AMK Creative City | Ahmed Al-Kahlout · PERN Developer",
+    ar: "AMK Creative City | بورتفوليو أحمد الكحلوت التفاعلي",
   },
   process: {
     en: "Bilingual UI Design Process | Ahmed Kahlout",
@@ -181,26 +181,68 @@ export function structuredData(lang: Language, slug?: PageSlug) {
   const url = absolute(pagePath(lang, canonicalSlug(slug)));
   if (!slug || !isProjectSlug(slug)) {
     const city = !slug || slug === "explore";
+    if (city) {
+      const personId = person["@id"];
+      const websiteId = absolute("/#website");
+      const cityId = absolute("/#creative-city");
+      const cityTitle = "AMK Creative City";
+      const cityAbout = sections.explore.en.description;
+      return {
+        "@context": "https://schema.org",
+        "@graph": [
+          person,
+          {
+            "@type": "WebSite",
+            "@id": websiteId,
+            name: cityTitle,
+            alternateName: "Ahmed Al-Kahlout’s interactive portfolio",
+            url: absolute("/"),
+            inLanguage: ["en", "ar"],
+            publisher: { "@id": personId },
+          },
+          {
+            "@type": "CreativeWork",
+            "@id": cityId,
+            name: cityTitle,
+            alternateName: ["مدينة AMK الإبداعية", "AMK Creative City by Ahmed Al-Kahlout"],
+            description: cityAbout,
+            url: absolute("/"),
+            inLanguage: ["en", "ar"],
+            creator: { "@id": personId },
+            image: absolute("/media/amk-creative-city.webp"),
+            genre: "Interactive developer portfolio",
+          },
+          {
+            "@type": "CollectionPage",
+            "@id": url,
+            url,
+            inLanguage: lang,
+            name: seoTitle(lang, slug),
+            description: seoDescription(lang, slug),
+            author: { "@id": personId },
+            isPartOf: { "@id": websiteId },
+            mainEntity: { "@id": cityId },
+            hasPart: [
+              { "@type": "WebPage", url: absolute(pagePath(lang, "profile")), name: sections.profile[lang].name },
+              ...stops.map(({ id }) => ({
+                "@type": "WebPage",
+                url: absolute(pagePath(lang, id)),
+                name: stopName(lang, id),
+              })),
+            ],
+          },
+        ],
+      };
+    }
     return {
       "@context": "https://schema.org",
-      "@type": slug === "experience" ? "AboutPage" : city ? "CollectionPage" : "WebPage",
+      "@type": slug === "experience" ? "AboutPage" : "WebPage",
       "@id": url,
       url,
       inLanguage: lang,
       name: seoTitle(lang, slug),
       description: seoDescription(lang, slug),
       author: person,
-      ...(city && {
-        mainEntity: person,
-        hasPart: [
-          { "@type": "WebPage", url: absolute(pagePath(lang, "profile")), name: sections.profile[lang].name },
-          ...stops.map(({ id }) => ({
-            "@type": "WebPage",
-            url: absolute(pagePath(lang, id)),
-            name: stopName(lang, id),
-          })),
-        ],
-      }),
     };
   }
 

@@ -230,7 +230,7 @@ export function CaseStudy({ lang, slug, research }: { lang: Language; slug: Proj
         <dl>{p.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </section>
       {slug === "menupilot" && <section className="evidence-row" aria-label={c.evidenceLabel}><span>{c.evidenceLabel}</span><a href="https://taqat.academy/showcase/cmqqm72sv0001js04n8mkyqbz">{lang === "en" ? "TAQAT CodeMap project showcase" : "معرض مشاريع طاقات CodeMap"}<Icon name="external" /></a><a href="https://menupilot-lilac.vercel.app/">{lang === "en" ? "Web preview (in development)" : "معاينة الويب (قيد التطوير)"}<Icon name="external" /></a><a href="https://github.com/ENGahmed-2005/menuPilot-">{lang === "en" ? "Source repository" : "مستودع الكود"}<Icon name="external" /></a></section>}
-      {slug === "khotwa" && <section className="evidence-row" aria-label={c.evidenceLabel}><span>{c.evidenceLabel}</span><a href="https://github.com/ENGahmed-2005/Khotwa-Downloads/releases">{lang === "en" ? "Android test-release archive" : "أرشيف إصدارات Android التجريبية"}<Icon name="external" /></a></section>}
+      {slug === "khotwa" && <section className="evidence-row" aria-label={c.evidenceLabel}><span>{c.evidenceLabel}</span><a href="https://khotwa-education.vercel.app/">{lang === "en" ? "Public project website (in development)" : "موقع المشروع (قيد التطوير)"}<Icon name="external" /></a><a href="https://github.com/ENGahmed-2005/Khotwa-Downloads/releases">{lang === "en" ? "Android test-release archive" : "أرشيف إصدارات Android التجريبية"}<Icon name="external" /></a></section>}
       <div className="case-notes">
         <section><h2>{c.context}</h2><p>{p.brief}</p></section><section><h2>{c.decision}</h2><p>{p.decision}</p></section>
       </div>
