@@ -54,6 +54,7 @@ import {studioCameraObstacles,studioSite} from "@/lib/cityAMKStudioData";
 import {addCitySchoolCourtyard} from "./citySchoolCourtyard";
 import {addCityCafeTerrace} from "./cityCafeTerrace";
 import {makeFacadePbr,type PbrPair} from "./cityFacadePbr";
+import {canalReflectionBoxes,selectCanalReflectionBoxes} from "@/lib/cityCanalReflection";
 import {addCityResidentialCorner,isResidentialCorner} from "./cityResidentialCorner";
 import {addCityWelcomePavilion} from "./cityWelcomePavilion";
 import {welcomePavilionObstacles} from "@/lib/cityWelcomePavilionData";
@@ -199,6 +200,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function cyl(color:string,x:number,y:number,z:number,r:number,h:number,parent:T.Object3D=scene){return mesh(cylG,color,x,y,z,r,h,r,parent)}
  const grass="#a4a57a",sand="#d5ba91",walk="#c5bca9",road="#505553";
  const waterSurfaces:ReturnType<typeof createCityWater>[]=[];let waterClock=initialWaterClock;
+ const canalReflectors:{water:ReturnType<typeof createCityWater>;z:number;boxes:ReturnType<typeof canalReflectionBoxes>;key:string}[]=[];let reflectX=Infinity,reflectZ=Infinity,reflectOn=false;
  type PropKind="palm"|"olive"|"boat";
  const cameraTrees:CameraTree[]=[];const streetCameraTrunks=new Map<string,number>();const localFoliage:ReturnType<typeof addStreetTree>["foliage"][]=[];
  const detailedProps:{kind:PropKind;x:number;z:number;scale:number;rotation:number;fallback:T.Group;baseY?:number;model?:T.Group;foliage?:{node:T.Object3D;trunk:T.Object3D|undefined;bounds:FoliageBounds;hidden:boolean;restX:number;restZ:number}}[]=[];
@@ -277,7 +279,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const grades=addCityHillRoads(scene,mats(road),mats("#d5c6a5"),mats("#cfc4aa"));canvas.dataset.gradedRoadTriangles=String(grades.triangles);canvas.dataset.gradedRoadPatches=String(grades.patches);
  for(const channel of canals){
   const water=createCityWater({quality:callbacks.quality,channel:{z:channel.z,width:channel.width},deepColor:"#28616f",shallowColor:"#78ada5"});
-  waterSurfaces.push(water);const plane=new T.Mesh(new T.PlaneGeometry(worldWidth,channel.width),water.material);plane.rotation.x=-Math.PI/2;plane.position.set(centerX,.159,channel.z);scene.add(plane);
+  waterSurfaces.push(water);canalReflectors.push({water,z:channel.z,boxes:canalReflectionBoxes([...regularBuildings,...places],channel),key:""});const plane=new T.Mesh(new T.PlaneGeometry(worldWidth,channel.width),water.material);plane.rotation.x=-Math.PI/2;plane.position.set(centerX,.159,channel.z);scene.add(plane);
   for(const bx of bridges){
    const w=bx===0?12:5.5,landmarkCrossing=isCanalCrossing(bx,channel.z);box(landmarkCrossing?road:"#657072",bx,.18,channel.z,w,.1,channel.width+1.35,scene,false);
    if(landmarkCrossing){for(const dz of [-1.65,1.65])box("#dbc79d",bx,.243,channel.z+dz,.13,.023,1.35,scene,false);for(const side of [-1,1])box("#cfc4aa",bx+side*5.45,.243,channel.z,.10,.023,channel.width+1.30,scene,false);}
@@ -1004,6 +1006,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   fenceGl.deleteSync(renderFence);renderFence=null;return true;
  }
  let lastCharacterShadowKey="",lastCharacterShadowAt=-Infinity,lastWorldVisualTime=0;
+ function updateCanalReflections(){const enabled=highQuality&&!inside&&!top&&Number.isFinite(camera.position.x)&&Number.isFinite(camera.position.z),px=camera.position.x,pz=camera.position.z;if(enabled===reflectOn&&Math.hypot(px-reflectX,pz-reflectZ)<3)return;reflectX=px;reflectZ=pz;reflectOn=enabled;let total=0;for(const layer of canalReflectors){const boxes=enabled?selectCanalReflectionBoxes(layer.boxes,{x:px,z:pz},layer.z):[];const key=boxes.map(v=>v.id).join("|");if(key!==layer.key){layer.key=key;layer.water.setReflectors(boxes)}total+=boxes.length}canvas.dataset.canalReflectionMode=total?"bounded-building-rays":"sky-only";canvas.dataset.canalReflectionBoxes=String(total);}
  function draw(){
   const prepareStart=performance.now();applyPendingViewport();
   seaTourMarker.visible=Boolean(seaTourTarget&&boatRide?.kind==="boat"&&!photoPose);
@@ -1024,7 +1027,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const atHelm=boatRide?.kind==="boat";const boatFx=boatVisual.update(atHelm?boatRide!.pose:boatSpawn,boatClock.seconds,atHelm,reduced,Boolean(photoPose)||paused||top,helmSteer);
   if(atHelm)alignHelmOperator(person,boatVisual.root);
   canvas.dataset.boatHelmSteering=(atHelm?helmSteer:0).toFixed(3);canvas.dataset.boatHelmPhase=boatClock.seconds.toFixed(3);
-  canvas.dataset.boatWakeVisible=String(boatFx.wakeVisible);canvas.dataset.boatWakeStatic=String(boatFx.staticWake);canvas.dataset.boatWakeReverse=String(boatFx.reverseWake);canvas.dataset.boatWakeYaw=boatFx.wakeYaw.toFixed(4);canvas.dataset.boatWakePhase=boatFx.wakePhase.toFixed(3);canvas.dataset.boatWakeOffset=boatFx.wakeOffset.toFixed(2);const wakeStrength=swimWake.update(boatRide?.kind==="swim"?boatRide.pose:null,performance.now()/1000,reduced||Boolean(photoPose)||paused);canvas.dataset.swimWakeStrength=wakeStrength.toFixed(3);setCamera();prepareNeighbours?.();prepareLocalResidents();
+  canvas.dataset.boatWakeVisible=String(boatFx.wakeVisible);canvas.dataset.boatWakeStatic=String(boatFx.staticWake);canvas.dataset.boatWakeReverse=String(boatFx.reverseWake);canvas.dataset.boatWakeYaw=boatFx.wakeYaw.toFixed(4);canvas.dataset.boatWakePhase=boatFx.wakePhase.toFixed(3);canvas.dataset.boatWakeOffset=boatFx.wakeOffset.toFixed(2);const wakeStrength=swimWake.update(boatRide?.kind==="swim"?boatRide.pose:null,performance.now()/1000,reduced||Boolean(photoPose)||paused);canvas.dataset.swimWakeStrength=wakeStrength.toFixed(3);setCamera();updateCanalReflections();prepareNeighbours?.();prepareLocalResidents();
   if(residentConversationId||lastResidentConversationId){
    const rows=visibleResidents();let facing:unknown=null;
    for(const row of rows)if(row.path.id===residentConversationId||row.path.id===lastResidentConversationId){const engaged=row.path.id===residentConversationId;row.root.rotation.y=pedestrianFacingYaw(row.path,row.state,{x,z},engaged);if(engaged)facing={id:row.path.id,x:row.path.x,z:row.state.z,yaw:row.root.rotation.y,playerX:x,playerZ:z}}

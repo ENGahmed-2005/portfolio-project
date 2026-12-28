@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-canal-reflect-'));
+try{
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityCanalReflection.ts','src/components/cityWater.ts','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
+ const {canalReflectionBoxes,selectCanalReflectionBoxes,reflectRayBox,CANAL_REFLECTION_LIMIT,CANAL_REFLECTION_RANGE}=require(path.join(dir,'lib','cityCanalReflection.js'));
+ const buildings=[{x:2,z:9,w:4,d:4,h:5,color:'#d0b49f',id:'near'},{x:0,z:0,w:3,d:3,h:6,color:'#ffffff',id:'overlap'},{x:1,z:-10,w:5,d:5,h:4,color:'#b29c7f',id:'opposite'},{x:3,z:8,w:3,d:3,h:7,color:'#888888',damaged:true},...Array.from({length:20},(_,i)=>({x:5+i*3,z:9,w:3,d:4,h:5,color:'#c3b5a2',id:'test'+i}))];
+ const boxes=canalReflectionBoxes(buildings,{z:0,width:5});assert(!boxes.some(x=>x.id==='overlap'));assert(boxes.length===22);assert.equal(selectCanalReflectionBoxes(boxes,{x:1,z:4},0).length,CANAL_REFLECTION_LIMIT);assert.equal(selectCanalReflectionBoxes(boxes,{x:1,z:40},0).length,0);assert.equal(selectCanalReflectionBoxes(boxes,{x:1000,z:4},0).length,0);assert.equal(selectCanalReflectionBoxes(boxes,{x:1,z:4},0)[0].id,'near');
+ const b=boxes[0];assert.equal(reflectRayBox([2,.3,0],[0,.1,1],b),7);assert.equal(reflectRayBox([2,.3,0],[0,.1,-1],b),null);assert.equal(reflectRayBox([10,.3,0],[0,.1,1],b),null);assert.equal(reflectRayBox([2,.3,0],[0,1,0],b),null);assert.equal(reflectRayBox([2,.3,0],[0,1,1],b),null);assert.equal(reflectRayBox([2,.3,0],[0,.1,1],b,5),null);
+ const {createCityWater}=require(path.join(dir,'components','cityWater.js'));const canal=createCityWater({channel:{z:0,width:5},quality:true}),sea=createCityWater({quality:true,shoreX:-142});
+ canal.setReflectors(boxes);assert.equal(canal.material.uniforms.uReflectCount.value,8);assert.deepEqual(canal.material.uniforms.uReflectMin.value[0].toArray(),b.min);assert.equal(canal.material.uniforms.uReflectTint.value[0].getHexString(),'d0b49f');sea.setReflectors(boxes);assert.equal(sea.material.uniforms.uReflectCount.value,0);canal.setReflectors([]);assert.equal(canal.material.uniforms.uReflectCount.value,0);canal.dispose();sea.dispose();
+ console.log('Bounded',CANAL_REFLECTION_LIMIT,'original canal boxes, max ray range',CANAL_REFLECTION_RANGE,'m, slab hits & misses, bank exclusions, quality uniforms, sea exclusion passed.');
+}finally{fs.rmSync(dir,{recursive:true,force:true})}

@@ -3,7 +3,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-water-rain-'));
 try{
  execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/components/cityWater.ts','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
- const {createCityWater}=require(path.join(dir,'cityWater.js'));
+ const {createCityWater}=require(path.join(dir,'components','cityWater.js'));
  const waters=[createCityWater({shoreX:-142}),createCityWater({channel:{z:25,width:5}}),createCityWater({foam:false})];
  for(const w of waters){
   const u=w.material.uniforms;assert.equal(u.uRain.value,0);assert.equal(u.uTime.value,0);

@@ -1,4 +1,5 @@
 import * as T from "three";
+import {CANAL_REFLECTION_LIMIT,CANAL_REFLECTION_RANGE,type CanalReflectionBox} from "../lib/cityCanalReflection";
 
 export type CityWaterOptions = {
   quality?: boolean;
@@ -19,6 +20,7 @@ export type CityWater = {
   setRain: (rain: boolean) => void;
   setSky: (sky: T.Texture | null) => void;
   setSunDirection: (dir: T.Vector3) => void;
+  setReflectors: (boxes:readonly CanalReflectionBox[])=>void;
   setAtmosphere: (sky:T.ColorRepresentation,sun:T.ColorRepresentation) => void;
   dispose: () => void;
 };
@@ -48,6 +50,10 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uSky: { value: new T.Color("#a8c6d0") },
       uSkyMap: { value: null },
       uUseSkyMap: { value: 0 },
+      uReflectCount:{value:0},
+      uReflectMin:{value:Array.from({length:CANAL_REFLECTION_LIMIT},()=>new T.Vector3())},
+      uReflectMax:{value:Array.from({length:CANAL_REFLECTION_LIMIT},()=>new T.Vector3())},
+      uReflectTint:{value:Array.from({length:CANAL_REFLECTION_LIMIT},()=>new T.Color())},
       uSun: { value: new T.Color("#ffe9c0") },
       uSunDir: {value: new T.Vector3(.792,.198,.577).normalize()},
       uFoamColor: { value: new T.Color("#e4f3df") },
@@ -79,7 +85,20 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
       uniform vec3 uDeep, uShallow, uSky, uSun, uFoamColor, uSunDir;
       uniform sampler2D uSkyMap;
       uniform float uUseSkyMap;
+      uniform int uReflectCount;
+      uniform vec3 uReflectMin[${CANAL_REFLECTION_LIMIT}],uReflectMax[${CANAL_REFLECTION_LIMIT}],uReflectTint[${CANAL_REFLECTION_LIMIT}];
       #include <fog_pars_fragment>
+      // One bounded reflected ray against coarse scene-derived box silhouettes.
+      // No second camera, shadow rays, screen-space pass or reflected characters.
+      float reflectedBoxDistance(vec3 o,vec3 dir,vec3 low,vec3 high){
+        vec3 signD=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir));
+        vec3 inv=1.0/(signD*max(abs(dir),vec3(.00001)));
+        vec3 a=(low-o)*inv,b=(high-o)*inv;
+        vec3 nearHit=min(a,b),farHit=max(a,b);
+        float t0=max(.04,max(nearHit.x,max(nearHit.y,nearHit.z)));
+        float t1=min(${CANAL_REFLECTION_RANGE.toFixed(1)},min(farHit.x,min(farHit.y,farHit.z)));
+        return t0<=t1?t0:${(CANAL_REFLECTION_RANGE+1).toFixed(1)};
+      }
       // Fade unresolved wave frequencies by their actual fragment footprint.
       // This preserves near-water detail without distant horizon moire.
       float waveAA(float phase){return 1.0-smoothstep(0.64,3.14159,fwidth(phase));}
@@ -180,6 +199,21 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
           reflected=reflected/(vec3(1.0)+reflected);
           sky=mix(sky,reflected,.83);
         }
+        if(uQuality>.5&&uCanal>.5&&uReflectCount>0&&horizontalDistance<38.){
+          vec3 R=normalize(reflect(-V,N));
+          float nearest=${CANAL_REFLECTION_RANGE.toFixed(1)};vec3 tint=sky;
+          vec3 o=vWorld+vec3(0.,.035,0.);
+          for(int i=0;i<${CANAL_REFLECTION_LIMIT};i++){
+            if(i>=uReflectCount)break;
+            float hit=reflectedBoxDistance(o,R,uReflectMin[i],uReflectMax[i]);
+            if(hit<nearest){nearest=hit;tint=uReflectTint[i];}
+          }
+          // Broad reflected silhouettes soften with distance and wave slope.
+          // Near the horizon low contrast keeps the original water palette.
+          float mask=(1.0-smoothstep(22.,${CANAL_REFLECTION_RANGE.toFixed(1)},nearest))*(1.0-smoothstep(24.,38.,horizontalDistance));
+          vec3 facade=tint*mix(.65,.14,uNight)+sky*.18;
+          sky=mix(sky,facade,.76*mask);
+        }
         water *= mix(1.0,0.33,uNight);
         water = mix(water,sky,reflection);
         vec3 L = normalize(mix(uSunDir,vec3(-0.40,0.66,-0.55),uNight));
@@ -264,6 +298,7 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
     setRain(rain) { uniforms.uRain.value=rain?1:0; },
     setSky(sky) { uniforms.uSkyMap.value=sky;uniforms.uUseSkyMap.value=sky?1:0; },
     setSunDirection(dir) { uniforms.uSunDir.value.copy(dir).normalize(); },
+    setReflectors(boxes){const n=channel?Math.min(boxes.length,CANAL_REFLECTION_LIMIT):0;uniforms.uReflectCount.value=n;for(let i=0;i<n;i++){uniforms.uReflectMin.value[i].fromArray(boxes[i].min);uniforms.uReflectMax.value[i].fromArray(boxes[i].max);uniforms.uReflectTint.value[i].set(boxes[i].color);}},
     setAtmosphere(sky,sun){uniforms.uSky.value.set(sky);uniforms.uSun.value.set(sun)},
     dispose() {
       material.dispose();
