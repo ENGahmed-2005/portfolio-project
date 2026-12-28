@@ -72,6 +72,7 @@ import {stepResidentGlance} from "@/lib/cityResidentGlance";
 import {applyPortraitToPlayer} from "./cityPortraitAvatar";
 import {makeAvatarJumpClip,makeAvatarHelmClip,makeAvatarSwimClip} from "./cityAvatarJump";
 import {addCityWayfinding} from "./cityWayfinding";
+import {addCityStationMarkers} from "./cityStationMarkers";
 import {wayfindingCameraObstacles} from "@/lib/cityWayfinding";
 import {addCityStreetFinish} from "./cityStreetFinish";
 import {createCityCoastalBirds} from "./cityCoastalBirds";
@@ -430,10 +431,9 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   }
   const bay=p.bay;box("#c9a763",bay[0],.175,bay[1],1.7,.04,1.7,scene,false);
   if(p.id!=="experience"&&p.id!=="process"&&p.id!=="rukza"&&p.id!=="skills"&&p.id!=="archive"&&p.id!=="services")benches(p.x+side*1.5,p.z+p.d/2+1.1);
-  // marker post by road
-  const markerZ=bay[1]+(p.id==="khotwa"?-1.35:1.35);cyl("#857a61",bay[0]-side*.6,.72,markerZ,.08,1.25);
-  box(p.color,bay[0]-side*.6,1.4,markerZ,.65,.34,.65);
  }
+ const stationMarkerVisual=addCityStationMarkers(scene);surfaceTextures.push(...stationMarkerVisual.textures);
+ canvas.dataset.stationMarkers=JSON.stringify({count:stationMarkerVisual.count,faces:stationMarkerVisual.faces,triangles:stationMarkerVisual.triangles,batches:stationMarkerVisual.batches});
  const garage=addCityGarageForecourt(scene);surfaceTextures.push(...garage.textures);canvas.dataset.garageTriangles=String(garage.stats.triangles);
  const commons=addCityCommons(scene,Boolean(callbacks.quality),streetTreeMaterials.leaves);surfaceTextures.push(...commons.textures);waterSurfaces.push(commons.water);canvas.dataset.commonsTriangles=String(commons.stats.triangles);canvas.dataset.commonsLeafCards=String(commons.setPlantDetail(Boolean(callbacks.quality)));canvas.dataset.commonsVisible="yes";
  const workshop=addCityServicesWorkshop(scene);surfaceTextures.push(...workshop.textures);canvas.dataset.workshopTriangles=String(workshop.stats.triangles);canvas.dataset.workshopVisible="yes";
