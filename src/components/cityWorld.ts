@@ -432,7 +432,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const studio=addCityAMKStudio(scene);surfaceTextures.push(...studio.textures);canvas.dataset.studioTriangles=String(studio.stats.triangles);canvas.dataset.studioVisible="yes";
  const welcome=addCityWelcomePavilion(scene);surfaceTextures.push(...welcome.textures);canvas.dataset.welcomeTriangles=String(welcome.stats.triangles);
  const school=addCitySchoolCourtyard(scene);surfaceTextures.push(...school.textures);canvas.dataset.schoolTriangles=String(school.stats.triangles);
- const cafeTerrace=addCityCafeTerrace(scene);surfaceTextures.push(...cafeTerrace.textures);canvas.dataset.cafeTerraceTriangles=String(cafeTerrace.stats.triangles);
+ const cafeTerrace=addCityCafeTerrace(scene);surfaceTextures.push(...cafeTerrace.textures);canvas.dataset.cafeTerraceTriangles=String(cafeTerrace.stats.triangles);canvas.dataset.cafeFacade=cafeTerrace.stats.facade;canvas.dataset.cafeFacadeTriangles=String(cafeTerrace.stats.facadeTriangles);canvas.dataset.cafeFacadeBatches=String(cafeTerrace.stats.facadeBatches);
  const windowsMat=new T.MeshStandardMaterial({color:"#567c77",roughness:.8,emissive:"#ffc267",emissiveIntensity:0});
  nightWindows.forEach(x=>x.material=windowsMat);
  // Original bilingual AMK gateway retains the existing traversal envelope.

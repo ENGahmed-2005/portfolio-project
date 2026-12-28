@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {cafeAwningOffset,CAFE_AWNING_MAX_OFFSET} from "../lib/cityCafeAwning";
+import {createCafeFacade} from "./cityCafeFacade";
 
 // Original fictional storefront for the MenuPilot project, not a reconstruction.
 // Only these furniture footprints require collision; canopy is overhead.
@@ -160,5 +161,6 @@ export function addCityCafeTerrace(scene:T.Object3D){
   windState={active,phase,strength:power,max:maximum,sample:fabricPosition.getX(sampleIndex)-original[sampleIndex*3],moved,vertices:fabricPosition.count,anchors};
   return windState;
  }
- return {group,textures:atlas?[atlas]:[],stats:{triangles,batches},obstacles:cafeTerraceObstacles,updateWind};
+ const facade=createCafeFacade();group.add(facade.root);
+ return {group,textures:[...(atlas?[atlas]:[]),...facade.textures],stats:{triangles:triangles+facade.triangles,batches:batches+facade.batches,facadeTriangles:facade.triangles,facadeBatches:facade.batches,facade:facade.detail},obstacles:cafeTerraceObstacles,updateWind};
 }
