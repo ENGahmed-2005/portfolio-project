@@ -15,7 +15,7 @@ with sync_playwright() as p:
   page.goto(BASE+('/ar/' if lang=='ar' else '/'),wait_until='domcontentloaded')
   page.locator('[data-city-start="lite"]').click(timeout=90000);stage=page.locator('.city-stage');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]');expect(cv).to_have_attribute('data-host-count','6');expect(cv).to_have_attribute('data-host-motion-id','wave')
   before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
-  page.get_by_role('button',name='انتقال سريع إلى مدرسة خطوة' if lang=='ar' else 'Quick visit Khotwa school',exact=True).click();expect(cv).to_have_attribute('data-host-motion-id','nabta')
+  page.get_by_role('button',name='انتقال سريع إلى مدرسة خطوة' if lang=='ar' else 'Quick visit Khotwa school',exact=True).click();expect(cv).to_have_attribute('data-host-motion-id','nabta',timeout=90000);expect(cv).to_have_attribute('data-player-x','7.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','29.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   stage.scroll_into_view_if_needed();page.wait_for_timeout(300);a=state(cv);shot(page,f'{lang}-nabta-pose-a.png')
   samples=[a]
   for _ in range(7):page.wait_for_timeout(290);samples.append(state(cv))

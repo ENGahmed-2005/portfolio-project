@@ -19,6 +19,7 @@ with sync_playwright() as p:
  saved=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
  for host,(_,ar,_,_) in ROUTES.items():
   page.get_by_role('button',name='انتقال سريع إلى '+ar,exact=True).click()
+  x,z={'nabta':('7.00','29.00'),'midad':('-8.00','-5.00'),'vector':('49.00','67.00'),'wasl':('9.00','-35.00')}[host];expect(cv).to_have_attribute('data-player-x',x,timeout=90000);expect(cv).to_have_attribute('data-player-z',z,timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);expect(cv).to_have_attribute('data-host-motion-id',host,timeout=90000)
   expect(page.locator('.host-talk')).to_be_visible(timeout=30000);stage.scroll_into_view_if_needed();shot(page,f'ar-{host}-world.png')
   stage.focus();page.keyboard.press('t');expect(cv).to_have_attribute('data-simulation-paused','true');check_topics(page,host,'ar');expect(cv).to_have_attribute('data-simulation-paused','false')
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==saved
