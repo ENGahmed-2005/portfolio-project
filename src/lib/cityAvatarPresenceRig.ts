@@ -18,5 +18,5 @@ export function createAvatarPresenceRig(root:T.Object3D,body:T.Object3D){
   chestBase.copy(chest!.quaternion);headBase.copy(head!.quaternion);
   body.getWorldQuaternion(bodyQ);rotate(chest!,xAxis,pose.pitch);rotate(chest!,zAxis,pose.roll);rotate(head!,yAxis,pose.headYaw);applied=true;
  }
- return {restore,apply};
+ return {restore,apply,headAngle:()=>applied?head.quaternion.angleTo(headBase):0};
 }

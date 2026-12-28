@@ -26,7 +26,7 @@ with sync_playwright() as p:
   if tier=='hd':
    for key,val in [('data-pbr-materials','4'),('data-avatar-model','animated-human'),('data-car-model','tesla-roadster')]:expect(cv).to_have_attribute(key,val,timeout=120000)
   progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
-  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00');expect(cv).to_have_attribute('data-player-z','44.00')
+  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   back=photo(page,cv,tier+'-back.png',0,4,2,35);front=photo(page,cv,tier+'-front.png',180,4,2,35)
   if not os.environ.get('CITY_AVATAR_BASELINE'):
    assert back['rig']=='portrait-jointed-v99' and front['rig']=='portrait-jointed-v99'

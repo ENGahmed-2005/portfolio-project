@@ -62,6 +62,7 @@ import {idleCityMotion,measureCityMotion,cityWalkAnimation,stepWalkingHeading} f
 import {avatarCadence,airbornePose,residentWalkCadence} from "@/lib/cityAvatarMotion";
 import {RESIDENT_CACHE_LIMIT,residentCacheVictim} from "@/lib/cityResidentCache";
 import {neutralAvatarPresence,stepAvatarPresence} from "@/lib/cityAvatarPresence";
+import {NEUTRAL_PLAYER_ATTENTION,stepPlayerAttention,type PlayerAttention} from "@/lib/cityPlayerAttention";
 import {createAvatarPresenceRig} from "@/lib/cityAvatarPresenceRig";
 import {advanceResidentGreeting,initialResidentGreetingClock,residentGreetingPose,RESIDENT_GREETING_DURATION} from "@/lib/cityResidentGreeting";
 import {createResidentGreetingRig} from "@/lib/cityResidentGreetingRig";
@@ -685,6 +686,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  }
 
  let motion=idleCityMotion;
+ let playerAttention:PlayerAttention=NEUTRAL_PLAYER_ATTENTION;
  let presence=neutralAvatarPresence(yaw),presenceRig:ReturnType<typeof createAvatarPresenceRig>=null,lastPresenceDraw=0;
  function reportAvatarPresence(active:boolean){
   const key=[presence.pitch,presence.roll,presence.headYaw].map(v=>(v*180/Math.PI).toFixed(2)).join(",");
@@ -694,7 +696,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function resetAvatarPresence(){presenceRig?.restore();presence=neutralAvatarPresence(yaw);lastPresenceDraw=0;reportAvatarPresence(false)}
 
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
- function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;walkStepX=0;walkStepZ=0;resetAvatarPresence();resetSteering()}
+ function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;walkStepX=0;walkStepZ=0;playerAttention=NEUTRAL_PLAYER_ATTENTION;resetAvatarPresence();resetSteering()}
  let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;let walkStepX=0,walkStepZ=0;
  const characterSurface=createCharacterSurface();
  const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number;gazeRig:ReturnType<typeof createAvatarPresenceRig>;greetingRig:ReturnType<typeof createResidentGreetingRig>};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>(),residentGlances=new Map<string,number>();let residentCacheTick=0,residentCacheEvictions=0;
@@ -755,7 +757,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   // translation, physics, camera or leg/foot animation is changed.
   if(real&&presenceRig&&walking&&!boatRide&&!inside&&!photoPose&&!paused&&!top&&!reduced&&qualityTier!=="lite"&&(name==="Idle"||name==="Walk"||name==="Run")){
    const old=presence;presence=stepAvatarPresence(old,{heading:yaw,look:walkAngle,speed:achievedSpeed,dt,enabled:true});
-   presenceRig.apply(presence);reportAvatarPresence(true);
+   presenceRig.apply({...presence,headYaw:clamp(presence.headYaw+playerAttention.yaw,-.48,.48)});reportAvatarPresence(true);
    const changed=Math.abs(old.pitch-presence.pitch)+Math.abs(old.roll-presence.roll)+Math.abs(old.headYaw-presence.headYaw);
    if(changed>.004&&performance.now()-lastPresenceDraw>100){lastPresenceDraw=performance.now();forceDraw=true}
   }else if(canvas.dataset.avatarPresenceActive!=="false")resetAvatarPresence();
@@ -1052,7 +1054,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   // Only sample on frames already requested by the world. The same visual
   // clock freezes during photo/pause; primary pose and movement still own limbs.
   const idle=cityIdlePose(waterClock.seconds,!reduced&&walking&&!boatRide&&!top&&person.visible&&localAvatar.root.visible&&Math.abs(motion.speed)<.12&&jumpY<=.001);
-  localTorso.scale.z=idleTorsoDepth*(1+idle.breath);localPortrait.rotation.y=idleHeadYaw+idle.look;localPortrait.rotation.z=idleHeadTilt+idle.tilt;
+  const attentionVisible=!reduced&&walking&&!boatRide&&!inside&&!top&&person.visible;
+  const gaze=attentionVisible?playerAttention:NEUTRAL_PLAYER_ATTENTION;
+  localTorso.scale.z=idleTorsoDepth*(1+idle.breath);localPortrait.rotation.y=idleHeadYaw+idle.look*(1-Math.min(1,Math.abs(gaze.yaw)/.15))+gaze.yaw;localPortrait.rotation.z=idleHeadTilt+idle.tilt;
+  const localGaze=localAvatar.root.visible&&person.visible;
+  const appliedGaze=attentionVisible?(localGaze?localPortrait.rotation.y-idleHeadYaw:presenceRig?.headAngle()??0):0;
+  const attentionState=JSON.stringify({target:gaze.target,degrees:+(gaze.yaw*180/Math.PI).toFixed(2),appliedDegrees:+(appliedGaze*180/Math.PI).toFixed(2),representation:localGaze?"local":realAvatarRoot?.visible?"hd":"fallback"});
+  if(canvas.dataset.playerAttention!==attentionState)canvas.dataset.playerAttention=attentionState;
   canvas.dataset.localIdlePose=[idle.breath,idle.look,idle.tilt].map(v=>v.toFixed(4)).join(",");
   const awning=cafeTerrace.updateWind(waterClock.seconds,cafeAwningWind(weatherMode,reduced),!inside&&!top&&Math.hypot(x-11,z)<52);
   canvas.dataset.cafeAwningWind=awning.active?"active":"still";canvas.dataset.cafeAwningPhase=awning.phase.toFixed(3);canvas.dataset.cafeAwningStrength=awning.strength.toFixed(2);canvas.dataset.cafeAwningMax=awning.max.toFixed(5);canvas.dataset.cafeAwningSample=awning.sample.toFixed(5);canvas.dataset.cafeAwningMoved=String(awning.moved);canvas.dataset.cafeAwningVertices=String(awning.vertices);canvas.dataset.cafeAwningAnchor=awning.anchors.toFixed(6);
@@ -1273,7 +1281,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   if(!changed||disposed||photoPose)return;
   // Hold the visual clock rather than catching up after a calm interval.
   waterClock=advanceWaterClock(waterClock,performance.now(),false);
-  resetAvatarPresence();avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();currentAction=null;realCurrentAction=null;
+  playerAttention=NEUTRAL_PLAYER_ATTENTION;resetAvatarPresence();avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();currentAction=null;realCurrentAction=null;
   avatarMotion(boatRide?(boatRide.kind==="swim"?"Swim":"Sail"):cityWalkAnimation(motion.speed,jumpY),.01,motion.speed);
   requestRender(true);
  }
@@ -1314,6 +1322,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   const beforeMoveX=x,beforeMoveZ=z;
   const turn=clamp(Number(keys.right)-Number(keys.left)+stickX,-1,1),throttle=clamp(Number(keys.up)-Number(keys.down)-stickY,-1,1);let changed=false;
   if(boatRide){
+   playerAttention=NEUTRAL_PLAYER_ATTENTION;
    const swimming=boatRide.kind==="swim";const oldYaw=boatRide.pose.yaw,q=swimming?swimStep(boatRide.pose,throttle,turn,dt):boatStep(boatRide.pose,throttle,turn,dt);if(!swimming)helmSteer=helmWheelStep(helmSteer,oldYaw,q.yaw,dt);boatRide.pose=q;x=q.x;z=q.z;yaw=q.yaw;speed=q.speed;
    motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,Math.abs(throttle)>.01,speed<0);
    const bob=boatBob(x,z,now/1000,reduced);person.visible=true;
@@ -1333,8 +1342,14 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    else{speed=0}
    walkStepX=x-beforeMoveX;walkStepZ=z-beforeMoveZ;if(moving)yaw=stepWalkingHeading(yaw,dx,dz,walkStepX,walkStepZ,dt);motion=measureCityMotion(motion,walkStepX,walkStepZ,dt,moving>.01);
    personPhase+=Math.abs(motion.speed)*dt*2.2;const air=airbornePose(jumpY,jumpV);for(let i=0;i<2;i++){const angle=!reduced&&motion.speed>.12?Math.sin(personPhase+i*Math.PI)*Math.min(.52,.15+motion.speed*.085):0;legs[i].rotation.x=jumpY>0?(i?air.leg*.65:-air.leg):angle;arms[i].rotation.x=jumpY>0?-air.arm:-angle*.75;elbows[i].rotation.x=jumpY>0?.40:!reduced&&motion.speed>.12?.15+Math.max(0,-angle)*.55:0;knees[i].rotation.x=jumpY>0?-air.knee:!reduced&&motion.speed>.12?-Math.max(0,-angle)*.92:0}
+   const previousAttention=playerAttention;
+   const attentionEnabled=!reduced&&!inside&&!top&&!arena.state.active&&jumpY<=.001;
+   const attentionTargets=attentionEnabled&&!moving&&Math.abs(motion.speed)<.12?visibleResidents().map(n=>({id:n.path.id,x:n.path.x,z:n.state.z})):[];
+   playerAttention=stepPlayerAttention(previousAttention,{x,z,heading:yaw,look:walkAngle,speed:moving?Math.max(.13,Math.abs(motion.speed)):motion.speed,dt,enabled:attentionEnabled,targets:attentionTargets});
+   if(Math.abs(previousAttention.yaw-playerAttention.yaw)>.004||previousAttention.target!==playerAttention.target)changed=true;
    person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!(avatarRoot?.visible||realAvatarRoot?.visible)?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const lastGait=canvas.dataset.playerMotion;const animation=cityWalkAnimation(motion.speed,jumpY,lastGait==="Walk"||lastGait==="Run"?lastGait:undefined);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
   }else{
+   playerAttention=NEUTRAL_PLAYER_ATTENTION;
    const max=(keys.boost&&boostUnlocked?25:16)*(now<glitchUntil?.48:1);
    if(throttle!==0){speed=clamp(speed+throttle*12*dt,-max*.55,max);changed=true}else{speed*=Math.exp(-dt*3.3);if(Math.abs(speed)<.04)speed=0}
    if(turn&&Math.abs(speed)>.03){yaw-=turn*dt*1.65*Math.sign(speed);changed=true}
@@ -1521,7 +1536,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
    carExitSide=(x-parked.x)*Math.cos(parked.yaw)-(z-parked.z)*Math.sin(parked.yaw)<0?-1:1;
    x=parked.x;z=parked.z;yaw=parked.yaw;carOrbit=0;walking=false;person.visible=false;outcome="entered";
   }
-  jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;roadsterSignal=idleRoadsterSignal;resetSteering();inspect=false;top=false;
+  jumpY=0;jumpV=0;speed=0;motion=idleCityMotion;playerAttention=NEUTRAL_PLAYER_ATTENTION;roadsterSignal=idleRoadsterSignal;resetSteering();inspect=false;top=false;
   if(!walking&&qualityTier==="balanced"&&!modelRoot&&!modelLoading)void loadRealRoadster();forceDraw=true;forceCameraSnap=true;publish();return outcome;
  }
  const fallbackParts=[...car.children];let fallbackTriangles=0,fullRoadsterTriangles=0;

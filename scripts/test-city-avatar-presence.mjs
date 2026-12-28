@@ -25,12 +25,12 @@ for(const name of ['amk-real-avatar.glb','amk-real-avatar-balanced.glb']){
  const mixer=new T.AnimationMixer(g.scene);mixer.clipAction(g.animations.find(a=>a.name==='Walk')).play();mixer.update(.31);parent.updateMatrixWorld(true);
  const bases=[chest.quaternion.clone(),head.quaternion.clone()],footBefore=feet.map(f=>f.getWorldPosition(new T.Vector3())),p0=parent.position.clone(),q0=parent.quaternion.clone();
  rig.apply(pose);parent.updateMatrixWorld(true);
- assert(chest.quaternion.angleTo(bases[0])>.08);assert(head.quaternion.angleTo(bases[1])>.19);
+ assert(chest.quaternion.angleTo(bases[0])>.08);assert(head.quaternion.angleTo(bases[1])>.19);assert(Math.abs(rig.headAngle()-head.quaternion.angleTo(bases[1]))<1e-8);
  assert(feet.every((f,i)=>f.getWorldPosition(new T.Vector3()).distanceTo(footBefore[i])<1e-8));
  assert(parent.position.equals(p0)&&parent.quaternion.angleTo(q0)<1e-7);
  const once=[chest.quaternion.clone(),head.quaternion.clone()];for(let i=0;i<50;i++)rig.apply(pose);
  assert(chest.quaternion.angleTo(once[0])<1e-6&&head.quaternion.angleTo(once[1])<1e-6);
- rig.restore();assert(chest.quaternion.angleTo(bases[0])<1e-6&&head.quaternion.angleTo(bases[1])<1e-6);
+ rig.restore();assert(chest.quaternion.angleTo(bases[0])<1e-6&&head.quaternion.angleTo(bases[1])<1e-6);assert.equal(rig.headAngle(),0);
  rig.restore();assert(chest.quaternion.angleTo(bases[0])<1e-6&&head.quaternion.angleTo(bases[1])<1e-6);
  console.log('PASS actual',name,'animated upper bones respond, foot world transforms and parent position unchanged, no quaternion accumulation');
 }
