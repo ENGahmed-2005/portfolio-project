@@ -132,6 +132,7 @@ import {addPlayerBoat} from "./cityPlayerBoat";
 import {alignHelmOperator,createHelmGrip,createSkinnedHelmGrip,helmWheelStep} from "./cityBoatHelm";
 import {addSwimWake} from "./citySwimWake";
 import {swimVisual} from "@/lib/citySwimVisual";
+import {waterCameraDistance,waterCameraResponse,waterFrameFits,waterFrameGuard,type WaterFrameBounds} from "@/lib/cityWaterCamera";
 import {createPushBodies,pushAt,driftBodies,tickPracticeProps,physicsCubeStarts,physicsPracticeStarts,practiceResetClear,type PracticeProp} from "@/lib/cityPlayPhysics";
 import {addPracticeProps} from "./cityPracticePropScene";
 export type CitySnapshot={x:number;z:number;speed:number;blocked?:boolean;heading?:number;jumpHeight?:number;travelDistance?:number;travelEpoch?:number;traffic?:readonly {x:number;z:number;speed:number;visible:boolean}[];near:CityId|null;walking:boolean;nearCrate:string|null;canEnterCar:boolean;arena?:ArenaSnapshot;arenaRadar?:ArenaRadar|null;interior?:InteriorDescriptor;door?:{id:BuildingRoomId;kind:OrdinaryRoomKind;number:number};boating?:boolean;swimming?:boolean;boatBoard?:boolean;boatDock?:boolean;boatDockDistance?:number;physicsZone?:boolean;glitchActive?:boolean;residentNear?:string|null;renderScalePercent?:number;renderScaleTier?:CityQualityTier};
@@ -876,11 +877,26 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const followCameraQuery=createCityCameraQuery({buildings:cameraBuildings,trees:cameraObstacles.map(p=>{const radius=streetCameraTrunks.get(p.x+","+p.z);return radius===undefined?p:{...p,radius}}),terrain:heightAt});canvas.dataset.cameraCells=String(cameraQuery.stats.cells);canvas.dataset.cameraMaxCandidates=String(cameraQuery.stats.maxCandidates);
  function canEnter(){return !boatRide&&!inside&&Math.hypot(x-parked.x,z-parked.z)<5.1}
  function publish(){if(relocating)return;canvas.dataset.physicsBodies=JSON.stringify(pushBodies.map(p=>({id:p.id,x:+p.x.toFixed(2),z:+p.z.toFixed(2),v:+Math.hypot(p.vx,p.vz).toFixed(2)})));canvas.dataset.practiceProps=JSON.stringify(practiceProps.map(p=>({id:p.id,active:p.activatedAt!==null})));canvas.dataset.glitchActive=String(performance.now()<glitchUntil);const ordinary=inside||boatRide||!walking?undefined:nearestBuildingDoor(x,z);canvas.dataset.boating=String(boatRide?.kind==="boat");canvas.dataset.swimming=String(boatRide?.kind==="swim");canvas.dataset.boatBoard=String(!inside&&!boatRide&&boatCanBoard(x,z,walking));canvas.dataset.boatDock=String(Boolean(boatRide&&(boatRide.kind==="swim"?swimCanReturn(boatRide.pose):boatCanDock(boatRide.pose))));entrances.highlight(ordinary);canvas.dataset.nearBuildingDoor=ordinary?.id??"";canvas.dataset.interiorLight=inside?String(inside.light):"";canvas.dataset.interiorId=inside?.id??"";canvas.dataset.interiorLayout=inside?.visual.root.userData.roomLayout??"";canvas.dataset.interiorDecor=inside?.visual.root.userData.roomDecor??"";canvas.dataset.interiorSurface=inside?.visual.root.userData.roomSurface??"";canvas.dataset.interiorProps=inside?.visual.root.userData.roomProps??"";canvas.dataset.interiorPropItems=String(inside?.visual.root.userData.roomPropItems??0);canvas.dataset.interiorPropChairs=String(inside?.visual.root.userData.roomPropChairs??0);canvas.dataset.interiorPropAtlas=inside?.visual.root.userData.roomPropAtlas??"";canvas.dataset.interiorContactCount=String(inside?.visual.root.userData.roomContactCount??0);canvas.dataset.interiorContactBatches=String(inside?.visual.root.userData.roomContactBatches??0);canvas.dataset.interiorContactLight=inside?.visual.root.userData.roomContactLight??"";canvas.dataset.interiorFixtureCount=String(inside?.visual.root.userData.roomFixtureCount??0);canvas.dataset.interiorFixtureSources=String(inside?.visual.root.userData.roomFixtureSources??0);canvas.dataset.interiorFixturePower=String(inside?.visual.root.userData.roomFixturePower??0);canvas.dataset.interiorNear=inside?interiorNear(x,z)??"":"";const crate=nearestCrate(x,z,destroyed);canvas.dataset.pedestrianClones=String(neighbours.length);canvas.dataset.residentCacheIds=neighbours.map(n=>n.path.id).join("|");canvas.dataset.residentCacheEvictions=String(residentCacheEvictions);canvas.dataset.residentWardrobes=String(characterSurface.stats().wardrobes);canvas.dataset.localResidentSlots=String(localResidents.length);const rows=visibleResidents();const residentNear=walking&&!inside&&!boatRide&&!arena.state.active?rows.filter(n=>Math.hypot(n.path.x-x,n.state.z-z)<3.2).sort((a,b)=>Math.hypot(a.path.x-x,a.state.z-z)-Math.hypot(b.path.x-x,b.state.z-z))[0]?.path.id??null:null;canvas.dataset.residentNear=residentNear??"";canvas.dataset.pedestrians=JSON.stringify(rows.map(n=>({id:n.path.id,x:n.path.x,z:Number(n.state.z.toFixed(2)),speed:Number(n.state.speed.toFixed(2)),yielding:n.state.yielding,motion:n.motion,representation:n.representation,variant:n.root.userData.residentVariant??null,cadence:n.cadence===null?null:Number(n.cadence.toFixed(3)),stature:n.stature})));canvas.dataset.playerMode=boatRide?(boatRide.kind==="swim"?"swimming":"boating"):walking?"walking":"driving";canvas.dataset.travelDistance=travelDistance.toFixed(3);canvas.dataset.travelEpoch=String(travelEpoch);canvas.dataset.playerX=x.toFixed(2);canvas.dataset.playerZ=z.toFixed(2);canvas.dataset.playerHeading=(walking?walkAngle:yaw).toFixed(4);canvas.dataset.groundY=heightAt(x,z).toFixed(2);canvas.dataset.jumpHeight=jumpY.toFixed(2);canvas.dataset.playerSpeed=motion.speed.toFixed(3);canvas.dataset.pathBlocked=String(motion.blocked);callbacks.onState({x,z,speed:motion.speed,renderScalePercent:pendingQualityReset?100:Math.min(100,Math.round(renderer.getPixelRatio()/qualityPixelRatio(highQuality)*100)),renderScaleTier:qualityTier,blocked:motion.blocked,heading:walking?walkAngle:yaw,jumpHeight:jumpY,travelDistance,travelEpoch,traffic:traffic.positions(reduced),near:inside||boatRide?null:nearestPlace(x,z)?.id??null,boating:Boolean(boatRide),swimming:boatRide?.kind==="swim",boatBoard:!inside&&!boatRide&&boatCanBoard(x,z,walking),boatDock:Boolean(boatRide&&(boatRide.kind==="swim"?swimCanReturn(boatRide.pose):boatCanDock(boatRide.pose))),boatDockDistance:boatRide?Math.hypot(x-(boatRide.kind==="swim"?swimSpawn.x:boatSpawn.x),z-(boatRide.kind==="swim"?swimSpawn.z:boatSpawn.z)):undefined,physicsZone:!inside&&!boatRide&&Math.hypot(x-11,z-83)<10.2,glitchActive:performance.now()<glitchUntil,residentNear,door:ordinary?{id:ordinary.id,kind:ordinary.kind,number:ordinary.number}:undefined,interior:inside?{id:inside.id,near:interiorNear(x,z),kind:inside.kind,light:inside.light}:undefined,walking,nearCrate:boatRide?null:crate?.id??null,canEnterCar:canEnter(),arena:{...arena.state},arenaRadar:makeArenaRadar({center:arenaSite,radius:arena.radius,maxRadius:arenaSite.radius,player:{x,z},heading:walking?walkAngle:yaw,pulseRadius:arenaRules.pulseRadius,state:arena.state,bots:arena.bots,pickups:arena.pickups})});}
+ const waterProjection=new T.Vector3();let waterCameraSnaps=0,lastWaterCameraTime=0;
+ function waterProjectionBounds(swim:boolean):WaterFrameBounds{
+  camera.updateMatrixWorld(true);
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  const c=Math.cos(yaw),s=Math.sin(yaw),width=swim?.53:1.13,length=swim?1.05:2.48;
+  function project(px:number,py:number,pz:number){
+   waterProjection.set(x+px*c+pz*s,py,z-px*s+pz*c).project(camera);
+   minX=Math.min(minX,waterProjection.x);maxX=Math.max(maxX,waterProjection.x);minY=Math.min(minY,waterProjection.y);maxY=Math.max(maxY,waterProjection.y);minZ=Math.min(minZ,waterProjection.z);maxZ=Math.max(maxZ,waterProjection.z);
+  }
+  // Bounded proxy includes the entire hull/deck and the head, with margin
+  // for the existing sub-15 cm wave displacement. No collision claim.
+  for(const px of [-width,width])for(const pz of [-length,length]){project(px,swim?-.25:-.12,pz);project(px,swim?.45:.97,pz)}
+  if(!swim)for(const px of [-.42,.42])for(const pz of [-.48,.48])project(px,2.34,pz);
+  return {minX,maxX,minY,maxY,minZ,maxZ};
+ }
  function setCamera(immediate=false){
-  const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);let followFov=54;let followRenderClear:((p:{x:number;y:number;z:number})=>boolean)|undefined;let renderWide=false;
+  const y=heightAt(x,z),view=walking?walkAngle:yaw+carOrbit,dirX=Math.sin(view),dirZ=Math.cos(view);let followFov=54;let followRenderClear:((p:{x:number;y:number;z:number})=>boolean)|undefined;let renderWide=false;let waterArm=0;
   canvas.dataset.followPreset=followPreset;canvas.dataset.followZoom=followZoom.toFixed(3);canvas.dataset.cameraPitch=cameraPitch.toFixed(3);canvas.dataset.cameraYaw=view.toFixed(4);
   canvas.dataset.cameraMode=photoPose?"photo":inspect?"inspect":top?"aerial":"follow";
-  if(boatRide){const swim=boatRide.kind==="swim",d=(swim?(followPreset==="near"?4.6:followPreset==="wide"?10:7.2):(followPreset==="near"?6.8:followPreset==="wide"?15:10.8))*followZoom,angle=yaw+carOrbit;camGoal.set(x+Math.sin(angle)*d,(swim?3.7:5.1)+cameraPitch*.25,z+Math.cos(angle)*d);look.set(x-Math.sin(angle)*1.1,swim?.18:.95,z-Math.cos(angle)*1.1);followFov=58;canvas.dataset.cameraMode=swim?"swim":"boat"}
+  if(boatRide){const swim=boatRide.kind==="swim",requested=(swim?(followPreset==="near"?4.6:followPreset==="wide"?10:7.2):(followPreset==="near"?6.8:followPreset==="wide"?15:10.8))*followZoom,d=waterCameraDistance(requested,camera.aspect,swim),angle=yaw+carOrbit;waterArm=d;camGoal.set(x+Math.sin(angle)*d,(swim?3.7:5.1)+cameraPitch*.25,z+Math.cos(angle)*d);look.set(x-Math.sin(angle)*1.1,swim?.18:.95,z-Math.cos(angle)*1.1);followFov=58;canvas.dataset.cameraMode=swim?"swim":"boat"}
   else if(inside){const request=interiorFollowRequest(followPreset,followZoom,cameraPitch),p=interiorCameraPoint(x+dirX*request.distance,request.height,z+dirZ*request.distance);camGoal.set(p.x,p.y,p.z);look.set(x-dirX*.7,1.35+jumpY*.45,z-dirZ*.7);followFov=request.fov;canvas.dataset.cameraMode="interior";canvas.dataset.interiorCameraRequested=request.distance.toFixed(2);canvas.dataset.interiorCameraArm=Math.hypot(p.x-x,p.z-z).toFixed(2);canvas.dataset.interiorCameraFov=String(request.fov)}
   else if(photoPose){
    const p=photoPose,carSubject=p.subject==="car"&&car.visible,tx=carSubject?parked.x:x,tz=carSubject?parked.z:z,ty=heightAt(tx,tz),angle=(carSubject?parked.yaw:view)+p.yaw*Math.PI/180;
@@ -937,7 +953,10 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    canvas.dataset.renderExposure=renderer.toneMappingExposure.toFixed(3);
    canvas.dataset.interiorExposure=inside?roomExposure.toFixed(2):"";
   }if(!photoPose&&camera.fov!==followFov){camera.fov=followFov;camera.updateProjectionMatrix()}if(!photoPose)canvas.dataset.followFov=String(followFov);
-  if(scene.fog instanceof T.Fog){scene.fog.near=(top?450:highQuality?125:85)*weatherVisibility(weatherMode);scene.fog.far=(top?1100:highQuality?395:240)*weatherVisibility(weatherMode)}if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,.19);lookSmooth.lerp(look,.21)}
+  if(scene.fog instanceof T.Fog){scene.fog.near=(top?450:highQuality?125:85)*weatherVisibility(weatherMode);scene.fog.far=(top?1100:highQuality?395:240)*weatherVisibility(weatherMode)}const waterTime=boatRide?performance.now():0;
+  const response=boatRide?waterCameraResponse(lastWaterCameraTime?waterTime-lastWaterCameraTime:1000/60):{camera:.19,look:.21};
+  lastWaterCameraTime=waterTime;
+  if(immediate){camera.position.copy(camGoal);lookSmooth.copy(look)}else{camera.position.lerp(camGoal,response.camera);lookSmooth.lerp(look,response.look)}
   if(followRenderClear){
    const guard=guardCameraBlend(camera.position,camGoal,walking?3.5:5,lookSmooth.distanceTo(look),followRenderClear);
    if(guard.kind==="snap-lag"||guard.kind==="snap-obstacle"){camera.position.copy(camGoal);lookSmooth.copy(look);cameraGuardSnaps++}
@@ -946,6 +965,18 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    canvas.dataset.cameraGuardSnaps=String(cameraGuardSnaps);
   }else{canvas.dataset.cameraRenderGuard="";canvas.dataset.cameraRenderClear="";canvas.dataset.cameraRenderWide=""}
   camera.lookAt(lookSmooth);
+  if(boatRide){
+   const swim=boatRide.kind==="swim";
+   let bounds=waterProjectionBounds(swim);
+   const guard=waterFrameGuard(bounds,camera.position.distanceTo(camGoal),lookSmooth.distanceTo(look),waterArm);
+   if(guard!=="smooth"){
+    camera.position.copy(camGoal);lookSmooth.copy(look);camera.lookAt(lookSmooth);bounds=waterProjectionBounds(swim);waterCameraSnaps++;
+   }
+   canvas.dataset.waterCameraBounds=JSON.stringify(Object.fromEntries(Object.entries(bounds).map(([k,v])=>[k,+v.toFixed(4)])));
+   canvas.dataset.waterCameraFit=String(waterFrameFits(bounds));canvas.dataset.waterCameraGuard=guard;canvas.dataset.waterCameraSnaps=String(waterCameraSnaps);canvas.dataset.waterCameraArm=waterArm.toFixed(2);
+  }else if(canvas.dataset.waterCameraFit!==""){
+   canvas.dataset.waterCameraBounds="";canvas.dataset.waterCameraFit="";canvas.dataset.waterCameraGuard="";canvas.dataset.waterCameraArm="";
+  }
  }
  let visibilityX=Infinity,visibilityZ=Infinity,visibilityMode="",visibilityCount=0;
  function gpuReady(){
