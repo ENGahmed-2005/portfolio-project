@@ -1,5 +1,6 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {createCafeCounter} from "./cityCafeCounter";
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {roomPropPlan} from "@/lib/cityRoomProps";
 import {roomContactPlan,roomContactPixels,roomContactOpacity,type RoomContactPatch} from "@/lib/cityRoomContact";
@@ -15,6 +16,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const ordinaryHome=!isLandmarkInterior(id)&&kind==="home",ordinaryShop=!isLandmarkInterior(id)&&kind==="shop";
  const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
  const props=roomPropPlan(layout);
+ let cafe:ReturnType<typeof createCafeCounter>|null=null;
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
  if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
@@ -171,8 +173,12 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
      box("#9a6947",x,1.14,o.z,.44,.018,.324);box("#9a6947",x,1.07,o.z,.44,.014,.324);
      box("#e6dcc5",x+.02,1.17,o.z,.33,.04,.24);box("#6c8270",x+.02,1.196,o.z,.34,.014,.25)
     }
-   }else if(layout==="cafe"||layout==="shop"){
-    // Service counter, in-world point of sale and ceramic cups.
+   }else if(layout==="cafe"&&id==="menupilot"){
+    // A physical, self-contained original MenuPilot set in the same desk
+    // footprint. Its screen only illustrates the existing local exercise.
+    cafe=createCafeCounter();root.add(cafe.root);root.userData.roomCafe="counter-v1";root.userData.roomCafeTriangles=cafe.triangles;root.userData.roomCafeBatches=cafe.batches;root.userData.roomCafeScreen=cafe.screen;
+   }else if(layout==="shop"){
+    // The ordinary shop keeps its existing generic service counter.
     box("#253d3b",-1.25,1.23,o.z,.65,.39,.15);
     box(metal,-1.25,1.06,o.z,.30,.06,.26);
     for(const x of [.4,.78,1.2,1.6])box(linen,x,1.15,o.z,.19,.2,.18);
@@ -332,7 +338,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  if(id==="skills"){ctx.direction="rtl";ctx.font="bold 70px Arial";ctx.fillText(spec.ar,512,174,960);ctx.direction="ltr";ctx.font="bold 86px Arial";ctx.fillText("PERN STACK",512,282,960);ctx.fillStyle="#e3c58b";ctx.font="bold 39px Arial";ctx.fillText("REACT  ·  EXPRESS / NODE  ·  POSTGRESQL",512,420,960)}
  else{ctx.font="bold 70px Arial";ctx.fillText(spec.en,512,174,960);ctx.direction="rtl";ctx.font="bold 74px Arial";ctx.fillText(spec.ar,512,282,960);ctx.direction="ltr";ctx.font="bold 34px Arial";ctx.fillStyle="#e3c58b";ctx.fillText(isLandmarkInterior(id)?"E · INTERACT AT DESK":"E · SWITCH ROOM LIGHT",512,420)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);const signMat=new T.MeshBasicMaterial({map:t});unique.push(signMat);
- const signGeo=new T.PlaneGeometry(ordinaryHome||ordinaryShop?3.5:8.4,ordinaryHome||ordinaryShop?1.75:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome||ordinaryShop?3.15:2.49,-9.82);root.add(sign);
+ const signGeo=new T.PlaneGeometry(ordinaryHome||ordinaryShop?3.5:id==="menupilot"?6.0:8.4,ordinaryHome||ordinaryShop?1.75:id==="menupilot"?3:4.2);const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,ordinaryHome||ordinaryShop?3.15:id==="menupilot"?2.99:2.49,-9.82);root.add(sign);
  if(decor&&textileMaterial){
   const panelGeo=new T.PlaneGeometry(1.4,2.12);decorGeometries.push(panelGeo);
   for(const x of [-3.5,3.5]){box(darkWood,x,2.72,-9.78,1.62,2.34,.11);const art=new T.Mesh(panelGeo,textileMaterial);art.position.set(x,2.72,-9.708);root.add(art)}
@@ -359,10 +365,10 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
   fixture(new T.CylinderGeometry(.027,.034,.29,12),mat("#9e814c"),1.25);
   fixture(new T.CylinderGeometry(.105,.202,.26,20,1,true),lampMaterial,1.48);
   fixture(new T.TorusGeometry(.199,.012,5,20).rotateX(Math.PI/2),mat("#c5a775"),1.35);
- }else{
+ }else if(id!=="menupilot"){
   box("#896c3e",1.92,1.22,-5.65,.18,.40,.18);box("#e2c791",1.92,1.47,-5.65,.35,.19,.35).material=lampMaterial;
  }
  let lightOn=true;function toggleLight(){lightOn=!lightOn;roomFixtureLights(lightOn).forEach((p,i)=>illumination[i].intensity=p.intensity);root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanel.color.set(lightOn?"#fff1c7":"#716957");for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
  
- return {root,id,toggleLight,dispose(){scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,id,toggleLight,dispose(){cafe?.dispose();scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

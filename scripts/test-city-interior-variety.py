@@ -11,6 +11,9 @@ with sync_playwright() as p:
  # Use actual quick navigation controls and physical B entry/exit.
  for name,kind in [('khotwa','school'),('menupilot','cafe'),('rukza','library'),('skills','workshop')]:
   page.locator('.city-destination:has([data-city-guide="'+name+'"]) > button:first-child').click()
+  # Confirm the exact rendered relocation before capturing the outside pose.
+  ex,ez={"khotwa":("7.00","29.00"),"menupilot":("8.00","0.00"),"rukza":("-8.00","-5.00"),"skills":("49.00","67.00")}[name]
+  expect(cv).to_have_attribute('data-player-x',ex,timeout=90000);expect(cv).to_have_attribute('data-player-z',ez,timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   x,z=cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z');before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   page.locator('[data-city-enter-interior]').click();expect(cv).to_have_attribute('data-interior-id',name);expect(cv).to_have_attribute('data-interior-layout',kind);shot(page,name+'-room.png')
   page.keyboard.down('w')
@@ -19,7 +22,7 @@ with sync_playwright() as p:
   stage.focus();page.keyboard.press('b');expect(cv).to_have_attribute('data-interior-id','');expect(cv).to_have_attribute('data-player-x',x);expect(cv).to_have_attribute('data-player-z',z)
   assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==before
  # Navigate to the ordinary storefront using actual keyboard movement.
- page.locator('[data-scenery="coast"]').click();expect(stage).to_be_focused()
+ page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);expect(stage).to_be_focused()
  def walk_to(tx,tz):
   for _ in range(120):
    d=cv.evaluate('(c)=>({...c.dataset})');x,z,a=float(d['playerX']),float(d['playerZ']),float(d['playerHeading']);dx,dz=tx-x,tz-z

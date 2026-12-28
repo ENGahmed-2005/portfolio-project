@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','src/lib/cityRoomLighting.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','src/lib/cityRoomLighting.ts','src/components/cityCafeCounter.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
  fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
  fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -52,7 +52,13 @@ try{
   const floor=room.root.children.find(o=>o.name==="Original world-scaled "+expected+" floor");
   const runner=room.root.children.find(o=>o.name==="Original woven room runner");
   assert(floor&&runner&&floor.material.map.image.width===128&&runner.material.map.image.width===128);
-  room.dispose();
+  if(id==='menupilot'){
+   const counter=room.root.getObjectByName('AMK original MenuPilot café counter');
+   assert(counter&&counter.children.length===4&&room.root.userData.roomCafe==='counter-v1'&&room.root.userData.roomCafeScreen==='ready');
+   const screen=counter.getObjectByName('Fictional MenuPilot status display');assert(screen?.material.map);
+   let frees=0;for(const mesh of counter.children){mesh.geometry.addEventListener('dispose',()=>frees++);mesh.material.addEventListener('dispose',()=>frees++)}screen.material.map.addEventListener('dispose',()=>frees++);
+   room.dispose();assert.equal(frees,9);assert.equal(scene.children.length,0);
+  }else{assert(!room.root.userData.roomCafe);room.dispose()}
  }
  for(const [id,theme,items,chairs] of [['rukza','bookcase',96,0],['khotwa','learning',12,4],['skills','workbench',8,4],['process','workbench',8,4]]){
   const scene=new T.Scene(),room=createInteriorScene(scene,id);
