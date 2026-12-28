@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {cityMovementAudio,neutralTrafficAudio,type CityAudioField,type TrafficAudioField,type WaterTravel} from "@/lib/citySpatialAudio";
+import {footstepProfile,type CityFootSurface} from "@/lib/cityFootSurface";
 
 export type CitySoundOptions = {
   enabled: boolean;
@@ -17,6 +18,8 @@ export type CitySoundOptions = {
   morning?: boolean;
   rain?: boolean;
   indoors?: boolean;
+  footSurface?:CityFootSurface;
+  airborne?:boolean;
 };
 
 export type CityCue = "collect" | "open" | "wrong" | "correct" | "stage" | "burst" | "door-enter" | "door-exit" | "light-switch";
@@ -134,16 +137,18 @@ function setup(ctx: AudioContext) {
   }
 
   const footFilter = filter("lowpass", 590, footsteps);
-  function foot(at: number, pace: number) {
-    const scuff = ctx.createBufferSource();
-    scuff.buffer = noise;
-    const env = makeGain(footFilter);
-    scuff.connect(env);
-    env.gain.setValueAtTime(0, at);
-    env.gain.linearRampToValueAtTime(0.12 + pace * 0.04, at + 0.016);
-    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
-    scuff.onended = () => { scuff.disconnect(); env.disconnect(); };
-    scuff.start(at, Math.random() * 1.8, 0.135);
+  function foot(at:number,pace:number,surface:CityFootSurface|undefined) {
+    const p=footstepProfile(surface),scuff=ctx.createBufferSource();
+    scuff.buffer=noise;
+    const env=makeGain(footFilter),grain=filter("bandpass",p.grain,env,p.q);
+    scuff.connect(grain);
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(p.peak*(.88+pace*.24),at+p.attack);
+    env.gain.exponentialRampToValueAtTime(.0001,at+p.life);
+    scuff.onended=()=>{scuff.disconnect();grain.disconnect();env.disconnect()};
+    scuff.start(at,Math.random()*1.70,p.life+.008);
+    // A short, nonmelodic impact resonance distinguish wood/tile/road.
+    if(p.bodyGain>0)tone(footFilter,"sine",p.body,at+.003,p.life*.70,p.bodyGain*(.8+pace*.35),p.body*.72);
   }
 
   // Original short latch/switch textures; no downloaded recordings or music.
@@ -221,7 +226,7 @@ function setup(ctx: AudioContext) {
     const motion=cityMovementAudio(o.speed,o.walking,o.waterTravel,o.effects);
     blend(engine.gain,motion.carGain,now,.05);
     blend(cues.gain,o.effects!==false?0.5:0,now);
-    blend(footsteps.gain,motion.footGain,now,.035);
+    blend(footsteps.gain,o.airborne?0:motion.footGain,now,.035);
     blend(waterMotion.gain,motion.waterGain,now,.06);
     blend(splashFilter.frequency,o.waterTravel==="boat"?820:1250,now,.1);
     const speed=motion.carPace;
@@ -251,13 +256,13 @@ function setup(ctx: AudioContext) {
       tone(nature, "sine", 2580 + shift, at + 0.22, 0.14, 0.017, 2160 + shift);
       nextBird = now + 5.0 + Math.random() * 7.5;
     }
-    const motion=cityMovementAudio(o.speed,o.walking,o.waterTravel,o.effects),pace=motion.footPace;
+    const motion=cityMovementAudio(o.speed,o.walking,o.waterTravel,o.effects),pace=o.airborne?0:motion.footPace;
     if(o.waterTravel&&motion.waterPace>.045&&now>=nextSplash){
       splash(at,motion.waterPace,o.waterTravel);
       nextSplash=now+(o.waterTravel==="swim"?.78-.35*motion.waterPace:.96-.40*motion.waterPace);
     }else if(motion.waterPace<=.045)nextSplash=now;
     if (pace > 0.06 && now >= nextFoot) {
-      foot(at, pace);
+      foot(at,pace,o.footSurface);
       nextFoot = now + 0.62 - 0.24 * pace;
     } else if (pace <= 0.06) nextFoot = now;
     if (o.field.typingSource !== lastNear) {
@@ -398,8 +403,8 @@ export function useCitySound(options: CitySoundOptions) {
     };
   }, [stopTick, sync]);
 
-  const { enabled, active, field, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors } = options;
-  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors]);
+  const { enabled, active, field, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors,footSurface,airborne } = options;
+  useEffect(sync, [sync, enabled, active, field.waterLevel, field.waterPan, field.typingLevel, field.typingPan, field.typingSource, speed, walking, waterTravel, music, nature, effects, morning, rain, indoors,footSurface,airborne]);
   const cue=useCallback((kind:CityCue)=>{
     if(!optedIn.current||!settings.current.enabled||settings.current.effects===false)return;
     setTimeout(()=>{if(mount.current&&!document.hidden&&optedIn.current&&settings.current.enabled&&settings.current.effects!==false&&ctx.current?.state==="running")graph.current?.cue(kind)},0);
