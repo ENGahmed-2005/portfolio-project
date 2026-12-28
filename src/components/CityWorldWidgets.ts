@@ -33,3 +33,5 @@ export {default as CityPassportBackup} from "./CityPassportBackup";
 export {default as EvidenceBoard} from "./EvidenceBoard";
 
 export {default as CityGraphicsAdvice} from "./CityGraphicsAdvice";
+
+export {default as CitySeaTourHUD} from "./CitySeaTourHUD";

@@ -1,0 +1,11 @@
+.city-sea-hud .sea-tour{display:grid;gap:.28rem;border-top:1px solid #a6c5c175;padding-top:.45rem;margin-top:.18rem;isolation:isolate}
+.city-sea-hud .sea-tour button,.city-sea-hud .sea-tour a{min-height:44px;display:flex;align-items:center;justify-content:center;white-space:normal;font-size:.78rem;line-height:1.3;padding:.32rem .5rem;text-align:center}
+.city-sea-hud .sea-tour a{color:#e4cd95;text-decoration:underline;text-underline-offset:3px}
+.city-sea-hud .sea-tour .sea-tour-quiet{background:#244b52;color:#f5eedc;border:1px solid #7eaaae}
+.city-sea-hud .sea-tour-step{display:grid;gap:2px;color:#f1d68b;line-height:1.3}
+.city-sea-hud .sea-tour-step span{font-size:.68rem;color:#d4e4de}
+.city-sea-hud .sea-tour-step strong{font-size:.87rem}
+.city-sea-hud .sea-tour-direction{display:flex;align-items:center;justify-content:center;gap:.38rem;font-weight:700;font-size:.82rem;color:#f2e6c9}
+.city-sea-hud .sea-tour-direction svg{width:19px;height:19px;flex:0 0 19px;color:#f2d18e}
+.city-sea-hud .sea-tour small{font-size:.71rem;line-height:1.4}
+@media(max-width:650px){.city-sea-hud .sea-tour{gap:.18rem;padding-top:.3rem}.city-sea-hud .sea-tour small{font-size:.65rem}.city-sea-hud .sea-tour-step strong{font-size:.77rem}.city-sea-hud .sea-tour-direction{font-size:.73rem}.city-sea-hud .sea-tour button,.city-sea-hud .sea-tour a{font-size:.72rem}}
