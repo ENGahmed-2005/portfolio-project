@@ -193,6 +193,37 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     catch{unavailableRef.current();return}
    }
    let disposed=false,frame=0,sceneObjects:SceneObjects|null=null;
+   // A software WebGL implementation can keep queuing expensive frames even
+   // when renderer.render() returns quickly. Poll WebGL2 fences without
+   // blocking the main thread. Hardware keeps its normal frame cadence.
+   const context=!usingSoftware?(renderer as THREE.WebGLRenderer).getContext():null;
+   const gl=context&&"fenceSync" in context?context as WebGL2RenderingContext:null;
+   const debugInfo=context?.getExtension("WEBGL_debug_renderer_info");
+   const rendererName=context?String(context.getParameter(debugInfo?.UNMASKED_RENDERER_WEBGL??context.RENDERER)):"CPU";
+   const guarded=Boolean(gl&&/swiftshader|llvmpipe|software|lavapipe|softpipe/i.test(rendererName));
+   let fence:WebGLSync|null=null,fenceSince=0,skipped=0,submitted=0,confirmed=0,readyReported=false,pendingReduction=false,slowCompletions=0;
+   host.dataset.questGpuGuard=guarded?"software":gl?"initial":"none";
+   host.dataset.questFrameState="preparing";host.dataset.questGpuSkips="0";host.dataset.questSubmittedFrames="0";host.dataset.questConfirmedFrames="0";
+   const releaseFence=()=>{if(fence&&gl)gl.deleteSync(fence);fence=null};
+   function reportReady(){
+    if(readyReported||disposed)return;readyReported=true;host!.dataset.questFrameState="ready";setLoaded(true);
+   }
+   function gpuReady(now:number){
+    if(!fence||!gl)return true;
+    const status=gl.clientWaitSync(fence,0,0);
+    if(status===gl.TIMEOUT_EXPIRED&&now-fenceSince<2500){host!.dataset.questGpuSkips=String(++skipped);return false}
+    releaseFence();
+    if(status===gl.ALREADY_SIGNALED||status===gl.CONDITION_SATISFIED){
+     host!.dataset.questConfirmedFrames=String(++confirmed);reportReady();
+     if(guarded){slowCompletions=now-fenceSince>65?slowCompletions+1:Math.max(0,slowCompletions-1);if(slowCompletions>=2)pendingReduction=true}
+    }else{
+     // Never show a false 3D-ready badge on a lost or unconfirmed first frame.
+     // The existing 2D path is the safe fallback for a stalled context.
+     host!.dataset.questFrameState="fallback";unavailableRef.current();disposed=true;return false;
+    }
+    return true;
+   }
+
    const scene=new THREE.Scene();
    const camera=new THREE.OrthographicCamera(-13,13,8,-8,.1,100);cameraRef.current=camera;
    const hemi=new THREE.HemisphereLight(0xe2efdd,0x24332c,2.3);scene.add(hemi);
@@ -204,13 +235,15 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
    // One directional shadow map, limited resolution and DPR for mobile.
    renderer.shadowMap.enabled=!usingSoftware;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
    keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-13;keyLight.shadow.camera.right=13;keyLight.shadow.camera.top=13;keyLight.shadow.camera.bottom=-13;keyLight.shadow.camera.near=1;keyLight.shadow.camera.far=42;keyLight.shadow.bias=-.0005;keyLight.shadow.normalBias=.026;
-   let aspect=1.5,needsFrame=true;
+   let aspect=1.5,needsFrame=true,pendingSize:{w:number;h:number}|null=null;
    function resize(){
     if(disposed)return;
     const rect=host!.getBoundingClientRect();
     if(rect.width<=0||rect.height<=0)return;
-    aspect=rect.width/rect.height;renderer.setSize(rect.width,rect.height,false);needsFrame=true;
+    pendingSize={w:rect.width,h:rect.height};needsFrame=true;
    }
+   function applySize(){if(!pendingSize)return;const {w,h}=pendingSize;pendingSize=null;aspect=w/h;renderer.setSize(w,h,false)}
+
    const obs=new ResizeObserver(resize);obs.observe(host);resize();
    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
    
@@ -225,12 +258,18 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     if(disposed)return;
     frame=requestAnimationFrame(tick);
     if(document.hidden)return;
+    if(!gpuReady(now))return;
+    // A ratio/size change clears the drawing buffer. Apply it only when
+    // this same tick can actually repaint, not before a frame-rate return.
+    if(pendingReduction&&now-lastRender<16)return;
+    if(pendingReduction){pendingReduction=false;reduceCost()}
     const s=stateRef.current,v=viewRef.current;
     const changed=needsFrame||s!==lastState||v!==lastView;
     const onDemand=usingSoftware||slowReported||reduced.matches;
     if(onDemand&&!changed)return;
     if(!changed&&now-lastRender<40)return;
     if(changed&&now-lastRender<16)return;
+    applySize();
     const delta=Math.min(.1,(now-last)/1000);last=now;lastRender=now;lastState=s;lastView=v;needsFrame=false;
     if(!sceneObjects||sceneObjects.stage!==s.stage){
      if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()}
@@ -271,20 +310,25 @@ export function Quest3D({state,lang,onTile,onUnavailable}:{state:QuestState;lang
     const start=performance.now();
     if(usingSoftware){
       const revision=[s.stage,s.collected.join(","),s.powered.join(","),s.solved,v.yaw,v.zoom,v.top,aspect].join("|");
-      (renderer as QuestSoftwareRenderer).render(scene,camera,revision);
+      (renderer as QuestSoftwareRenderer).render(scene,camera,revision);host!.dataset.questSubmittedFrames=String(++submitted);host!.dataset.questConfirmedFrames=String(++confirmed);reportReady();
     }else{
-      renderer.render(scene,camera);
+      renderer.render(scene,camera);host!.dataset.questSubmittedFrames=String(++submitted);
+      if(gl&&(guarded||!readyReported)){
+       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceSince=performance.now();
+       if(fence){host!.dataset.questFrameState=readyReported?"ready":"submitted";gl.flush()}
+       else{host!.dataset.questFrameState="fallback";unavailableRef.current();disposed=true;return}
+      }else reportReady();
       const cost=performance.now()-start;
       if(cost>34)expensiveFrames++;else expensiveFrames=Math.max(0,expensiveFrames-1);
-      if(expensiveFrames>=2||cost>100)reduceCost();
-      if(!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12)reduceCost();else{lastFPS=now;frameCount=0}}
+      if(expensiveFrames>=2||cost>100)pendingReduction=true;
+      if(!slowReported&&++frameCount>=25){const fps=frameCount/Math.max(.1,(now-lastFPS)/1000);if(fps<12)pendingReduction=true;else{lastFPS=now;frameCount=0}}
     }
    }
    function lost(e:Event){e.preventDefault();if(!disposed)unavailableRef.current()}
    el.addEventListener("webglcontextlost",lost);
    const visibility=()=>{needsFrame=true};document.addEventListener("visibilitychange",visibility);
-   setLoaded(true);frame=requestAnimationFrame(tick);
-   return()=>{disposed=true;cancelAnimationFrame(frame);obs.disconnect();el.removeEventListener("webglcontextlost",lost);document.removeEventListener("visibilitychange",visibility);if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()};renderer.dispose();cameraRef.current=null;keyLight.shadow.dispose();};
+   frame=requestAnimationFrame(tick);
+   return()=>{disposed=true;cancelAnimationFrame(frame);releaseFence();obs.disconnect();el.removeEventListener("webglcontextlost",lost);document.removeEventListener("visibilitychange",visibility);if(sceneObjects){scene.remove(sceneObjects.root);sceneObjects.dispose()};renderer.dispose();cameraRef.current=null;keyLight.shadow.dispose();};
  },[]);
  function down(e:ReactPointerEvent<HTMLCanvasElement>){
   if(e.button!==0)return;

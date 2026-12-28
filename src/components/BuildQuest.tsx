@@ -135,7 +135,7 @@ export function BuildQuest({lang}:{lang:Language}){
         <div className="quest-board" data-quest-board="" tabIndex={0} ref={board} role="group" aria-label={info.name} aria-describedby="quest-instructions" data-position={state.pos.join(",")} data-stage={state.stage+1} data-finished={state.finished}>
           <div className="quest-world-wrap" onClick={e=>e.stopPropagation()}>
             {view3d?<Quest3D state={state} lang={lang} onTile={onTile} onUnavailable={()=>{setWebglUnavailable(true);setView3d(false)}}/>:<div className="quest-svg-click"><QuestWorld state={state}/><svg viewBox={`0 0 ${COLS} ${ROWS}`} className="quest-touch-layer" aria-hidden="true" onClick={onTap}><rect width={COLS} height={ROWS} fill="transparent" pointerEvents="all"/></svg></div>}
-            {webglUnavailable&&<p className="quest-fallback-note">{lang==="ar"?"جهازك لا يدعم WebGL في هذا المتصفح؛ يمكنك إكمال اللعبة بالإصدار ثنائي الأبعاد.":"WebGL is unavailable in this browser; continue playing in the 2D view."}</p>}
+            {webglUnavailable&&<p className="quest-fallback-note">{lang==="ar"?"تعذّر تشغيل العرض ثلاثي الأبعاد أو توقّف عن الاستجابة؛ يمكنك إكمال اللعبة بالإصدار ثنائي الأبعاد.":"The 3D renderer is unavailable or stopped responding; continue playing in the 2D view."}</p>}
           </div>
           {state.finished&&<div className="quest-victory" dir={lang==="ar"?"rtl":"ltr"}><p className="overline">AMK / QUEST COMPLETE</p><h2>{t.finish}</h2><p>{t.finishNote}</p><strong><bdi>{score(state)}</bdi> {t.points}</strong><button onClick={restart}>{t.restart}</button></div>}
         </div>
