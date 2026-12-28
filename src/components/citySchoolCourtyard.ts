@@ -5,6 +5,7 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 // accessible routing inside the game. Every hard prop outside the shell is
 // represented here except the flush paving/ramp and overhead canopy.
 import {schoolCourtyardObstacles} from "@/lib/citySchoolCourtyardData";
+import {khotwaEntryDoorParts} from "@/lib/cityKhotwaEntryDoor";
 export {schoolCourtyardObstacles};
 
 function signage(){
@@ -79,6 +80,9 @@ export function addCitySchoolCourtyard(scene:T.Object3D){
   const y1=archCenter+Math.sin(a)*.54,y2=archCenter+Math.sin(b)*.54;
   beam("stone",i%2?cream:limestone,[8.80,y1,z1],[8.80,y2,z2],.21,.26);
  }
+ // The original slab is still behind the authored visual, so there is no
+ // new doorway or collision boundary. The trim uses the existing metal batch.
+ for(const v of khotwaEntryDoorParts())add(v.kind==="pull"?cyl:cube,"metal",v.color,v.x,v.y,v.z,v.w,v.h,v.d);
  // One readable bilingual project panel, not a real school crest. The actual
  // project logo on the interactive kiosk remains separate.
  box("stone",cream,8.78,3.75,29,.20,.92,4.94);
