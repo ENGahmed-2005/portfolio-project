@@ -2,6 +2,7 @@ import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {createCafeCounter} from "./cityCafeCounter";
 import {createKhotwaDesk} from "./cityKhotwaDesk";
+import {createRukzaDesk} from "./cityRukzaDesk";
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {roomPropPlan} from "@/lib/cityRoomProps";
 import {roomContactPlan,roomContactPixels,roomContactOpacity,type RoomContactPatch} from "@/lib/cityRoomContact";
@@ -17,7 +18,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const ordinaryHome=!isLandmarkInterior(id)&&kind==="home",ordinaryShop=!isLandmarkInterior(id)&&kind==="shop";
  const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
  const props=roomPropPlan(layout);
- let cafe:ReturnType<typeof createCafeCounter>|null=null;let khotwa:ReturnType<typeof createKhotwaDesk>|null=null;
+ let cafe:ReturnType<typeof createCafeCounter>|null=null;let khotwa:ReturnType<typeof createKhotwaDesk>|null=null;let rukza:ReturnType<typeof createRukzaDesk>|null=null;
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
  if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
@@ -180,6 +181,8 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
     cafe=createCafeCounter();root.add(cafe.root);root.userData.roomCafe="counter-v1";root.userData.roomCafeTriangles=cafe.triangles;root.userData.roomCafeBatches=cafe.batches;root.userData.roomCafeScreen=cafe.screen;
    }else if(id==="khotwa"){
     khotwa=createKhotwaDesk(projectBrand);root.add(khotwa.root);root.userData.roomKhotwa="learning-desk-v1";root.userData.roomKhotwaTriangles=khotwa.triangles;root.userData.roomKhotwaBatches=khotwa.batches;root.userData.roomKhotwaLogo=khotwa.logo();
+   }else if(id==="rukza"){
+    rukza=createRukzaDesk();root.add(rukza.root);root.userData.roomRukza="study-desk-v1";root.userData.roomRukzaTriangles=rukza.triangles;root.userData.roomRukzaBatches=rukza.batches;root.userData.roomRukzaScreen=rukza.screen;
    }else if(layout==="shop"){
     // The ordinary shop keeps its existing generic service counter.
     box("#253d3b",-1.25,1.23,o.z,.65,.39,.15);
@@ -361,8 +364,8 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  root.userData.roomFixtureCount=roomFixturePositions.length;root.userData.roomFixtureSources=illumination.length;
  root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);
  // A room fixture changes actual lighting, purely local and reversible.
- const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72,side:ordinaryHome?T.DoubleSide:T.FrontSide});unique.push(lampMaterial);
- if(ordinaryHome){
+ const lampMaterial=new T.MeshStandardMaterial({color:"#e2c791",emissive:"#f5cd84",emissiveIntensity:.75,roughness:.72,side:ordinaryHome||id==="rukza"?T.DoubleSide:T.FrontSide});unique.push(lampMaterial);
+ if(ordinaryHome||id==="rukza"){
   const fixture=(g:T.BufferGeometry,material:T.Material,y:number)=>{decorGeometries.push(g);const mesh=new T.Mesh(g,material);mesh.position.set(1.92,y,-5.65);mesh.receiveShadow=true;root.add(mesh)};
   fixture(new T.CylinderGeometry(.14,.17,.045,16),mat("#8b7043"),1.09);
   fixture(new T.CylinderGeometry(.027,.034,.29,12),mat("#9e814c"),1.25);
@@ -373,5 +376,5 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  }
  let lightOn=true;function toggleLight(){lightOn=!lightOn;roomFixtureLights(lightOn).forEach((p,i)=>illumination[i].intensity=p.intensity);root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanel.color.set(lightOn?"#fff1c7":"#716957");for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
  
- return {root,id,toggleLight,setProjectBrand(brand:HTMLImageElement){if(!khotwa||!khotwa.setBrand(brand))return false;root.userData.roomKhotwaLogo=khotwa.logo();return true},dispose(){cafe?.dispose();khotwa?.dispose();scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,id,toggleLight,setProjectBrand(brand:HTMLImageElement){if(!khotwa||!khotwa.setBrand(brand))return false;root.userData.roomKhotwaLogo=khotwa.logo();return true},dispose(){cafe?.dispose();khotwa?.dispose();rukza?.dispose();scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

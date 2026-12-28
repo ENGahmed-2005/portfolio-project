@@ -17,7 +17,7 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce');errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('PAGE ERROR',e,flush=True)));page.goto(BASE+'/ar/',wait_until='domcontentloaded')
   page.locator('[data-city-start="'+tier+'"]').click(timeout=90000);stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
   if tier=='hd':expect(cv).to_have_attribute('data-avatar-portrait','amk-anatomical-hd',timeout=150000)
-  page.locator('[data-scenery="harborwalk"]').click();expect(stage).to_be_focused();page.keyboard.down('d')
+  page.locator('[data-scenery="harborwalk"]').click();expect(cv).to_have_attribute("data-player-x","-94.00",timeout=90000);expect(cv).to_have_attribute("data-player-z","44.00",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000);expect(stage).to_be_focused();page.keyboard.down('d')
   try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=60000)
   finally:page.keyboard.up('d')
   expect(cv).to_have_attribute('data-player-speed','0.000');before=(cv.get_attribute('data-player-x'),cv.get_attribute('data-player-z'),page.evaluate("localStorage.getItem('amk-city-progress-v2')"));outside=+float(cv.get_attribute('data-render-exposure'))
