@@ -47,14 +47,14 @@ with sync_playwright() as p:
   progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   origin=state(cv);print(tier,"origin",origin,flush=True)
   if not os.environ.get("CITY_WAYFINDING_BASELINE"):
-   expect(cv).to_have_attribute("data-wayfinding-count","5");assert origin["wayfindingTriangles"]<300 and origin["wayfindingBatches"]==2
+   expect(cv).to_have_attribute("data-wayfinding-count","10");assert origin["wayfindingTriangles"]<300 and origin["wayfindingBatches"]==2
   if os.environ.get("CITY_WAYFINDING_DETAILS"):
    # Real approach after the arch, to a photo of the paired project boards.
    if tier=="hd":
     # HD software rendering at the crowded spawn is much slower. Use the
     # actual bridge viewpoint and a shorter northbound walk to the café/library
     # approach, rather than assuming a 34m trip can finish in 90 seconds.
-    page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute("data-player-z","25.70")
+    page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute("data-player-x","3.40",timeout=90000);expect(cv).to_have_attribute("data-player-z","25.70",timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
     start_bridge=state(cv)
     near=move_z(page,board,cv,"w",14.5,-1)
     assert near["epoch"]==start_bridge["epoch"] and near["travel"]-start_bridge["travel"]>10 and near["cameraConfirmed"]=="true"
@@ -75,7 +75,7 @@ with sync_playwright() as p:
   assert returned["epoch"]==origin["epoch"] and returned["travel"]>39 and returned["cameraConfirmed"]=="true"
   # Same known fixed bridge pose for a second comparison; project signage is
   # visible ahead, on the existing road lamps, not tied to the HUD.
-  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute("data-player-x","3.40");expect(cv).to_have_attribute("data-player-z","25.70")
+  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute("data-player-x","3.40",timeout=90000);expect(cv).to_have_attribute("data-player-z","25.70",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000)
   bridge=photo(page,cv,tier+"-bridge.png",0,6,3.5,45)
   # Take a matched station-facing photo of the two project approach signs.
   page.get_by_role("button",name="انتقال سريع إلى بداية الرحلة").click()

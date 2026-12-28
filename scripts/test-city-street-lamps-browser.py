@@ -17,7 +17,7 @@ with sync_playwright() as p:
   if tier=='hd':expect(cv).to_have_attribute('data-pbr-materials','4',timeout=150000)
   if not baseline:
    expect(cv).to_have_attribute('data-street-lamp-count','60');expect(cv).to_have_attribute('data-street-lamp-batches','3');assert 40<int(cv.get_attribute('data-street-lamp-pool-count'))<60;assert 0<int(cv.get_attribute('data-street-lamp-triangles'))<23000;expect(cv).to_have_attribute('data-street-lamp-emissive','0.00')
-  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute('data-player-x','3.40');expect(cv).to_have_attribute('data-player-z','25.70');origin=state(cv);before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
+  page.locator('[data-scenery="bridge"]').click();expect(cv).to_have_attribute('data-player-x','3.40',timeout=90000);expect(cv).to_have_attribute('data-player-z','25.70',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);origin=state(cv);before=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
   # Matched fixed photo framing from the honest scenic viewpoint (not a teleport into a model).
   page.locator('[data-city-photo-toggle]').click();expect(cv).to_have_attribute('data-photo-mode','yes')
   for axis,val in [('yaw','0'),('distance','5'),('height','3'),('fov','49')]:page.locator('[data-photo-axis="'+axis+'"]').fill(val)
@@ -32,7 +32,7 @@ with sync_playwright() as p:
   page.locator('[data-photo-close]').click();expect(cv).to_have_attribute('data-photo-mode','no');assert state(cv)==origin;page.locator('[data-city-light="night"]').click();expect(cv).to_have_attribute('data-light-mode','morning');stage.focus();page.keyboard.down('w')
   try:page.wait_for_function("()=>Number(document.querySelector('canvas[data-city-canvas]').dataset.playerZ)<19",timeout=120000)
   finally:page.keyboard.up('w')
-  expect(cv).to_have_attribute('data-player-speed','0.000',timeout=30000);assert state(cv)[3]==origin[3] and float(state(cv)[2])>float(origin[2])+6;expect(cv).to_have_attribute('data-camera-confirmed','true');expect(cv).to_have_attribute('data-wayfinding-count','5')
+  expect(cv).to_have_attribute('data-player-speed','0.000',timeout=30000);assert state(cv)[3]==origin[3] and float(state(cv)[2])>float(origin[2])+6;expect(cv).to_have_attribute('data-camera-confirmed','true');expect(cv).to_have_attribute('data-wayfinding-count','10')
   assert before==page.evaluate("localStorage.getItem('amk-city-progress-v2')");assert not errs,errs
   if tier=='lite':assert not any('/models/' in u for u in req)
   report.append(dict(tier=tier,baseline=baseline,pos=origin,final=state(cv),triangles=cv.get_attribute('data-triangles'),drawCalls=cv.get_attribute('data-draw-calls'),streetLamps=cv.get_attribute('data-street-lamp-count')));print(tier,baseline,report[-1],flush=True);page.close()

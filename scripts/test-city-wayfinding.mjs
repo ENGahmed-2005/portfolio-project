@@ -4,7 +4,7 @@ import {cityWayfindingPanels,wayfindingCameraObstacles,wayfindingPanelCenter,way
 import {createCityCameraQuery} from "../src/lib/cityCameraQuery.ts";
 registerHooks({resolve(s,c,n){try{return n(s,c)}catch(e){if(e.code==="ERR_MODULE_NOT_FOUND"&&s.startsWith("."))return n(s+".ts",c);throw e}}});
 const {places,bounds,spawn,canals,collides}=await import("../src/lib/city.ts");
-assert.equal(cityWayfindingPanels.length,5);
+assert.equal(cityWayfindingPanels.length,10);
 const lamps=new Set();for(let z=bounds.minZ+7;z<bounds.maxZ-7;z+=14)for(const x of [-6,6])lamps.add(x+","+z);
 const q=createCityCameraQuery({buildings:wayfindingCameraObstacles,buildingPadding:0,buildingRoofPadding:0});
 const seen=new Set();
@@ -26,5 +26,6 @@ for(const [i,p] of cityWayfindingPanels.entries()){
  const t=wayfindingTile(i);assert(t.u0>=0&&t.u1<=1&&t.v0>=0&&t.v1<=1);assert(t.u1>t.u0&&t.v1>t.v0);
  for(let j=0;j<i;j++){const b=wayfindingTile(j);assert(t.u1<=b.u0||t.u0>=b.u1||t.v1<=b.v0||t.v0>=b.v1);}
 }
-assert(atlas.width*atlas.height*4<1.2e6);
-console.log("PASS five original bilingual signs on actual lamps, correct destination approach, padded unique tiles, camera-only bounds and central road clearance");
+assert(atlas.width*atlas.height*4<2e6);
+assert.deepEqual(new Set(cityWayfindingPanels.filter(p=>p.station).map(p=>p.station)),new Set(places.map(p=>p.id)));
+console.log("PASS ten original bilingual signs covering every station on actual lamps, correct destination approach, padded unique tiles, camera-only bounds and central road clearance");
