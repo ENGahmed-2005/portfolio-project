@@ -13,7 +13,7 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce');err=[];requests=[];page.on('pageerror',lambda e:err.append(str(e)));page.on('request',lambda r:requests.append(r.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+tier+'"]').click();board=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=90000)
   if tier=='hd':expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000);expect(cv).to_have_attribute('data-pbr-materials','4',timeout=120000)
-  page.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').click();expect(cv).to_have_attribute('data-player-x','50.00');page.wait_for_timeout(450);board.focus()
+  page.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').click();expect(cv).to_have_attribute('data-player-x','50.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','-68.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);page.wait_for_timeout(450);board.focus()
   page.keyboard.down('Shift');page.keyboard.down('ArrowUp')
   try:
    expect(cv).to_have_attribute('data-path-blocked','true',timeout=60000);expect(cv).to_have_attribute('data-player-speed','0.000');expect(cv).to_have_attribute('data-player-motion','Idle');expect(page.locator('.city-blocked-hint')).to_be_visible()
@@ -27,7 +27,7 @@ with sync_playwright() as p:
    freely=snap(cv);expect(cv).to_have_attribute('data-player-motion','Run');assert freely['speed']<=6.81 and freely['travel']>blocked['travel']+1.5;shot(page,tier+'-released.png')
   finally:page.keyboard.up('ArrowDown');page.keyboard.up('Shift')
   expect(cv).to_have_attribute('data-player-speed','0.000',timeout=15000)
-  page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00');expect(cv).to_have_attribute('data-path-blocked','false');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving',timeout=15000)
+  page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);expect(cv).to_have_attribute('data-path-blocked','false');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving',timeout=15000)
   board.focus();page.keyboard.down('ArrowUp')
   try:
    wait(page,"Number(d.playerSpeed)>2");driving=snap(cv)
@@ -43,7 +43,7 @@ with sync_playwright() as p:
   page.close()
  mobile=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce',device_scale_factor=1);errors=[];mobile.on('pageerror',lambda e:errors.append(str(e)))
  mobile.goto(BASE+'/ar/',wait_until='domcontentloaded');mobile.locator('[data-city-start="lite"]').tap();board=mobile.locator('.city-stage');cv=mobile.locator('canvas[data-city-canvas]');expect(board).to_have_attribute('data-city-mode','world',timeout=90000)
- mobile.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').tap();expect(cv).to_have_attribute('data-player-x','50.00');j=mobile.locator('.city-joystick');expect(j).to_be_visible();mobile.wait_for_function("()=>{const e=document.querySelector('.city-joystick'),r=e?.getBoundingClientRect();return r&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*.24))}",timeout=30000);r=j.bounding_box();cx=r['x']+r['width']/2;cy=r['y']+r['height']*.24;cdp=mobile.context.new_cdp_session(mobile)
+ mobile.get_by_role('button',name='انتقال سريع إلى ورشة الخدمات').tap();expect(cv).to_have_attribute('data-player-x','50.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','-68.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);j=mobile.locator('.city-joystick');expect(j).to_be_visible();mobile.wait_for_function("()=>{const e=document.querySelector('.city-joystick'),r=e?.getBoundingClientRect();return r&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*.24))}",timeout=30000);r=j.bounding_box();cx=r['x']+r['width']/2;cy=r['y']+r['height']*.24;cdp=mobile.context.new_cdp_session(mobile)
  cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':cx,'y':cy,'id':1}]})
  try:
   expect(cv).to_have_attribute('data-path-blocked','true',timeout=60000);expect(cv).to_have_attribute('data-player-speed','0.000');expect(mobile.locator('.city-blocked-hint')).to_be_visible();assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth+2')

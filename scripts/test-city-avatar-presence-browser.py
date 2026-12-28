@@ -26,7 +26,7 @@ with sync_playwright() as p:
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="hd"]').click(timeout=90000)
  board=page.locator('.city-stage');expect(board).to_have_attribute('data-city-mode','world',timeout=120000);cv=page.locator('canvas[data-city-canvas]')
  expect(cv).to_have_attribute('data-real-avatar-model','ready',timeout=120000);expect(cv).to_have_attribute('data-avatar-presence-active','true',timeout=120000)
- page.locator('[data-scenery="plaza"]').click(timeout=90000);expect(cv).to_have_attribute('data-player-x','-94.10',timeout=60000)
+ page.locator('[data-scenery="plaza"]').click(timeout=90000);expect(cv).to_have_attribute('data-player-x','-94.10',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
  page.wait_for_function("()=>Math.abs(Number(document.querySelector('canvas[data-city-canvas]').dataset.avatarPresence.split(',')[2]))<.5",timeout=60000)
  pos=loc(cv);progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')");neutral=pose(cv)
  portrait(page,cv,'portrait-neutral',180)

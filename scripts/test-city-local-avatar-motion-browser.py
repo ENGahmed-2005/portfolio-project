@@ -40,7 +40,7 @@ with sync_playwright() as p:
  assert not footProgress.get('visited') and not footProgress.get('completed') and not footProgress.get('destroyed') and not footProgress.get('courierCompleted')
  assert set(footProgress.get('collected',[])).issubset({'f13','f01'})
  progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
- page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00');board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');report['driver']=state(cv)
+ page.locator('[data-scenery="commons"]').click();expect(cv).to_have_attribute('data-player-x','53.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','driving');report['driver']=state(cv)
  board.focus();page.keyboard.press('f');expect(cv).to_have_attribute('data-player-mode','walking');report['exit']=state(cv);assert report['exit']['model']=='lite'
  assert page.evaluate("localStorage.getItem('amk-city-progress-v2')")==progress,(progress,page.evaluate("localStorage.getItem('amk-city-progress-v2')"));assert not errs,errs;assert not any('/models/' in u for u in req),req
  (OUT/'avatar-motion.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True);print('PASS true walking/running swing, jump/land, idle and vehicle transition, no model fetch or extra progression outside real walking pickups',flush=True)

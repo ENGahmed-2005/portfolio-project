@@ -56,7 +56,7 @@ import {addCityGarageForecourt} from "./cityGarageForecourt";
 import {garageForecourtObstacles,garageForecourtView} from "@/lib/cityGarageForecourtData";
 import {addCityHillRoads} from "./cityHillRoads";
 import {addCityHillLandscape} from "./cityHillLandscape";
-import {idleCityMotion,measureCityMotion,cityWalkAnimation} from "@/lib/cityMotion";
+import {idleCityMotion,measureCityMotion,cityWalkAnimation,stepWalkingHeading} from "@/lib/cityMotion";
 import {avatarCadence,airbornePose,residentWalkCadence} from "@/lib/cityAvatarMotion";
 import {RESIDENT_CACHE_LIMIT,residentCacheVictim} from "@/lib/cityResidentCache";
 import {neutralAvatarPresence,stepAvatarPresence} from "@/lib/cityAvatarPresence";
@@ -680,8 +680,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  function resetAvatarPresence(){presenceRig?.restore();presence=neutralAvatarPresence(yaw);lastPresenceDraw=0;reportAvatarPresence(false)}
 
  let travelDistance=0,travelEpoch=++nextTravelEpoch;
- function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;resetAvatarPresence();resetSteering()}
- let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;
+ function invalidateTravel(){travelEpoch=++nextTravelEpoch;motion=idleCityMotion;walkStepX=0;walkStepZ=0;resetAvatarPresence();resetSteering()}
+ let walkAngle=spawn.yaw,carOrbit=0;let personPhase=0,jumpY=0,jumpV=0,stickX=0,stickY=0;let walkStepX=0,walkStepZ=0;
  const characterSurface=createCharacterSurface();
  const personFallback=[...person.children];let avatarRoot:T.Group|null=null,avatarMixer:T.AnimationMixer|null=null,avatarLoading=false,residentLoading=false,residentLoaded=false;type ResidentVisual={root:T.Group;model:T.Object3D;mixer:T.AnimationMixer;path:PedestrianPath;state:PedestrianState;idle:T.AnimationAction|undefined;walk:T.AnimationAction|undefined;stature:number;motion:"Idle"|"Walk";materials:readonly T.Material[];lastUsed:number;gazeRig:ReturnType<typeof createAvatarPresenceRig>;greetingRig:ReturnType<typeof createResidentGreetingRig>};const neighbours:ResidentVisual[]=[];const pedestrianStates=new Map<string,PedestrianState>(),residentGlances=new Map<string,number>();let residentCacheTick=0,residentCacheEvictions=0;
  function disposeNeighbour(n:ResidentVisual){
@@ -974,6 +974,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    glances.push({id:n.path.id,degrees:Number((applied?angle*180/Math.PI:0).toFixed(2)),representation:"local"});
   }
   canvas.dataset.residentGlances=JSON.stringify(glances);
+  if(walking&&!boatRide){const sample=JSON.stringify({x,z,dx:walkStepX,dz:walkStepZ,yaw:person.rotation.y,view:walkAngle,speed:motion.speed});if(canvas.dataset.walkSample!==sample)canvas.dataset.walkSample=sample}else if(canvas.dataset.walkSample)delete canvas.dataset.walkSample;
   // A short render-only greeting can animate while the modal pauses gameplay.
   // There is never an extra simulation step or an NPC position change.
   if(greetingId&&(reduced||!greetingViewport.matches||!paused||photoPose||greetingId!==residentConversationId))clearResidentGreeting();
@@ -1267,9 +1268,9 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   }else if(walking){
    let dx=turn*Math.cos(walkAngle)-throttle*Math.sin(walkAngle),dz=-turn*Math.sin(walkAngle)-throttle*Math.cos(walkAngle);const moving=Math.hypot(dx,dz);
    const max=(arena.state.active?3.75*arena.speedMultiplier(keys.boost):keys.boost?6.8:3.3)*(now<glitchUntil?.48:1);if(jumpY>0||jumpV>0){jumpY=Math.max(0,jumpY+jumpV*dt-6.75*dt*dt);jumpV-=13.5*dt;if(jumpY===0)jumpV=0;changed=true}
-   if(moving){dx/=moving;dz/=moving;speed=Math.min(max,speed+18*dt);const target=Math.atan2(-dx,-dz);const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*Math.min(1,dt*13);const steps=Math.max(1,Math.ceil(speed*dt/.22));for(let i=0;i<steps;i++){const nx=x+dx*speed*dt/steps,nz=z+dz*speed*dt/steps;if(playerStepAllowed(nx,z,.36,dt/steps))x=nx;if(playerStepAllowed(x,nz,.36,dt/steps))z=nz}changed=true}
+   if(moving){dx/=moving;dz/=moving;speed=Math.min(max,speed+18*dt);const steps=Math.max(1,Math.ceil(speed*dt/.22));for(let i=0;i<steps;i++){const nx=x+dx*speed*dt/steps,nz=z+dz*speed*dt/steps;if(playerStepAllowed(nx,z,.36,dt/steps))x=nx;if(playerStepAllowed(x,nz,.36,dt/steps))z=nz}changed=true}
    else{speed=0}
-   motion=measureCityMotion(motion,x-beforeMoveX,z-beforeMoveZ,dt,moving>.01);
+   walkStepX=x-beforeMoveX;walkStepZ=z-beforeMoveZ;if(moving)yaw=stepWalkingHeading(yaw,dx,dz,walkStepX,walkStepZ,dt);motion=measureCityMotion(motion,walkStepX,walkStepZ,dt,moving>.01);
    personPhase+=Math.abs(motion.speed)*dt*2.2;const air=airbornePose(jumpY,jumpV);for(let i=0;i<2;i++){const angle=!reduced&&motion.speed>.12?Math.sin(personPhase+i*Math.PI)*Math.min(.52,.15+motion.speed*.085):0;legs[i].rotation.x=jumpY>0?(i?air.leg*.65:-air.leg):angle;arms[i].rotation.x=jumpY>0?-air.arm:-angle*.75;elbows[i].rotation.x=jumpY>0?.40:!reduced&&motion.speed>.12?.15+Math.max(0,-angle)*.55:0;knees[i].rotation.x=jumpY>0?-air.knee:!reduced&&motion.speed>.12?-Math.max(0,-angle)*.92:0}
    person.position.set(x,heightAt(x,z)+.13+jumpY+(motion.speed>.12&&!reduced&&!(avatarRoot?.visible||realAvatarRoot?.visible)?Math.abs(Math.sin(personPhase))*.035:0),z);person.rotation.y=yaw;const lastGait=canvas.dataset.playerMotion;const animation=cityWalkAnimation(motion.speed,jumpY,lastGait==="Walk"||lastGait==="Run"?lastGait:undefined);if(canvas.dataset.playerMotion!==animation)canvas.dataset.playerMotion=animation;avatarMotion(animation,dt,motion.speed);
   }else{

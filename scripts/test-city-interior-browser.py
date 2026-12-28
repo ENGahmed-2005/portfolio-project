@@ -14,7 +14,7 @@ with sync_playwright() as p:
  if not quick.count():
   print("quick labels",page.locator('button[aria-label*="Quick"]').evaluate_all('(els)=>els.map(x=>x.getAttribute("aria-label"))'),flush=True)
   quick=page.get_by_role('button',name='Quick visit Project archive',exact=True)
- quick.click();expect(cv).to_have_attribute('data-player-x','-51.00');expect(cv).to_have_attribute('data-player-z','-71.00')
+ quick.click();expect(cv).to_have_attribute('data-player-x','-51.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','-71.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
  page.locator('[data-city-enter-interior]').click();expect(cv).to_have_attribute('data-interior-id','archive');expect(cv).to_have_attribute('data-camera-mode','interior',timeout=30000);expect(stage).to_be_focused()
  shot(page,'archive-entry.png')
  page.keyboard.down('w')
@@ -35,6 +35,6 @@ with sync_playwright() as p:
  page.close()
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').tap();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
- page.get_by_role('button',name='انتقال سريع إلى معرض المشاريع').tap();page.locator('[data-city-enter-interior]').tap();expect(cv).to_have_attribute('data-interior-id','archive');expect(cv).to_have_attribute('data-camera-mode','interior',timeout=30000);shot(page,'mobile-entry.png')
+ page.get_by_role('button',name='انتقال سريع إلى معرض المشاريع').tap();expect(cv).to_have_attribute('data-player-x','-51.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','-71.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);page.locator('[data-city-enter-interior]').tap();expect(cv).to_have_attribute('data-interior-id','archive');expect(cv).to_have_attribute('data-camera-mode','interior',timeout=30000);shot(page,'mobile-entry.png')
  page.locator('[data-city-interior-exit]').tap();expect(cv).to_have_attribute('data-interior-id','');expect(cv).to_have_attribute('data-player-z','-71.00')
  print('mobile emulation: touch entry/exit and restoration',flush=True);page.close();b.close()

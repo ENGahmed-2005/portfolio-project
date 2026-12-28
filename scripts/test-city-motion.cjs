@@ -14,5 +14,16 @@ try{
  assert.equal(m.cityWalkAnimation(3.3,0),'Walk');assert.equal(m.cityWalkAnimation(5,1),'Jump');assert.equal(m.citySpeedKmh(6.8),24);
  s=m.measureCityMotion(s,0,0,.18,false);assert.deepEqual(s,m.idleCityMotion);assert.deepEqual(m.measureCityMotion(s,2,2,0,true),m.idleCityMotion);
  assert(m.hasCityMotionIntent(0,true));assert(m.hasCityMotionIntent(-3.5,false));assert(!m.hasCityMotionIntent(0,false));
+ // Diagonal input against a wall produces horizontal travel, not a diagonal gait.
+ const angular=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+ assert(angular(m.stepWalkingHeading(-Math.PI,.707,.707,.35,0,.18),-Math.PI/2)<1e-9);
+ assert(angular(m.stepWalkingHeading(0,.707,.707,0,.35,.18),-Math.PI)<1e-9);
+ assert(angular(m.stepWalkingHeading(0,.707,.707,.1,.1,.18),-3*Math.PI/4)<1e-9);
+ assert(angular(m.stepWalkingHeading(0,.707,.707,0,0,.18),-3*Math.PI/4)<1e-9);
+ assert(angular(m.stepWalkingHeading(0,1,0,.0001,.0001,.18),-Math.PI/2)<1e-9);
+ assert.equal(m.stepWalkingHeading(.4,0,0,0,0,.18),.4);
+ assert.equal(m.stepWalkingHeading(.4,1,1,NaN,0,.18),.4);
+ assert.equal(m.stepWalkingHeading(.4,1,1,1,0,0),.4);
+ let body=-Math.PI;for(let i=0;i<16;i++)body=m.stepWalkingHeading(body,.7,.7,.04,0,.016);assert(angular(body,-Math.PI/2)<.06);
  console.log('Achieved planar speed, debounced blocked input, signed reverse, release, invalid dt, animation and correct km/h conversion passed.');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
