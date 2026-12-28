@@ -7,7 +7,7 @@ def shot(page,name):
  c=page.context.new_cdp_session(page);s=c.send('Page.captureScreenshot',{'format':'png','fromSurface':True});(out/name).write_bytes(base64.b64decode(s['data']));c.detach()
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',headless=True,args=args);page=b.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce');errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(base+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click(timeout=90000);stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
- page.locator('[data-scenery="harborwalk"]').click();stage.focus();page.keyboard.down('d')
+ page.locator('[data-scenery="harborwalk"]').click();expect(cv).to_have_attribute("data-player-x","-94.00",timeout=90000);expect(cv).to_have_attribute("data-player-z","44.00",timeout=90000);expect(cv.locator("..")).to_have_attribute("data-city-relocating","false",timeout=90000);stage.focus();page.keyboard.down('d')
  try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=60000)
  finally:page.keyboard.up('d')
  expect(cv).to_have_attribute('data-player-speed','0.000',timeout=30000)

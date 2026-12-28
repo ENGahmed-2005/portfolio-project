@@ -364,13 +364,20 @@ export function CreativeCity({lang}:{lang:Language}){
   stopTraining();exitPhoto();abortCourier(true);navigation.cancel();setHarborWalk(null);setShowMap(false);setSelected(null);setTop(false);setInspection(false);
   c.setPaused(true);
   entryEngine.current=c;entryPending.current=true;const token=++entryEpoch.current;setInteriorLoading(true);
-  // Paint the real pending status and leave the input task before room mesh creation.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
-    if(token!==entryEpoch.current||!entryPending.current)return;
-    entryPending.current=false;
-    try{if(engine.current===c&&entryContext.current&&c.enterInterior(id)){soundRef.current.cue("door-enter");setToast("")}}
-    catch{setToast(t("Could not open this room. Try again.","تعذّر تجهيز الغرفة. حاول مرة أخرى."))}
-    finally{entryEngine.current=null;if(engine.current===c&&entryContext.current)c.setPaused(false);setInteriorLoading(false);focusGame()}
+  // Paint the pending status first. Keep the same cancellation token across
+  // the optional first room-code download and the synchronous mesh creation.
+  const current=()=>token===entryEpoch.current&&entryPending.current&&entryEngine.current===c;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(async()=>{
+    if(!current())return;
+    try{
+     const ready=await c.prepareInterior();
+     if(!current())return;
+     if(ready&&engine.current===c&&entryContext.current&&c.enterInterior(id)){soundRef.current.cue("door-enter");setToast("")}
+    }catch{
+     if(current())setToast(navigator.onLine?t("Could not open this room. Try again.","تعذّر تجهيز الغرفة. حاول مرة أخرى."):t("The first room download needs a connection. Reconnect and try again.","يحتاج تحميل الغرف لأول مرة إلى اتصال. أعد الاتصال وحاول مجددًا."));
+    }finally{
+     if(current()){entryPending.current=false;entryEngine.current=null;if(engine.current===c&&entryContext.current)c.setPaused(false);setInteriorLoading(false);focusGame()}
+    }
   },0)));
  };
  const boardSea=()=>{if(!engine.current||!snapRef.current.boatBoard)return;stopTraining();exitPhoto();abortCourier(true);navigation.cancel();setHarborWalk(null);setShowMap(false);setSelected(null);setTop(false);setInspection(false);engine.current.setPaused(false);if(engine.current.boardBoat()){setToast(t("WASD · explore the Mediterranean","WASD · استكشف البحر المتوسط"));focusGame()}};
