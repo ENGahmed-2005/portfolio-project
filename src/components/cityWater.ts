@@ -215,6 +215,24 @@ export function createCityWater(options: CityWaterOptions = {}): CityWater {
         }
         float shoreMask = max(uSeaShore,uCanal)*uFoam;
         float foam = crests*shoreMask*(0.46+0.22*farFade);
+        if(uSeaShore>.5&&uCanal<.5){
+          // The exposed Mediterranean shore has thin, irregular breakers.
+          // A spatially varying lapping line and genuinely open gaps replace
+          // the previous broad, nearly continuous parallel white bands.
+          // Only the sea uses these terms: preserve canal/basin output.
+          float lap=shoreDistance+.24*sin(p.y*.25+t*.35)+.11*sin(p.y*.82-t*.19);
+          float seaPhase=lap*4.4+.68*sin(p.y*.54+t*.17)+t*1.35;
+          float patch1=p.y*.57+t*.24,patch2=p.y*1.37-lap*.55;
+          float broken=.90*sin(patch1)*waveAA(patch1)+.44*sin(patch2)*waveAA(patch2);
+          float gaps=smoothstep(-.16,.53,broken);
+          float crest=smoothstep(.86,.995,sin(seaPhase));
+          float nearBank=1.0-smoothstep(.05,4.3,shoreDistance);
+          foam=crest*nearBank*waveAA(seaPhase)*gaps*uFoam*(.36+.16*farFade);
+          // A faint interrupted swash right where the water meets the wet sand.
+          // Reuse the resolved breakup instead of another texture or wave.
+          float swash=(1.0-smoothstep(.02,.39,shoreDistance))*smoothstep(.22,.78,broken);
+          foam=max(foam,swash*uFoam*(.13+.10*farFade));
+        }
         water = mix(water,uFoamColor*mix(1.0,0.22,uNight),foam);
         if(uRain>.5){
           vec2 ripple=rainRing(p,t,horizontalDistance);

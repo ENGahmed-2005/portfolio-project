@@ -12,7 +12,7 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':1280,'height':900},reduced_motion=reduce)
   shader=[];errors=[];req=[];page.on('console',lambda m:shader.append(m.text) if m.type=='error' and ('Shader' in m.text or 'GL_INVALID' in m.text or 'THREE.WebGL' in m.text) else None);page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:req.append(r.url))
   page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="'+quality+'"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000)
-  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00')
+  page.locator('[data-scenery="coast"]').click();expect(cv).to_have_attribute('data-player-x','-122.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   if quality=='hd':page.wait_for_function("Number(document.querySelector('canvas[data-city-canvas]').dataset.hdVisibleBoats)>=1",timeout=120000)
   before=phase(cv)
   if reduce=='no-preference':page.wait_for_function("old=>Number(document.querySelector('canvas[data-city-canvas]').dataset.waterPhase)>old+.45",arg=before,timeout=30000)
