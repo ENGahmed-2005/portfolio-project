@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),T=require('three');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-home-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','src/lib/cityRoomLighting.ts','src/components/cityCafeCounter.ts','src/components/cityKhotwaDesk.ts','src/components/cityRukzaDesk.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityInterior.ts','src/lib/cityRoomSurface.ts','src/lib/cityRoomProps.ts','src/lib/cityRoomContact.ts','src/lib/cityRoomLighting.ts','src/components/cityCafeCounter.ts','src/components/cityKhotwaDesk.ts','src/components/cityRukzaDesk.ts','src/components/cityContactDesk.ts','--rootDir','src','--module','nodenext','--moduleResolution','nodenext','--target','es2022','--outDir',dir,'--skipLibCheck'],{stdio:'inherit'});
  fs.symlinkSync(path.resolve('node_modules'),path.join(dir,'node_modules'),'dir');
  fs.mkdirSync(path.join(dir,'components'),{recursive:true});const ts=require('typescript'),source=fs.readFileSync('src/components/cityInteriorScene.ts','utf8').replaceAll('@/lib/','../lib/');
  fs.writeFileSync(path.join(dir,'components/cityInteriorScene.js'),ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText);
@@ -83,6 +83,17 @@ try{
    room.dispose();assert.equal(frees,9);
   }else{assert(!room.root.userData.roomKhotwa&&!room.root.userData.roomRukza);room.dispose()}
   assert.equal(disposed,3);assert.equal(scene.children.length,0);
+ }
+ // The new reception is attached only to the contact room. Verify resource
+ // disposal via actual Three objects, like the other project desks.
+ {
+  const scene=new T.Scene(),room=createInteriorScene(scene,'contact');
+  const desk=room.root.getObjectByName('AMK original contact reception');
+  assert(desk&&desk.children.length===5&&room.root.userData.roomContactDesk==='reception-v1'&&room.root.userData.roomContactDeskScreen==='ready');
+  assert.equal(room.root.userData.roomContactDeskTriangles,2988);assert.equal(room.root.userData.roomContactDeskBatches,5);
+  let freed=0;for(const mesh of desk.children){mesh.geometry.addEventListener('dispose',()=>freed++);mesh.material.addEventListener('dispose',()=>freed++)}
+  desk.getObjectByName('Contact reception labels').material.map.addEventListener('dispose',()=>freed++);
+  room.dispose();assert.equal(freed,11);assert.equal(scene.children.length,0);
  }
  console.log('PASS all four original home palettes, bounded furniture and existing non-home rooms');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}

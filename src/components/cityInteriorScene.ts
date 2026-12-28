@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {createCafeCounter} from "./cityCafeCounter";
 import {createKhotwaDesk} from "./cityKhotwaDesk";
 import {createRukzaDesk} from "./cityRukzaDesk";
+import {createContactDesk} from "./cityContactDesk";
 import {roomSurfaceKind,roomSurfacePixels,roomRunnerPixels} from "@/lib/cityRoomSurface";
 import {roomPropPlan} from "@/lib/cityRoomProps";
 import {roomContactPlan,roomContactPixels,roomContactOpacity,type RoomContactPatch} from "@/lib/cityRoomContact";
@@ -18,7 +19,7 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
  const ordinaryHome=!isLandmarkInterior(id)&&kind==="home",ordinaryShop=!isLandmarkInterior(id)&&kind==="shop";
  const layout=ordinaryHome?"home":ordinaryShop?"shop":spec.kind;
  const props=roomPropPlan(layout);
- let cafe:ReturnType<typeof createCafeCounter>|null=null;let khotwa:ReturnType<typeof createKhotwaDesk>|null=null;let rukza:ReturnType<typeof createRukzaDesk>|null=null;
+ let cafe:ReturnType<typeof createCafeCounter>|null=null;let khotwa:ReturnType<typeof createKhotwaDesk>|null=null;let rukza:ReturnType<typeof createRukzaDesk>|null=null;let contactDesk:ReturnType<typeof createContactDesk>|null=null;
  const decor=ordinaryHome?homeDecor(id):null;
  if(decor)root.userData.roomDecor="home-"+decor.id;
  if(ordinaryShop)root.userData.roomDecor="shop-stock-v1";
@@ -183,6 +184,8 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
     khotwa=createKhotwaDesk(projectBrand);root.add(khotwa.root);root.userData.roomKhotwa="learning-desk-v1";root.userData.roomKhotwaTriangles=khotwa.triangles;root.userData.roomKhotwaBatches=khotwa.batches;root.userData.roomKhotwaLogo=khotwa.logo();
    }else if(id==="rukza"){
     rukza=createRukzaDesk();root.add(rukza.root);root.userData.roomRukza="study-desk-v1";root.userData.roomRukzaTriangles=rukza.triangles;root.userData.roomRukzaBatches=rukza.batches;root.userData.roomRukzaScreen=rukza.screen;
+   }else if(id==="contact"){
+    contactDesk=createContactDesk();root.add(contactDesk.root);root.userData.roomContactDesk="reception-v1";root.userData.roomContactDeskTriangles=contactDesk.triangles;root.userData.roomContactDeskBatches=contactDesk.batches;root.userData.roomContactDeskScreen=contactDesk.screen;
    }else if(layout==="shop"){
     // The ordinary shop keeps its existing generic service counter.
     box("#253d3b",-1.25,1.23,o.z,.65,.39,.15);
@@ -371,10 +374,10 @@ export function createInteriorScene(scene:T.Scene,id:InteriorId,kind?:OrdinaryRo
   fixture(new T.CylinderGeometry(.027,.034,.29,12),mat("#9e814c"),1.25);
   fixture(new T.CylinderGeometry(.105,.202,.26,20,1,true),lampMaterial,1.48);
   fixture(new T.TorusGeometry(.199,.012,5,20).rotateX(Math.PI/2),mat("#c5a775"),1.35);
- }else if(id!=="menupilot"&&id!=="khotwa"){
+ }else if(id!=="menupilot"&&id!=="khotwa"&&id!=="contact"){
   box("#896c3e",1.92,1.22,-5.65,.18,.40,.18);box("#e2c791",1.92,1.47,-5.65,.35,.19,.35).material=lampMaterial;
  }
  let lightOn=true;function toggleLight(){lightOn=!lightOn;roomFixtureLights(lightOn).forEach((p,i)=>illumination[i].intensity=p.intensity);root.userData.roomFixturePower=illumination.reduce((sum,l)=>sum+l.intensity,0);lampMaterial.emissiveIntensity=lightOn?.75:0;ceilingPanel.color.set(lightOn?"#fff1c7":"#716957");for(const {kind,material} of contactMaterials)material.opacity=roomContactOpacity(kind,lightOn);root.userData.roomContactLight=String(lightOn);return lightOn}
  
- return {root,id,toggleLight,setProjectBrand(brand:HTMLImageElement){if(!khotwa||!khotwa.setBrand(brand))return false;root.userData.roomKhotwaLogo=khotwa.logo();return true},dispose(){cafe?.dispose();khotwa?.dispose();rukza?.dispose();scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {root,id,toggleLight,setProjectBrand(brand:HTMLImageElement){if(!khotwa||!khotwa.setBrand(brand))return false;root.userData.roomKhotwaLogo=khotwa.logo();return true},dispose(){cafe?.dispose();khotwa?.dispose();rukza?.dispose();contactDesk?.dispose();scene.remove(root);furnitureInstances.forEach(m=>m.dispose());geo.dispose();signGeo.dispose();pg.dispose();decorGeometries.forEach(g=>g.dispose());for(const m of mats.values())m.dispose();unique.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
