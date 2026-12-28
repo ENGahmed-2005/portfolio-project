@@ -8,7 +8,9 @@ export type CityAudioField={
 export const neutralAudioField:CityAudioField=Object.freeze({waterLevel:0,waterPan:0,typingLevel:0,typingPan:0,typingSource:null});
 const kiosks=places.map(p=>{const [x,z]=kioskPosition(p);return {id:p.id,x,z}});
 const cap=(v:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,v));
-const rounded=(v:number)=>Math.round(v*1000)/1000;
+// Normalize negative zero at the center of a stereo field so exact neutral
+// values stay stable as a nearby overlapping source moves across the center.
+const rounded=(v:number)=>{const n=Math.round(v*1000)/1000;return Object.is(n,-0)?0:n};
 /** Bounded smoothstep falloff: both near and far boundaries have zero slope. */
 export function soundFalloff(distance:number,near:number,far:number){
  if(!Number.isFinite(distance)||!Number.isFinite(near)||!Number.isFinite(far)||far<=near)return 0;

@@ -24,11 +24,12 @@ with sync_playwright() as p:
   names={'menupilot':('مطعم MenuPilot','MenuPilot café'),'khotwa':('مدرسة خطوة','Khotwa school'),'rukza':('مكتبة رُكزة','Rukza library')}
   def visit(id):
    name=names[id][0 if lang=='ar' else 1];page.get_by_role('button',name=('انتقال سريع إلى ' if lang=='ar' else 'Quick visit ')+name,exact=True).click()
+   x,z={'menupilot':('8.00','0.00'),'khotwa':('7.00','29.00'),'rukza':('-8.00','-5.00')}[id];expect(cv).to_have_attribute('data-player-x',x,timeout=90000);expect(cv).to_have_attribute('data-player-z',z,timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
    return page.locator(f'[data-city-field-guide="{id}"]')
   prev=None
   for id in ('menupilot','khotwa','rukza'):
    guide=visit(id);expect(guide).to_be_visible(timeout=30000);expect(cv).to_have_attribute('data-exhibit-open','none')
-   if prev:expect(cv).to_have_attribute('data-exhibit-'+prev,'0.000')
+   if prev:expect(cv).to_have_attribute('data-exhibit-'+prev,'0.000',timeout=60000)
    expect(cv).to_have_attribute('data-exhibit-'+id,'0.000')
    if width>500:stage.focus();page.keyboard.press('g')
    else:guide.tap()

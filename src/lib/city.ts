@@ -171,10 +171,17 @@ export function cityNavDestination(id:CityNavId|null){
  const scene=sceneryStops.find(p=>p.id===id);
  return scene?{kind:"scenic" as const,id:scene.id,x:scene.x,z:scene.z,en:scene.en,ar:scene.ar}:collectibleNavDestination(id)
 }
-export const kioskPosition=(p:Place):[number,number]=>p.id==="services"?[servicesWorkshopSite.desk.x,servicesWorkshopSite.desk.z]:p.id==="skills"?[academySite.desk.x,academySite.desk.z]:[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
+// Khotwa's west facade lies at x=9; the old kiosk at x=9.5 buried
+// its active display inside the school. A compact side console fits the
+// south approach while keeping the existing station bay and car lane clear.
+export const kioskPosition=(p:Place):[number,number]=>p.id==="khotwa"?[7.85,31.4]:p.id==="services"?[servicesWorkshopSite.desk.x,servicesWorkshopSite.desk.z]:p.id==="skills"?[academySite.desk.x,academySite.desk.z]:[p.bay[0]+(p.x<0?-2.5:2.5),p.bay[1]];
+export const kioskDepthScale=(p:Place)=>p.id==="khotwa"?.82:1;
+export const khotwaKioskParking={x:5.5,z:33.5,yaw:0} as const;
+export function kioskFootprint(p:Place){const [x,z]=kioskPosition(p);return {x,z,w:p.id==="khotwa"?1.96:1.8,d:p.id==="khotwa"?3.1*kioskDepthScale(p):3.5};}
+export function kioskParkingClear(p:Place,x:number,z:number){const b=kioskFootprint(p);return Math.abs(x-b.x)>=b.w/2+1.1+.08||Math.abs(z-b.z)>=b.d/2+2.25+.10;}
 // Two fictional cafe table/seat footprints; leave the QR desk central opening clear.
 const cafeTerraceObstacles=[{x:10.45,z:-3.57,w:2.10,d:2.47},{x:10.45,z:3.57,w:2.10,d:2.47}];
-export const obstacles=[...pocketPlantingObstacles,...entryGroundObstacles,...marketGroundObstacles,...studioGroundObstacles,...libraryGroundObstacles,...academyGroundObstacles,...projectArchiveGroundObstacles,...servicesWorkshopGroundObstacles,...commonsGroundObstacles,...coastalOverlookObstacles,...garageForecourtObstacles,...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(p=>{const [x,z]=kioskPosition(p);return {x,z,w:1.8,d:3.5}})].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
+export const obstacles=[...pocketPlantingObstacles,...entryGroundObstacles,...marketGroundObstacles,...studioGroundObstacles,...libraryGroundObstacles,...academyGroundObstacles,...projectArchiveGroundObstacles,...servicesWorkshopGroundObstacles,...commonsGroundObstacles,...coastalOverlookObstacles,...garageForecourtObstacles,...canalCrossingObstacles,...coastalPlazaObstacles,...oliveGardenObstacles,...schoolCourtyardObstacles,...cafeTerraceObstacles,...welcomePavilionObstacles,...places.filter(p=>p.id!=="experience"),...secondaryBuildings.map(p=>p.damaged?{...p,w:p.w+2,d:p.d+2}:p),...places.map(kioskFootprint)].map(p=>({x:p.x,z:p.z,w:p.w,d:p.d}));
 // Tree trunks are ordinary static scenery collisions, not objectives.
 const vegetationTrunks:{x:number;z:number;r:number}[]=[];
 for(let z=bounds.minZ+8;z<bounds.maxZ-5;z+=10)if(!canals.some(c=>Math.abs(z-c.z)<5))vegetationTrunks.push({x:-120.4,z,r:.25});

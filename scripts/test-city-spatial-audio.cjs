@@ -26,9 +26,15 @@ try{
  assert(left.waterLevel>.6&&left.waterPan<0&&right.waterPan>0);
  for(const p of places){const [x,z]=kioskPosition(p),f=cityAudioField(x,z,0,true);assert.equal(f.typingSource,p.id);assert.equal(f.typingLevel,1);assert.equal(f.typingPan,0);}
  const exp=places.find(p=>p.id==='experience'),[x,z]=kioskPosition(exp);
- const near=cityAudioField(x+2.5,z,0,true),away=cityAudioField(x+9,z,0,true);
+ const near=cityAudioField(x+2.5,z,0,true),away=cityAudioField(x-9,z,0,true);
  assert.equal(near.typingSource,'experience');assert.equal(away.typingSource,'experience');assert(near.typingLevel>.98&&away.typingLevel<.7&&away.typingLevel>.4);assert(near.typingPan<-.65);
- assert.equal(cityAudioField(x+9,z,Math.PI,true).typingPan,-away.typingPan);
+ assert.equal(cityAudioField(x-9,z,Math.PI,true).typingPan,-away.typingPan);assert(away.typingPan>.65);
+ // East of the original exhibit, the relocated Khotwa console now has
+ // the strongest physical signal. Verify the blend rather than freezing
+ // the former source ID at a point whose surroundings have changed.
+ const east=cityAudioField(x+9,z,0,true),k=places.find(p=>p.id==='khotwa'),[kx,kz]=kioskPosition(k);
+ assert.equal(east.typingSource,'khotwa');assert(Math.abs(east.typingLevel-soundFalloff(Math.hypot(kx-x-9,kz-z),2,18))<.001);
+ assert(Math.abs(east.typingPan)<.1);assert.equal(cityAudioField(x+9,z,Math.PI,true).typingPan,-east.typingPan);
  let prev=null;
  for(let ix=-126;ix<=169;ix++)for(let iz=-211;iz<=211;iz+=3){
   const a=cityAudioField(ix,iz,.2,true);assert(a.waterLevel>=0&&a.waterLevel<=1&&a.typingLevel>=0&&a.typingLevel<=1&&Math.abs(a.waterPan)<=.72&&Math.abs(a.typingPan)<=.85);
