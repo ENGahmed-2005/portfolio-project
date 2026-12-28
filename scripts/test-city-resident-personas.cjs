@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('fs'),os=require('os'),path=require('path'),{execFileSync}=require('child_process');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amk-resident-personas-'));
 try{
- execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityHosts.ts','src/lib/cityPedestrian.ts','--module','commonjs','--target','es2020','--outDir',dir,'--skipLibCheck']);
- const {residentConversation}=require(path.join(dir,'cityHosts.js')),p=require(path.join(dir,'cityPedestrian.js'));
+ execFileSync(process.execPath,['node_modules/typescript/bin/tsc','src/lib/cityResidentPersonas.ts','src/lib/cityPedestrian.ts','--module','commonjs','--target','es2020','--outDir',dir,'--skipLibCheck']);
+ const {residentConversation}=require(path.join(dir,'cityResidentPersonas.js')),p=require(path.join(dir,'cityPedestrian.js'));
  const actual=p.pedestrianPaths.map(path=>residentConversation(path.id));
  assert.equal(actual.length,10);assert(actual.every(Boolean));
  const stations={'central-west':'experience','central-east':'experience','market-west':'menupilot','market-east':'menupilot','harbour':'archive','library-west':'rukza','studio-west':'process','academy-east':'skills','archive-east':'archive','workshop-east':'services'};
