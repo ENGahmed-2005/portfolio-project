@@ -48,3 +48,9 @@
 .host-chat .host-route-actions button span{min-width:0}
 .host-route-arrow{width:15px;height:15px;flex:0 0 15px}
 .host-chat[dir="rtl"] .host-route-arrow{transform:scaleX(-1)}
+
+/* Named fictional residents are distinguished by their role, not by an emoji
+   or a claim of a real person's identity. */
+.host-chat header .host-resident-badge{padding:8px;border-radius:50%;flex:0 0 auto}
+.host-resident-badge svg{display:block;width:24px;height:24px}
+.host-chat header h2 .host-resident-role{display:block;font-size:12px;font-weight:500;line-height:1.4;color:#c9dbce}
