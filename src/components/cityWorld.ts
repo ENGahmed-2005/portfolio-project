@@ -5,6 +5,7 @@ import {createDatePalm} from "./cityDatePalm";
 import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
+import {addCityCanalCoping} from "./cityCanalCopingScene";
 import {createCityLocalRoadsterShell,createLocalRoadsterFrontLamp} from "./cityLocalRoadsterShell";
 import {makeSurfaceTile,makePavementNormalTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,pedestrianPaths,parkingClearOfResidents,residentParkingGap,type ParkedCityPose,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
@@ -273,13 +274,13 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  for(const channel of canals){
   const water=createCityWater({quality:callbacks.quality,channel:{z:channel.z,width:channel.width},deepColor:"#28616f",shallowColor:"#78ada5"});
   waterSurfaces.push(water);const plane=new T.Mesh(new T.PlaneGeometry(worldWidth,channel.width),water.material);plane.rotation.x=-Math.PI/2;plane.position.set(centerX,.159,channel.z);scene.add(plane);
-  for(const edge of [-1,1])box("#b6ac92",centerX,.18,channel.z+edge*channel.width/2,worldWidth,.12,.23,scene,false);
   for(const bx of bridges){
    const w=bx===0?12:5.5,landmarkCrossing=isCanalCrossing(bx,channel.z);box(landmarkCrossing?road:"#657072",bx,.18,channel.z,w,.1,channel.width+1.35,scene,false);
    if(landmarkCrossing){for(const dz of [-1.65,1.65])box("#dbc79d",bx,.243,channel.z+dz,.13,.023,1.35,scene,false);for(const side of [-1,1])box("#cfc4aa",bx+side*5.45,.243,channel.z,.10,.023,channel.width+1.30,scene,false);}
    if(!isCanalCrossing(bx,channel.z))for(const side of [-1,1]){box("#b8a88c",bx+side*(w/2-.2),.48,channel.z,.18,.6,channel.width+1.3);for(let oz=-channel.width/2;oz<=channel.width/2;oz+=1.15)cyl("#5d6b64",bx+side*(w/2-.2),.68,channel.z+oz,.06,.8)}
   }
  }
+ const canalCoping=addCityCanalCoping(scene,canals,bounds,bridges,coastalAvenueX);surfaceTextures.push(...canalCoping.textures);canvas.dataset.canalCopingSegments=String(canalCoping.segments);canvas.dataset.canalCopingTriangles=String(canalCoping.triangles);canvas.dataset.canalCopingBatches=String(canalCoping.batches);
  box("#c8b99d",-123,.12,centerZ,4.4,.2,worldLength,scene,false);
  const canalCrossing=addCityCanalCrossing(scene);surfaceTextures.push(...canalCrossing.textures);canvas.dataset.canalCrossingTriangles=String(canalCrossing.stats.triangles);
  let palmFrondTrees=0,palmFrondTriangles=0,palmBarkTriangles=0;
