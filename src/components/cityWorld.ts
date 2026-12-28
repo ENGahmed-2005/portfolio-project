@@ -1,5 +1,6 @@
 import {initialRenderScale,sampleRenderScale} from "@/lib/cityRenderScale";
 import {palmWindAmplitude,palmCrownWind} from "@/lib/cityPalmWind";
+import {cafeAwningWind} from "@/lib/cityCafeAwning";
 import {createDatePalm} from "./cityDatePalm";
 import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
@@ -1061,6 +1062,8 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const idle=cityIdlePose(waterClock.seconds,!reduced&&walking&&!boatRide&&!top&&person.visible&&localAvatar.root.visible&&Math.abs(motion.speed)<.12&&jumpY<=.001);
   localTorso.scale.z=idleTorsoDepth*(1+idle.breath);localPortrait.rotation.y=idleHeadYaw+idle.look;localPortrait.rotation.z=idleHeadTilt+idle.tilt;
   canvas.dataset.localIdlePose=[idle.breath,idle.look,idle.tilt].map(v=>v.toFixed(4)).join(",");
+  const awning=cafeTerrace.updateWind(waterClock.seconds,cafeAwningWind(weatherMode,reduced),!inside&&!top&&Math.hypot(x-11,z)<52);
+  canvas.dataset.cafeAwningWind=awning.active?"active":"still";canvas.dataset.cafeAwningPhase=awning.phase.toFixed(3);canvas.dataset.cafeAwningStrength=awning.strength.toFixed(2);canvas.dataset.cafeAwningMax=awning.max.toFixed(5);canvas.dataset.cafeAwningSample=awning.sample.toFixed(5);canvas.dataset.cafeAwningMoved=String(awning.moved);canvas.dataset.cafeAwningVertices=String(awning.vertices);canvas.dataset.cafeAwningAnchor=awning.anchors.toFixed(6);
   palmWindTime.value=waterClock.seconds;palmWindStrength.value=palmWindAmplitude(weatherMode,reduced);
   let activePalms=0,maxPalmAngle=0,samplePalm="";
   for(const slot of detailedProps){const foliage=slot.foliage;if(slot.kind!=="palm"||!foliage||!slot.model?.visible)continue;

@@ -1,5 +1,6 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {cafeAwningOffset,CAFE_AWNING_MAX_OFFSET} from "../lib/cityCafeAwning";
 
 // Original fictional storefront for the MenuPilot project, not a reconstruction.
 // Only these furniture footprints require collision; canopy is overhead.
@@ -126,13 +127,38 @@ export function addCityCafeTerrace(scene:T.Object3D){
  // Printed sample menu on the north-facing wall return, entirely within footprint.
  box("#35483e",12.25,1.65,-5.11,1.05,1.30,.16);
  if(atlas)add(planeG,"label","#ffffff",12.25,1.65,-5.20,.93,1.16,1,0,Math.PI,0,1);
- let triangles=0,batches=0;
+ let triangles=0,batches=0,fabricMesh:T.Mesh<T.BufferGeometry,T.Material>|null=null;
  for(const key of Object.keys(pieces) as Batch[]){
   if(!pieces[key].length){materials[key].dispose();continue;}
   const g=mergeGeometries(pieces[key]);for(const p of pieces[key])p.dispose();if(!g){materials[key].dispose();continue;}
   triangles+=g.getAttribute("position").count/3;
-  const mesh=new T.Mesh(g,materials[key]);mesh.castShadow=key==="solid"||key==="fabric";mesh.receiveShadow=true;group.add(mesh);batches++;
+  const mesh=new T.Mesh(g,materials[key]);mesh.castShadow=key==="solid"||key==="fabric";mesh.receiveShadow=true;group.add(mesh);if(key==="fabric"){fabricMesh=mesh;mesh.name="Original café moving fabric"}batches++;
  }
  [...raw,boxG,cylG,leafG,planeG].forEach(g=>g.dispose());
- return {group,textures:atlas?[atlas]:[],stats:{triangles,batches},obstacles:cafeTerraceObstacles};
+ // Keep the same material draw batch. Only its physical vertices change
+ // while the visitor is nearby; the support rails and collision stay static.
+ const fabricPosition=fabricMesh?.geometry.getAttribute("position") as T.BufferAttribute|undefined;
+ const original=fabricPosition?new Float32Array(fabricPosition.array):null;
+ const delta:[number,number,number]=[0,0,0];
+ const sampleIndex=original?Array.from({length:original.length/3},(_,i)=>i).find(i=>original[i*3]<9.36&&original[i*3+1]<2.50)??0:0;
+ let lastTime=-1,lastStrength=-1,lastActive=false,windState={active:false,phase:0,strength:0,max:0,sample:0,moved:0,vertices:fabricPosition?.count??0,anchors:0};
+ if(fabricMesh&&fabricPosition){fabricPosition.setUsage(T.DynamicDrawUsage);fabricMesh.geometry.computeBoundingSphere();if(fabricMesh.geometry.boundingSphere)fabricMesh.geometry.boundingSphere.radius+=CAFE_AWNING_MAX_OFFSET}
+ function updateWind(seconds:number,strength:number,near:boolean){
+  const active=near&&strength>0,phase=active?Math.floor(seconds*30)/30:0,power=active?strength:0;
+  if(!fabricMesh||!fabricPosition||!original)return windState;
+  if(phase===lastTime&&power===lastStrength&&active===lastActive)return windState;
+  lastTime=phase;lastStrength=power;lastActive=active;
+  let maximum=0,moved=0,anchors=0;
+  for(let i=0;i<fabricPosition.count;i++){
+   const x=original[i*3],y=original[i*3+1],z=original[i*3+2],d=cafeAwningOffset(x,y,z,phase,power,delta);
+   fabricPosition.setXYZ(i,x+d[0],y+d[1],z+d[2]);
+   const offset=Math.hypot(fabricPosition.getX(i)-x,fabricPosition.getY(i)-y,fabricPosition.getZ(i)-z);maximum=Math.max(maximum,offset);
+   if(offset>.00001)moved++;
+   if(x>=11.3299||(Math.abs(x-9.35)<.0001&&y>2.63))anchors=Math.max(anchors,offset);
+  }
+  fabricPosition.needsUpdate=true;fabricMesh.geometry.computeVertexNormals();
+  windState={active,phase,strength:power,max:maximum,sample:fabricPosition.getX(sampleIndex)-original[sampleIndex*3],moved,vertices:fabricPosition.count,anchors};
+  return windState;
+ }
+ return {group,textures:atlas?[atlas]:[],stats:{triangles,batches},obstacles:cafeTerraceObstacles,updateWind};
 }
