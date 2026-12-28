@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {auraPlaces,defaultAuraFilters,filterAuraPlaces,toggleAuraFavorite,auraGoal} from "../src/lib/cityAuraLab.ts";
+const f=(filters={},saved=[])=>filterAuraPlaces({...defaultAuraFilters,...filters},saved).map(p=>p.id);
+assert.equal(auraPlaces.length,6);assert.equal(new Set(auraPlaces.map(x=>x.id)).size,6);
+assert.equal(f().length,6);assert.deepEqual(f({query:"الزَّيتون"}),["olive"]);assert.deepEqual(f({query:"Olive Terrace"}),["olive"]);
+assert.deepEqual(f({category:"nature",mood:"calm",short:true}),["olive","promenade"]);
+assert.deepEqual(f({category:"nature",sort:"duration"}),["olive","promenade","dunes"]);
+assert.deepEqual(f({sort:"duration"}),["reading","olive","promenade","gallery","courtyard","dunes"]);
+assert.deepEqual(f({query:"not-real-query"}),[]);assert.deepEqual(f({savedOnly:true}),[]);
+let saved=toggleAuraFavorite(["reading","reading","invalid"],"olive");assert.deepEqual(saved,["reading","olive"]);assert(auraGoal(saved));
+assert.deepEqual(f({savedOnly:true,sort:"duration"},saved),["reading","olive"]);
+saved=toggleAuraFavorite(saved,"olive");assert.deepEqual(saved,["reading"]);assert(!auraGoal(saved));
+assert.deepEqual(toggleAuraFavorite(saved,"unknown"),saved);assert(auraGoal(["promenade"]));assert(!auraGoal(["gallery","courtyard","dunes"]));
+console.log("AuraSpace fictional discovery filters, bilingual search, stable sort, favorites, optional goal and invalid ID guards.");

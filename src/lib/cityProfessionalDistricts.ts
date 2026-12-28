@@ -1,5 +1,5 @@
 import type {CityId} from "./city";
-export type DirectLabId="menupilot"|"khotwa"|"rukza"|"haa";
+export type DirectLabId="menupilot"|"khotwa"|"rukza"|"haa"|"auraspace";
 export type ProfessionalZone={
  id:string; ar:string;en:string;description:{ar:string;en:string};stations:readonly CityId[];
  /** Conceptual professional grouping, not a newly built physical landmark. */
@@ -7,7 +7,7 @@ export type ProfessionalZone={
 };
 export const professionalZones:readonly ProfessionalZone[]=[
  {id:"plaza",ar:"الساحة المركزية",en:"Central plaza",description:{ar:"بداية الرحلة والتعريف بأحمد",en:"Ahmed's introduction and journey"},stations:["experience"]},
- {id:"projects",ar:"سوق المشاريع",en:"Project market",description:{ar:"ثلاث تجارب ومُعرض أدلة المشاريع",en:"Three hands-on projects and the archive"},stations:["khotwa","menupilot","rukza","archive"]},
+ {id:"projects",ar:"سوق المشاريع",en:"Project market",description:{ar:"أربع تجارب ومُعرض أدلة المشاريع",en:"Four hands-on projects and the archive"},stations:["khotwa","menupilot","rukza","archive"]},
  {id:"workshop",ar:"ورشة المطوّر",en:"Developer workshop",description:{ar:"التصميم والمهارات وخدمات الواجهات",en:"Design, skills and frontend services"},stations:["process","skills","services"]},
  {id:"education",ar:"مكتبة التعليم",en:"Education library",description:{ar:"الدراسة والتدريب؛ منفصلة عن مكتبة رُكزة",en:"Education and training; separate from Rukza"},stations:[],related:["experience","skills"],action:"education"},
  {id:"achievements",ar:"مجلس الإنجازات",en:"Achievement council",description:{ar:"أدلة حقيقية وبطاقات الزائر الاختيارية",en:"Real evidence and optional visitor cards"},stations:[],related:["archive","experience"],action:"evidence"},
@@ -18,6 +18,7 @@ export const directLabs:readonly {id:DirectLabId;en:string;ar:string;hint:{en:st
  {id:"menupilot",en:"MenuPilot",ar:"MenuPilot",hint:{en:"A fictional guest order",ar:"جرّب طلبًا وهميًا في مطعم"}},
  {id:"khotwa",en:"Khotwa",ar:"خطوة",hint:{en:"A fictional learning plan",ar:"جرّب أدلة وخطة تعليمية وهمية"}},
  {id:"rukza",en:"Rukza",ar:"رُكزة",hint:{en:"A short focus exercise",ar:"جرّب جلسة تركيز قصيرة"}},
+ {id:"auraspace",en:"AuraSpace",ar:"AuraSpace",hint:{en:"Fictional destination discovery",ar:"استكشف وجهات افتراضية باستخدام الفلاتر"}},
 ];
 const emptyZone:readonly CityId[]=[];
 export function zoneStations(id:string|null):readonly CityId[]{
@@ -39,6 +40,7 @@ const searchTerms:Record<string,string>={
  achievements:"evidence شهادات إنجازات",
  experiments:"pern api coding مختبر",
  haa:"super haa الهاء الخارقة",
+ auraspace:"aura space أورا سبيس أوراسبيس استكشاف وجهات مفضلة travel destinations filters favorites",
 };
 const cleanSearch=(s:string)=>s.normalize("NFD").replace(/[\p{M}ـ]/gu,"").replace(/ى/g,"ي").toLowerCase().trim();
 export function filterProfessionalContent(query:string,placeNames:readonly {id:CityId;ar:string;en:string}[]){

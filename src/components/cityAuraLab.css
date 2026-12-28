@@ -1,0 +1,20 @@
+.aura-lab{color:#283e36;min-width:0;text-align:start;font-size:.9rem}
+.aura-editorial{display:grid;grid-template-columns:minmax(100px,.65fr) minmax(0,2fr);gap:16px;align-items:center;background:#263e36;color:#f5edda;border-radius:12px;padding:20px}
+.aura-wordmark{font-size:clamp(1.1rem,3vw,1.65rem);letter-spacing:.05em;font-weight:850;direction:ltr;text-align:center}.aura-wordmark span{display:block;font-weight:400;color:#d5b77c;letter-spacing:.18em}
+.aura-editorial small{color:#d6bb84;font-size:.72rem;letter-spacing:.04em}.aura-editorial h3{font-size:clamp(1.18rem,3vw,1.65rem);margin:4px 0 8px;line-height:1.35;color:#fff3da}.aura-editorial p{font-size:.84rem;line-height:1.55;margin:0;color:#e0e5d4}
+.aura-task{display:flex;gap:10px;align-items:center;margin:12px 0;padding:11px;border:1px solid #b9b397;background:#eee5cd;border-radius:8px}.aura-task[data-aura-goal=yes]{background:#e0ecd9;border-color:#6d9b76}.aura-task>span{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#35574a;color:#fff3db;font-size:1.15rem}.aura-task strong{font-size:.85rem}.aura-task p{font-size:.78rem;margin:2px 0;line-height:1.45}
+.aura-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;background:#f8f4e9;padding:12px;border:1px solid #bbb8a6;border-radius:9px}.aura-filters>label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.78rem;min-width:0}
+.aura-filters input[type=search],.aura-filters select{border:1px solid #9ea99a;border-radius:6px;min-height:44px;background:#fffdf4;color:#243e33;font:inherit;padding:8px;width:100%;box-sizing:border-box}
+.aura-filter-actions{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.aura-filter-actions label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:.8rem}.aura-filter-actions input{accent-color:#345a4b;width:18px;height:18px}
+.aura-lab button{font:inherit;font-size:.8rem;cursor:pointer;min-height:44px;border:1px solid #9eae9c;border-radius:6px;background:#e8e8d7;color:#263e34;padding:8px 12px;line-height:1.25;font-weight:700}.aura-lab button[aria-pressed=true]{background:#2d5347;color:#fff4dc;border-color:#2d5347}.aura-lab button:focus-visible,.aura-lab input:focus-visible,.aura-lab select:focus-visible{outline:3px solid #ad813f;outline-offset:2px}
+.aura-result{font-weight:750;font-size:.83rem;margin:13px 0 7px}
+.aura-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.aura-card{background:#faf5e8;border:1px solid #b4b7a0;border-radius:9px;overflow:hidden;min-width:0}.aura-art{display:block;width:100%;height:auto;aspect-ratio:240/118}
+.aura-card>div{padding:10px}.aura-card small{font-size:.68rem;color:#486c5c}.aura-card h4{font-size:.95rem;line-height:1.35;margin:5px 0;min-height:1.4em}.aura-card p{margin:2px 0 8px;font-size:.77rem}.aura-card-actions{display:flex;gap:6px}.aura-card-actions button:first-child{flex:1}.aura-card-actions button:last-child{min-width:44px;flex:0 0 44px;padding:4px;font-size:1.3rem}
+.aura-empty{padding:24px;text-align:center;background:#f6f0e0;border:1px dashed #a8b39e;border-radius:9px}.aura-empty p{font-size:.86rem}
+.aura-detail{display:grid;grid-template-columns:minmax(120px,.85fr) minmax(0,1.15fr);gap:14px;margin-top:12px;padding:12px;border:1px solid #9eae9c;border-radius:8px;background:#e8eadc;align-items:center}.aura-detail>div{min-width:0}.aura-detail small{color:#476b59;font-size:.76rem}.aura-detail h4{font-size:1.05rem;margin:4px 0}.aura-detail p{font-size:.83rem;line-height:1.5;margin:5px 0 9px}
+.aura-foot{color:#486056;font-size:.76rem;line-height:1.5;margin:12px 0 0}
+@media(max-width:650px){.aura-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.aura-editorial,.aura-detail{grid-template-columns:minmax(0,1fr)}.aura-wordmark{text-align:start}.aura-wordmark span{display:inline}.aura-filters{grid-template-columns:minmax(0,1fr)}.aura-cards{grid-template-columns:minmax(0,1fr)}}
+
+.aura-detail-actions{display:flex;flex-wrap:wrap;gap:7px}.aura-detail h4:focus-visible{outline:2px solid #ad813f;outline-offset:3px}

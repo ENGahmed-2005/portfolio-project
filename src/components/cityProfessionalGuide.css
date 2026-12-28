@@ -1,6 +1,6 @@
 .city-prof-guide{clear:both;margin:12px 0 8px;min-width:0;display:grid;gap:9px;color:#233e34}
 .city-prof-intro>span,.city-prof-zone-head small{font-size:10px;font-weight:800;letter-spacing:.04em;color:#517262}.city-prof-intro h3{margin:2px 0;font-size:17px;color:#213e33}.city-prof-intro p,.city-prof-zone-head p{font-size:11px;line-height:1.45;color:#546b5c;margin:3px 0}
-.city-prof-try{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.city-prof-try{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .city-map-panel .city-prof-try button{display:grid;gap:4px;text-align:start;min-width:0;color:#f8ecd4;background:#284a3d;border:1px solid #719080;padding:10px;border-radius:8px;min-height:82px}
 .city-prof-try button strong{font-size:13px}.city-prof-try button small{font-size:11px;color:#ceddcc;line-height:1.35}.city-prof-try button span{font-size:11px;color:#f6d99c;font-weight:700}
 .city-map-panel .city-prof-try button:hover:not(:disabled){background:#3b6250}
@@ -27,3 +27,6 @@
 .city-prof-search{display:grid;gap:4px;font-size:12px;font-weight:700}.city-prof-search input{width:100%;min-width:0;min-height:44px;border:1px solid #8da691;border-radius:7px;background:#fffaf0;color:#213e33;padding:8px;font:inherit}.city-prof-search-result{display:flex;align-items:center;justify-content:space-between;gap:6px}.city-prof-search-result button{min-height:44px}
 
 .city-map-panel .city-panel-head button[data-city-search-jump]{font-size:12px;padding:6px 8px;min-width:44px;min-height:44px}.city-prof-search input::-webkit-search-cancel-button{display:none}
+
+/* Keep the actual exit available during long local exercises, in either direction. */
+.city-prof-lab-dialog{scroll-padding-top:64px}.city-prof-lab-dialog>.city-panel-head{position:sticky;top:0;z-index:3;background:#f3eddd;border-bottom:1px solid #d2c6aa;padding-block:3px}
