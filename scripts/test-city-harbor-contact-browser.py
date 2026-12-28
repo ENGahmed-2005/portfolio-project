@@ -21,7 +21,7 @@ def setup(b,tier,reduce='reduce'):
   expect(cv).to_have_attribute('data-harbor-boat-meshes','18')
  if FINAL:expect(cv).to_have_attribute('data-harbor-contact-visible','false');expect(cv).to_have_attribute('data-harbor-contact-triangles','36')
  else:assert not cv.get_attribute('data-harbor-contact-visible')
- page.locator('[data-scenery="coast"]').click(timeout=120000);expect(cv).to_have_attribute('data-player-x','-122.00')
+ page.locator('[data-scenery="coast"]').click(timeout=120000);expect(cv).to_have_attribute('data-player-x','-122.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
  if tier=='hd':page.wait_for_function("()=>+document.querySelector('canvas[data-city-canvas]').dataset.hdVisibleBoats>=1",timeout=150000);expect(cv).to_have_attribute('data-pbr-materials','4',timeout=150000)
  if FINAL:expect(cv).to_have_attribute('data-harbor-contact-visible','true');expect(cv).to_have_attribute('data-harbor-contact-count','18')
  return page,board,cv,req,errors

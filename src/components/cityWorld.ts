@@ -74,6 +74,7 @@ import {createHarborBoat} from "./cityHarborBoats";
 import {harborBoats} from "@/lib/cityHarborBoatsData";
 import {harborMotionNear,harborPose,harborMotionPhase,HARBOR_MOTION_RANGE} from "@/lib/cityHarborMotion";
 import {createHarborContact} from "./cityHarborContact";
+import {createHarborMoorings} from "./cityHarborMoorings";
 import {ARENA_BEST_KEY,LEGACY_ARENA_BEST_KEY,normalizeArenaBests,withArenaBest,overallArenaBest,arenaScore} from "@/lib/cityArenaBest";
 import {addCityPocketPlanting} from "./cityPocketPlanting";
 import {pocketPlantingCameraObstacles,pocketPlantingCameraTrees} from "@/lib/cityPocketPlantingData";
@@ -283,7 +284,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const anchoredBoats:{spec:typeof harborBoats[number];fallback:T.Group;slot?:typeof detailedProps[number]}[]=[];
  for(const spec of harborBoats){const boat=createHarborBoat(spec,boatMat);scene.add(boat.group);harborBoatTriangles+=boat.triangles;harborBoatTrimTriangles+=boat.detailTriangles;
   const item:typeof anchoredBoats[number]={spec,fallback:boat.group};if(spec.hd){item.slot={kind:"boat",x:spec.x,z:spec.z,scale:.47,rotation:spec.yaw,fallback:boat.group};detailedProps.push(item.slot)}anchoredBoats.push(item)}
- const harborContact=createHarborContact(scene,harborBoats);canvas.dataset.harborContactTriangles=String(harborContact.triangles);
+ const harborContact=createHarborContact(scene,harborBoats);canvas.dataset.harborContactTriangles=String(harborContact.triangles);const moorings=createHarborMoorings(scene,harborBoats);
  let boatPhase=0,boatLast=0;
  function updateAnchoredBoats(now:number,x:number,z:number,reduce:boolean,frozen:boolean,topView:boolean){
   const near=harborMotionNear(harborBoats,x,z),elapsed=(now-(boatLast||now))/1000;boatLast=now;
@@ -296,6 +297,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
    if(slot?.model){slot.model.position.y=-.115-1.3*slot.scale+pose.height;slot.model.rotation.set(pose.pitch,spec.yaw,pose.roll,"YXZ")}
    if(active)rocking++;if(d<nearest){nearest=d;sample={id:spec.id,...pose}}
   }
+  const mooringState=JSON.stringify(moorings.update(boatPhase,near&&!topView,anchoredBoats));if(canvas.dataset.harborMoorings!==mooringState)canvas.dataset.harborMoorings=mooringState;
   {canvas.dataset.harborMotionCount=String(rocking);canvas.dataset.harborMotionPhase=boatPhase.toFixed(3);canvas.dataset.harborMotionId=String(sample.id);canvas.dataset.harborMotionY=sample.height.toFixed(3);canvas.dataset.harborMotionRoll=sample.roll.toFixed(3)}
  }
  canvas.dataset.harborBoatCount=String(harborBoats.length);canvas.dataset.harborBoatTriangles=String(harborBoatTriangles);canvas.dataset.harborBoatTrimTriangles=String(harborBoatTrimTriangles);canvas.dataset.harborBoatMeshes=String(harborBoats.length);
