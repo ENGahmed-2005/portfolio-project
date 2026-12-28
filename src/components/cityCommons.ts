@@ -3,6 +3,7 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {commonsBounds as bounds,commonsPlanters as planters,commonsBasin as basin,commonsParking as parking,commonsParkingBay as parkingBay} from "@/lib/cityCommonsData";
 import {createCityWater} from "./cityWater";
 import {commonsPlantSprays} from "../lib/cityCommonsPlantSprays";
+import {subdividedStoneGeometry} from "./citySubdividedStone";
 
 /** A fictional ordinary neighbourhood garden, built locally. Planted seating
  * and a shallow reflecting basin replace an otherwise vacant paved parcel. */
@@ -32,6 +33,7 @@ export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.
  crown:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),crownHD:new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),
  sign:new T.MeshStandardMaterial({vertexColors:true,map:atlas,roughness:.9})};
  const chunks:Record<Batch,T.BufferGeometry[]>={paving:[],stone:[],wood:[],plant:[],sign:[],crown:[],crownHD:[]};
+ const stoneCages:{original:T.BufferGeometry;color:string;x:number;y:number;z:number;w:number;h:number;d:number;bevel:number}[]=[];
  const raw=[new T.BoxGeometry(1,1,1),new T.PlaneGeometry(1,1),new T.IcosahedronGeometry(.5,1),new T.CylinderGeometry(.5,.5,1,8)];
  const [cube,plane,leaf,cylinder]=raw.map(g=>g.index?g.toNonIndexed():g.clone());
  const irregularLeaf=leaf.clone(),lp=irregularLeaf.attributes.position;for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),w=.85+.09*Math.sin(x*19+y*11+z*13)+.06*Math.sin(y*23-z*12);lp.setXYZ(i,x*w,y*w,z*w)}lp.needsUpdate=true;irregularLeaf.computeVertexNormals();
@@ -64,8 +66,8 @@ export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.
  // inside the static shared rectangle, so the approach is never obstructed.
  for(const [i,r] of planters.entries()){
   const inner=i===0?1:-1;
-  box("stone",colors.edge,r.x,.39,r.z,r.w,.46,r.d);
-  box("stone",colors.limestone,r.x,.65,r.z,r.w+.0,.105,r.d);
+  box("stone",colors.edge,r.x,.39,r.z,r.w,.46,r.d);stoneCages.push({original:chunks.stone[chunks.stone.length-1],color:colors.edge,x:r.x,y:.39,z:r.z,w:r.w,h:.46,d:r.d,bevel:.095});
+  box("stone",colors.limestone,r.x,.65,r.z,r.w+.0,.105,r.d);stoneCages.push({original:chunks.stone[chunks.stone.length-1],color:colors.limestone,x:r.x,y:.65,z:r.z,w:r.w,h:.105,d:r.d,bevel:.025});
   box("stone",colors.soil,r.x,.714,r.z-inner*.22,r.w-.18,.04,.64);
   for(let k=0;k<8;k++)box("wood",k%2?"#99774e":"#886747",r.x-1.83+k*.51,.743,r.z+inner*.39,.46,.12,.38);
   // clustered olives and low rosemary-like shrubs with colour variation
@@ -97,7 +99,7 @@ export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.
  // Small locally drawn plaque set within the sheltered planter.
  const r=planters[0];box("wood",colors.metal,r.x-1.96,1.16,r.z-.25,.12,.98,.10);
  part(plane,"sign","#ffffff",r.x-2.06,1.68,r.z-.09,1.14,.45,1,0,-Math.PI/2);
- let triangles=2,crownMesh:T.Mesh|undefined,crownHDMesh:T.Mesh|undefined;for(const b of Object.keys(chunks) as Batch[]){const list=chunks[b];if(!list.length){mats[b].dispose();continue}const g=mergeGeometries(list);for(const k of list)k.dispose();if(!g)continue;if(b!=="crownHD")triangles+=g.attributes.position.count/3;const mesh=new T.Mesh(g,mats[b]);mesh.castShadow=b!=="paving"&&b!=="sign";mesh.receiveShadow=true;root.add(mesh);if(b==="crown")crownMesh=mesh;if(b==="crownHD")crownHDMesh=mesh}
+ let triangles=2,crownMesh:T.Mesh|undefined,crownHDMesh:T.Mesh|undefined,stoneMesh:T.Mesh|undefined;let stoneRemainder:T.BufferGeometry|null=null,stoneLite:T.BufferGeometry|null=null,stoneHD:T.BufferGeometry|null=null,subdivisionTriangles=0;for(const b of Object.keys(chunks) as Batch[]){const list=chunks[b];if(!list.length){mats[b].dispose();continue}if(b==="stone")stoneRemainder=mergeGeometries(list.filter(g=>!stoneCages.some(c=>c.original===g)));const g=mergeGeometries(list);for(const k of list)k.dispose();if(!g)continue;if(b!=="crownHD")triangles+=g.attributes.position.count/3;const mesh=new T.Mesh(g,mats[b]);mesh.castShadow=b!=="paving"&&b!=="sign";mesh.receiveShadow=true;root.add(mesh);if(b==="crown")crownMesh=mesh;if(b==="crownHD")crownHDMesh=mesh;if(b==="stone"){stoneMesh=mesh;stoneLite=g}}
  let foliage:T.Mesh|undefined,detailCards=0;
  if(leafMaterial){
   const detail=commonsPlantSprays(),parts:T.BufferGeometry[]=[];
@@ -109,7 +111,9 @@ export function addCityCommons(scene:T.Object3D,quality:boolean,leafMaterial?:T.
   if(parts.length){const combined=mergeGeometries(parts);parts.forEach(g=>g.dispose());if(combined){combined.computeBoundingSphere();foliage=new T.Mesh(combined,leafMaterial);foliage.name="Commons / fine olive and rosemary sprays";foliage.castShadow=false;foliage.receiveShadow=true;foliage.visible=quality;root.add(foliage);detailCards=detail.length}}
  }
  for(const g of [...raw,cube,plane,leaf,cylinder,irregularLeaf])g.dispose();
+ function setStoneDetail(hd:boolean){if(!stoneMesh||!stoneLite)return 0;if(hd&&!stoneHD&&stoneRemainder){const parts:T.BufferGeometry[]=[];for(const c of stoneCages){const g=subdividedStoneGeometry(c.w,c.h,c.d,c.bevel).translate(c.x,c.y,c.z);const n=g.attributes.position.count,a=new Float32Array(n*3),t=new T.Color(c.color);for(let i=0;i<n;i++)a.set([t.r,t.g,t.b],i*3);g.setAttribute("color",new T.BufferAttribute(a,3));parts.push(g)}const merged=mergeGeometries([stoneRemainder,...parts]);if(merged){stoneHD=merged;stoneHD.computeBoundingBox();stoneHD.computeBoundingSphere();subdivisionTriangles=parts.reduce((sum,g)=>sum+g.attributes.position.count/3,0)}parts.forEach(g=>g.dispose())}stoneMesh.geometry=hd&&stoneHD?stoneHD:stoneLite;return hd&&stoneHD?subdivisionTriangles:0}
+ function disposeStoneDetail(){stoneRemainder?.dispose();if(stoneHD&&stoneMesh?.geometry!==stoneHD)stoneHD.dispose();if(stoneLite&&stoneMesh?.geometry!==stoneLite)stoneLite.dispose()}
  function setPlantDetail(hd:boolean){const use=hd&&Boolean(foliage&&crownHDMesh);if(foliage)foliage.visible=use;if(crownMesh)crownMesh.visible=!use;if(crownHDMesh)crownHDMesh.visible=use;return use?detailCards:0}
- setPlantDetail(quality);
- return {textures:[atlas,tile],water,stats:{triangles,detailCards},setPlantDetail}
+ setPlantDetail(quality);setStoneDetail(quality);
+ return {textures:[atlas,tile],water,stats:{triangles,detailCards},setPlantDetail,setStoneDetail,disposeStoneDetail}
 }
