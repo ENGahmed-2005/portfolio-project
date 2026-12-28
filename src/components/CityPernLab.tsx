@@ -3,9 +3,10 @@ import {useState} from "react";
 import type {Language} from "@/lib/portfolio";
 import {createPernConsole,initialRequest,requestBody,queryString,sendPernRequest,inspectPernHistory,PERN_HISTORY_LIMIT,type Request,type Method} from "@/lib/cityPernLab";
 import "./cityPernLab.css";
+import CityPernSnippet from "./CityPernSnippet";
 export default function CityPernLab({lang}:{lang:Language}){
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
- const [consoleState,setConsoleState]=useState(createPernConsole),[request,setRequest]=useState<Request>(initialRequest);
+ const [consoleState,setConsoleState]=useState(createPernConsole),[request,setRequest]=useState<Request>(initialRequest),[snippetEpoch,setSnippetEpoch]=useState(0);
  const state=consoleState.simulation,inspected=consoleState.history.find(entry=>entry.sequence===consoleState.selected);
  const update=<K extends keyof Request>(k:K,v:Request[K])=>setRequest(old=>({...old,[k]:v}));
  const steps=[t("Read products","اقرأ المنتجات"),t("Create a product","أنشئ منتجًا"),t("Edit your new product","عدّل المنتج الجديد"),t("Delete your new product","احذف المنتج الجديد"),t("Confirm with GET","تحقق بطلب GET")];
@@ -31,6 +32,7 @@ export default function CityPernLab({lang}:{lang:Language}){
   {(["name","price","stock","category"] as const).map((key,i)=><label key={key}>{[t("Name","الاسم"),t("Price","السعر"),t("Stock","المخزون"),t("Category","الفئة")][i]}<input data-pern-field={key} type={key==="price"||key==="stock"?"number":"text"} step={key==="price"?"0.01":undefined} min="0" value={request[key]} onChange={e=>update(key,e.target.value)}/></label>)}
   <button type="button" onClick={()=>setRequest(r=>({...r,name:"Demo flash drive",price:"14.5",stock:"6",category:"electronics"}))}>{t("Fill sample values","املأ بيانات وهمية")}</button></div>}
   <div className="pern-code"><strong>{t("Request","الطلب")}</strong><pre dir="ltr">{request.method} {path}{body?"\n"+JSON.stringify(body,null,2):""}</pre></div>
+  <CityPernSnippet key={snippetEpoch} lang={lang} request={request}/>
   <button type="button" data-pern-send onClick={()=>setConsoleState(s=>sendPernRequest(s,request))}>{t("Simulate request","نفّذ الطلب الوهمي")}</button>
   {state.response&&<div className="pern-result" aria-live="polite" data-pern-status={state.response.status}><strong>HTTP {state.response.status}</strong><pre dir="ltr">{state.response.body===null?"(no response body)":JSON.stringify(state.response.body,null,2)}</pre>{state.response.sql&&<><small>{t("Conceptual parameterized SQL (not executed)","SQL توضيحي بمعاملات منفصلة (لا يُنفّذ)")}</small><pre dir="ltr">{state.response.sql}{"\n"}{JSON.stringify(state.response.params)}</pre></>}</div>}
   <details className="pern-history" data-pern-history>
@@ -55,6 +57,6 @@ export default function CityPernLab({lang}:{lang:Language}){
   </details>
   <div className="pern-table"><table><caption>{t("Current fictional products","المنتجات الوهمية الحالية")}</caption><thead><tr><th>ID</th><th>{t("Name","الاسم")}</th><th>{t("Price","السعر")}</th><th>{t("Stock","المخزون")}</th><th>{t("Category","الفئة")}</th><th>{t("Select","اختيار")}</th></tr></thead><tbody>{state.products.map(p=><tr key={p.id}><td>{p.id}</td><td>{p.name}</td><td>{p.price}</td><td>{p.stock}</td><td>{p.category}</td><td><button type="button" data-pern-select={p.id} onClick={()=>setRequest(r=>({...r,resource:"item",id:p.id,name:p.name,price:String(p.price),stock:String(p.stock),category:p.category}))}>{t("Use","استخدم")}</button></td></tr>)}</tbody></table></div>
   {state.phase===5&&<p role="status" className="pern-complete">{t("✓ CRUD sequence completed in the local simulation.","✓ أكملت تسلسل CRUD في المحاكاة المحلية.")}</p>}
-  <button type="button" data-pern-reset onClick={()=>{setConsoleState(createPernConsole());setRequest(initialRequest)}}>{t("Reset demo","إعادة التجربة")}</button>
+  <button type="button" data-pern-reset onClick={()=>{setConsoleState(createPernConsole());setRequest(initialRequest);setSnippetEpoch(v=>v+1)}}>{t("Reset demo","إعادة التجربة")}</button>
  </section>
 }

@@ -32,3 +32,17 @@
 .pern-history-payload>div{min-width:0;background:#18332d;border:1px solid #557365;border-radius:6px;padding:.55rem}
 .pern-history-payload b{display:block;margin-bottom:.35rem;color:#e6cb8f}
 @media(max-width:600px){.pern-history-payload{grid-template-columns:minmax(0,1fr)}}
+
+/* Deferred, read-only request examples: use the same source as the simulation. */
+.pern-snippets{min-width:0;border:1px solid #758f83;border-radius:.65rem;padding:.75rem}
+.pern-snippets summary{cursor:pointer;font-weight:700;min-height:44px;padding:.55rem 0}
+.pern-snippets>p{font-size:.82rem;color:#c5d9ca}
+.pern-snippet-types,.pern-snippet-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:.6rem}
+.pern-snippet-types button,.pern-snippet-actions button{min-height:44px}
+.pern-snippet-types button[aria-pressed=true]{background:#dfbf7f;color:#142b25;font-weight:800}
+.pern-snippet-label{display:grid;gap:.35rem;font-size:.8rem;min-width:0}
+.pern-lab .pern-snippet-label textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow:auto;border-radius:6px;border:1px solid #779286;background:#102722;color:#bce4ca;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;padding:.7rem;text-align:left}
+.pern-snippet-status{min-height:1.5em;margin:0!important}
+.pern-snippets summary:focus-visible,.pern-snippets button:focus-visible,.pern-snippet-label textarea:focus-visible{outline:3px solid #f1ce83;outline-offset:2px}
+
+@media(max-width:600px){.pern-snippet-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.pern-snippet-types button,.pern-snippet-actions button{padding:.5rem .33rem;font-size:.82rem;min-width:0}.pern-snippet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}}
