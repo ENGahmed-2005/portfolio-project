@@ -123,6 +123,7 @@ import {createCityWater} from "./cityWater";
 import {advanceWaterClock,initialWaterClock} from "@/lib/cityWaterClock";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {partitionStaticBatch,staticTriangleCount} from "./cityStaticBatchCells";
+import {uniformStaticInstance} from "./cityStaticInstancing";
 import {addCityFacadeContact} from "./cityFacadeContact";
 import {places,spawn,collides as worldCollides,clamp,nearestPlace,bounds,crossStreets,secondaryBuildings,fragments,canals,bridges,nearWater,kioskPosition,kioskDepthScale,khotwaKioskParking,kioskParkingClear,crates,nearestCrate,heightAt as worldHeightAt,coastalAvenueX,coastalShoreX,crossRoadSpans,sceneryStops,type SceneryId,type CityId} from "@/lib/city";
 
@@ -454,28 +455,32 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  // Bake immobile architecture into material batches: avoid hundreds of draw calls per frame.
  scene.updateMatrixWorld(true);
  const groups=new Map<string,{items:T.Mesh[];mat:T.Material;cast:boolean;receive:boolean}>();
- for(const child of [...scene.children])if(child instanceof T.Mesh&&child.material instanceof T.MeshStandardMaterial){
+ for(const child of [...scene.children])if(child instanceof T.Mesh&&!(child instanceof T.InstancedMesh)&&!(child instanceof T.BatchedMesh)&&!(child instanceof T.SkinnedMesh)&&child.material instanceof T.MeshStandardMaterial){
    const key=child.material.uuid+":"+child.castShadow+":"+child.receiveShadow;
    const g=groups.get(key)||{items:[],mat:child.material,cast:child.castShadow,receive:child.receiveShadow};g.items.push(child);groups.set(key,g);
  }
- let tiledStaticGroups=0,tiledStaticBatches=0,tiledStaticTriangles=0;
+ let tiledStaticGroups=0,tiledStaticBatches=0,tiledStaticTriangles=0,staticInstancedBatches=0,staticInstancedObjects=0,staticInstancedBytesSaved=0,staticInstancedTriangles=0;
+ const staticInstancedMeshes:T.InstancedMesh[]=[];
  for(const group of groups.values()){
   if(group.items.length<2)continue;
-  const parts=partitionStaticBatch(group.items),built:T.Mesh[]=[];
+  const parts=partitionStaticBatch(group.items),built:T.Mesh[]=[],instanced:NonNullable<ReturnType<typeof uniformStaticInstance>>[]=[];
   // Build every cell before removing any source mesh. A failed merge
   // leaves the original geometry intact; no missing partial batches.
   for(const part of parts){
+   const shared=uniformStaticInstance(part.items);
+   if(shared){shared.mesh.name="Instanced static city geometry / "+part.id;built.push(shared.mesh);instanced.push(shared);continue}
    const clones=part.items.map(i=>i.geometry.clone().applyMatrix4(i.matrixWorld));const geometry=mergeGeometries(clones,false);clones.forEach(g=>g.dispose());
-   if(!geometry){built.forEach(m=>m.geometry.dispose());built.length=0;break}
+   if(!geometry){built.forEach(m=>{if(m instanceof T.InstancedMesh)m.dispose();m.geometry.dispose()});built.length=0;break}
    geometry.computeBoundingSphere();const batched=new T.Mesh(geometry,group.mat);batched.castShadow=group.cast;batched.receiveShadow=group.receive;
    if(parts.length>1)batched.name="Static foliage and city detail / cell "+part.id;
    built.push(batched);
   }
   if(!built.length)continue;
+  for(const result of instanced){staticInstancedMeshes.push(result.mesh);staticInstancedBatches++;staticInstancedObjects+=result.objects;staticInstancedBytesSaved+=result.savedBytes;staticInstancedTriangles+=result.triangles}
   if(parts.length>1){tiledStaticGroups++;tiledStaticBatches+=built.length;tiledStaticTriangles+=group.items.reduce((n,m)=>n+staticTriangleCount(m),0)}
   group.items.forEach(i=>{scene.remove(i);if(i.userData.ownedStreetTreeGeometry)i.geometry.dispose()});built.forEach(m=>scene.add(m));
  }
- canvas.dataset.staticTiledGroups=String(tiledStaticGroups);canvas.dataset.staticTiledBatches=String(tiledStaticBatches);canvas.dataset.staticTiledTriangles=String(tiledStaticTriangles);
+ canvas.dataset.staticTiledGroups=String(tiledStaticGroups);canvas.dataset.staticTiledBatches=String(tiledStaticBatches);canvas.dataset.staticTiledTriangles=String(tiledStaticTriangles);canvas.dataset.staticInstancedBatches=String(staticInstancedBatches);canvas.dataset.staticInstancedObjects=String(staticInstancedObjects);canvas.dataset.staticInstancedBytesSaved=String(staticInstancedBytesSaved);canvas.dataset.staticInstancedTriangles=String(staticInstancedTriangles);
  // Clickable desks and exhibits with project-specific objects. Screens first show a local caption;
  // actual interface images are loaded only when a visitor gets near the desk.
  let openExhibit:CityExhibitId|null=null;const exhibits=new Map<CityExhibitId,ReturnType<typeof addCityExhibit>>();
@@ -1608,7 +1613,7 @@ if(!reduced){for(const marker of fragmentMeshes.values())if(marker.visible)marke
   // Keep the previous drawing buffer until the next actual repaint.
   pendingQualityReset=true;scaleState=initialRenderScale;pendingScale=null;scaleAdjustments=0;canvas.dataset.renderScaleReason="quality-selected";renderer.shadowMap.enabled=highQuality;resize();
  }
- function dispose(){if(disposed)return;host.dataset.cityRelocating="false";host.removeAttribute("aria-busy");relocating=null;motionQuery.removeEventListener("change",syncMotionPreference);window.removeEventListener("online",kioskReconnected);if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();while(neighbours.length)disposeNeighbour(neighbours[0]);characterSurface.dispose();traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});for(const leaf of localFoliage){geo.add(leaf.full);geo.add(leaf.trunk)}geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();if(renderFence)fenceGl?.deleteSync(renderFence);renderFence=null;renderer.dispose();canvas.remove()}
+ function dispose(){if(disposed)return;host.dataset.cityRelocating="false";host.removeAttribute("aria-busy");relocating=null;motionQuery.removeEventListener("change",syncMotionPreference);window.removeEventListener("online",kioskReconnected);if(inside){inside.visual.dispose();inside=null}disposed=true;releaseLook();canvas.removeEventListener("mousemove",lockedLook);document.removeEventListener("pointerlockchange",lookChanged);cancelPhotoCapture();cancelAnimationFrame(frame);ro.disconnect();canvas.removeEventListener("webglcontextlost",lost);canvas.removeEventListener("click",selectKiosk);canvas.removeEventListener("pointerdown",startDrag);canvas.removeEventListener("pointermove",moveDrag);canvas.removeEventListener("pointerup",endDrag);canvas.removeEventListener("pointercancel",endDrag);canvas.removeEventListener("lostpointercapture",endDrag);canvas.removeEventListener("wheel",wheelView);canvas.removeEventListener("contextmenu",cameraContext);avatarMixer?.stopAllAction();realAvatarMixer?.stopAllAction();while(neighbours.length)disposeNeighbour(neighbours[0]);characterSurface.dispose();traffic.close();for(const tex of traffic.textures)surfaceTextures.push(tex);landmarks.close();for(const tex of landmarks.textures)surfaceTextures.push(tex);const geo=new Set<T.BufferGeometry>(),material=new Set<T.Material>();scene.traverse(o=>{if(o instanceof T.Mesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])material.add(m)}});for(const leaf of localFoliage){geo.add(leaf.full);geo.add(leaf.trunk)}staticInstancedMeshes.forEach(m=>m.dispose());geo.forEach(g=>g.dispose());cache.forEach(m=>material.add(m));material.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());surfaceTextures.forEach(t=>t.dispose());environment.dispose();sky.dispose();if(renderFence)fenceGl?.deleteSync(renderFence);renderFence=null;renderer.dispose();canvas.remove()}
  window.addEventListener("online",kioskReconnected);recordMainLoads();recordEnvironmentLoads();recordResidentLoads();recordCoastalLoads();traffic.setLighting(lightMode);resetAvatarPresence();applyWindowDetail(highQuality);applyHillDetail(highQuality);canvas.dataset.qualityTier=qualityTier;canvas.dataset.photoMode="no";canvas.dataset.simulationActive="true";canvas.dataset.simulationPaused="false";canvas.dataset.lightMode=lightMode;canvas.dataset.weatherMode=weatherMode;canvas.dataset.roadRoughness=roadMat.roughness.toFixed(2);canvas.dataset.sunDirectionX=lightDirection.x.toFixed(3);
  // Geometry is now constructed, but shader compilation and the first
  // draw are explicit. Let the caller paint a cancellable real milestone.
