@@ -35,12 +35,12 @@ with sync_playwright() as p:
   actual=state(cv);assert [actual[k] for k in ['stores','upgraded','displays','shutters','kindCounts']]==['38','21','32','5','6'],actual
   assert int(actual['openings'])>20 and actual['urbanMaterialBatches']=='5' and int(actual['urbanDrawCalls'])>5 and 0<int(actual['urbanVisibleTriangles'])<=int(actual['urbanTriangles']),actual
   # Existing public scenic travel then ordinary keyboard walk; no debug setters.
-  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute('data-player-x','-84.23');epoch=state(cv)['epoch']
+  page.locator('[data-scenery="market"]').click();expect(cv).to_have_attribute('data-player-x','-84.23',timeout=90000);expect(cv).to_have_attribute('data-player-z','38.85',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);epoch=state(cv)['epoch']
   # Stand on the road before the café's west-facing closed shutter.
   move(page,board,cv,'d','playerX',-80,1);assert state(cv)['epoch']==epoch and state(cv)['travel']>3
   closed=photo(page,cv,tier+'-closed.png',(-75,32),5,2.5,35)
   # MenuPilot bay then along the open west margin and toward the existing workshop.
-  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00');epoch=state(cv)['epoch'];assert abs(state(cv)['heading']+math.pi/2)<.001
+  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);epoch=state(cv)['epoch'];assert abs(state(cv)['heading']+math.pi/2)<.001
   move(page,board,cv,'a','playerZ',-17,-1); move(page,board,cv,'w','playerX',12,1)
   assert state(cv)['epoch']==epoch and state(cv)['travel']>18
   opened=photo(page,cv,tier+'-open.png',(15,-13.5),5,2.5,35)

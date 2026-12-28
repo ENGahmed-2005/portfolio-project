@@ -1,6 +1,7 @@
 import * as T from "three";
 import type {CityBuilding} from "../lib/city";
 import {storefrontOpeningOverlap} from "../lib/cityStorefront";
+import {doorwayWindowOverlap,type DoorClearance} from "../lib/cityDoorClearance";
 import {createWindowAtlasPixels,windowStyle,windowAtlasUv,WINDOW_ATLAS_COUNT} from "../lib/cityWindowAtlas";
 import {roofTankRibGeometry} from "./cityRoofTankRibs";
 
@@ -93,7 +94,7 @@ function windowFrameGeometry(){
  * player action/target or a recreation of an event. All added debris is
  * contained inside the supplied collision footprints.
  */
-export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuilding[],options:{quality?:boolean;storefronts?:ReadonlyMap<CityBuilding,{face:number;width:number}>}={}){
+export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuilding[],options:{quality?:boolean;storefronts?:ReadonlyMap<CityBuilding,{face:number;width:number}>;entranceOpenings?:ReadonlyMap<CityBuilding,DoorClearance>}={}){
  const group=new T.Group();group.name="Gaza-inspired architecture";scene.add(group);
  const stoneMap=texture(true),concreteMap=texture(false);
  const glazing=createWindowAtlasPixels();
@@ -142,7 +143,7 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
   list.push({mat:frameMatrix.clone(),color:new T.Color(tint).multiplyScalar(.86)});
  }
  const solid=(c:string,x:number,y:number,z:number,w:number,h:number,d:number)=>box("solid",c,x,y,z,w,h,d);
- let damagedCount=0,windowsCount=0,retailOpenings=0,balconyPlanters=0,balconyFabric=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
+ let damagedCount=0,windowsCount=0,retailOpenings=0,balconyPlanters=0,balconyFabric=0,entryWindowClears=0,entryLegacyClears=0;const windowStyleCounts=new Array<number>(WINDOW_ATLAS_COUNT).fill(0);
  for(const [index,p] of buildings.entries()){
   const rand=seeded(p.x,p.z),int=(n:number)=>Math.floor(rand()*n);
   const masonry=rand()>.43,batch=masonry?"stone":"concrete";
@@ -243,15 +244,21 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
     const u=(i-(bays-1)/2)*bay;
     for(let level=0;level<levels;level++){
      const y=ground+floorH*(level+.58);
-     const opening=options.storefronts?.get(p),overlap=storefrontOpeningOverlap(face,level,u,ww+.22,opening);
+     const opening=options.storefronts?.get(p),overlap=storefrontOpeningOverlap(face,level,u,ww+.22,opening),entrance=options.entranceOpenings?.get(p);
      if(level===0&&i===Math.floor(bays/2)&&face===1){
       if(overlap){retailOpenings++;continue;}
+      // A safe numbered entrance replaces the former decorative generic door.
+      // Remove the orphan panel rather than advertise another non-enterable door.
+      if(entrance){entryLegacyClears++;continue;}
       const dh=Math.min(2.02,floorH*.88);
       patch("solid",trim,u,ground+dh*.50,.02,Math.min(1.24,bay*.73),dh,.04);
       patch("solid","#5e625d",u,ground+dh*.48,.055,Math.min(1.02,bay*.61),dh*.90,.05);
       continue;
      }
      if(overlap){retailOpenings++;if(rand()>.83)rand();continue;}
+     // Reserve the entire actual door/header width. Skip glass, frame, sill
+     // and optional stain together, preserving the old RNG draw for other bays.
+     if(doorwayWindowOverlap(face,level,u,ww+.22,entrance)){entryWindowClears++;if(rand()>.83)rand();continue;}
      windowsCount++;
      patch("solid",shadow,u,y,.025,ww+.14,wh+.14,.07);
      const style=windowStyle(p,face,i,level);windowStyleCounts[style]++;
@@ -353,5 +360,5 @@ export function addGazaArchitecture(scene:T.Object3D,buildings:readonly CityBuil
  }
  setWindowDetail(Boolean(options.quality));if(!frameMeshes.length){frameGeometry.dispose();frameMaterial.dispose()}if(!tankMeshes.length){tankGeometry.dispose();tankMaterial.dispose()}
  balconyLeaf.dispose();boxGeo.dispose();cylinderGeo.dispose();planeGeo.dispose();unitBox.dispose();unitCylinder.dispose();unitPlane.dispose();
- return {group,windowMaterial,setWindowDetail,frameMeshes,tankMeshes,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission,glazingRoughness],stats:{frameCount,frameBatches:frameMeshes.length,frameTriangles:frameCount*16,tankCount,tankDetailBatches:tankMeshes.length,tankDetailTriangles:tankTriangles,buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts}};
+ return {group,windowMaterial,setWindowDetail,frameMeshes,tankMeshes,materials,tiles:[...tiles.values()],textures:[stoneMap,concreteMap,glazingMap,glazingEmission,glazingRoughness],stats:{frameCount,frameBatches:frameMeshes.length,frameTriangles:frameCount*16,tankCount,tankDetailBatches:tankMeshes.length,tankDetailTriangles:tankTriangles,buildings:buildings.length,damagedCount,windowsCount,retailOpenings,balconyPlanters,balconyFabric,batches,faces,windowStyleCounts,...(options.entranceOpenings?{entryWindowClears,entryLegacyClears}:{})}};
 }

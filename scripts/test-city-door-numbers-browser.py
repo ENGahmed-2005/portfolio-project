@@ -19,7 +19,7 @@ with sync_playwright() as p:
   page=b.new_page(viewport={'width':1280,'height':900},device_scale_factor=1,reduced_motion='reduce');page.add_init_script(probe);req=[];errs=[];page.on('request',lambda r:req.append(r.url));page.on('pageerror',lambda e:errs.append(str(e)));page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator(f'[data-city-start="{tier}"]').click();stage=page.locator('.city-stage');cv=page.locator('canvas[data-city-canvas]');expect(stage).to_have_attribute('data-city-mode','world',timeout=90000);expect(cv).to_have_attribute('data-building-door-numbers','128');expect(cv).to_have_attribute('data-building-door-detail','framed-v2-numbered')
   labels=page.evaluate('window.__doorLabels');assert len(set(labels))==128 and 89 in labels and 88 in labels and min(labels)>=1 and max(labels)<=138,labels
   if tier=='hd':expect(cv).to_have_attribute('data-avatar-model','animated-human',timeout=120000)
-  page.locator('[data-scenery="harborwalk"]').click();expect(cv).to_have_attribute('data-player-z','44.00');expect(stage).to_be_focused();page.keyboard.down('d')
+  page.locator('[data-scenery="harborwalk"]').click();expect(cv).to_have_attribute('data-player-x','-94.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','44.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000);expect(stage).to_be_focused();page.keyboard.down('d')
   try:expect(cv).to_have_attribute('data-near-building-door','building-89',timeout=60000)
   finally:page.keyboard.up('d')
   expect(cv).to_have_attribute('data-player-speed','0.000');expect(page.locator('[data-city-ordinary-door="building-89"]')).to_be_visible()

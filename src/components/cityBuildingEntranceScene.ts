@@ -4,14 +4,14 @@ import {buildingDoors,type BuildingDoor} from "@/lib/cityBuildingDoors";
 import {heightAt} from "@/lib/city";
 /** Original static portal markers, batched into a few GPU draw calls.
  * A small illuminated marker identifies the valid doorway when exploring. */
-export function addBuildingEntranceMarkers(scene:T.Scene){
+export function addBuildingEntranceMarkers(scene:T.Scene,offsets:ReadonlyMap<string,number>=new Map()){
  const transform=new T.Object3D();
  function instances(color:string,w:number,h:number,d:number,y:number,offset:number,paint?: (p:BuildingDoor)=>T.Color,laterals:readonly number[]=[0]){
   const geo=new T.BoxGeometry(w,h,d),mat=new T.MeshStandardMaterial({color,roughness:.84,emissive:color,emissiveIntensity:.07});
   const mesh=new T.InstancedMesh(geo,mat,buildingDoors.length*laterals.length);mesh.castShadow=false;mesh.receiveShadow=true;
   for(const [i,p] of buildingDoors.entries())for(const [j,lateral] of laterals.entries()){
-   const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
-   transform.position.set(p.doorX+dx*offset+dz*lateral,heightAt(p.building.x,p.building.z)+y,p.doorZ+dz*offset-dx*lateral);transform.rotation.set(0,p.yaw,0);transform.updateMatrix();const index=i*laterals.length+j;mesh.setMatrixAt(index,transform.matrix);
+   const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw),out=offset+(offsets.get(p.id)??0);
+   transform.position.set(p.doorX+dx*out+dz*lateral,heightAt(p.building.x,p.building.z)+y,p.doorZ+dz*out-dx*lateral);transform.rotation.set(0,p.yaw,0);transform.updateMatrix();const index=i*laterals.length+j;mesh.setMatrixAt(index,transform.matrix);
    if(paint)mesh.setColorAt(index,paint(p));
   }
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);return mesh;
@@ -43,8 +43,8 @@ export function addBuildingEntranceMarkers(scene:T.Scene){
    ctx.fillStyle="#1b2e26";ctx.fillText(String(p.number),px+cellW/2,py+cellH/2+.5);
    const g=new T.PlaneGeometry(.39,.157),uv=g.attributes.uv;
    for(let j=0;j<uv.count;j++)uv.setXY(j,(column+.04+.92*uv.getX(j))/columns,(rows-row-1+.04+.92*uv.getY(j))/rows);
-   const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
-   g.rotateY(p.yaw);g.translate(p.doorX+dx*.154,heightAt(p.building.x,p.building.z)+1.98,p.doorZ+dz*.154);
+   const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw),out=.154+(offsets.get(p.id)??0);
+   g.rotateY(p.yaw);g.translate(p.doorX+dx*out,heightAt(p.building.x,p.building.z)+1.98,p.doorZ+dz*out);
    geometries.push(g);numberCount++;
   }
   plateTexture=new T.CanvasTexture(plateCanvas);plateTexture.colorSpace=T.SRGBColorSpace;plateTexture.anisotropy=2;
@@ -53,5 +53,5 @@ export function addBuildingEntranceMarkers(scene:T.Scene){
  }
  const guide=new T.Mesh(new T.RingGeometry(.35,.47,24),new T.MeshBasicMaterial({color:"#e8c980",transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));guide.rotation.x=-Math.PI/2;guide.visible=false;scene.add(guide);
  function highlight(door?:BuildingDoor){guide.visible=!!door;if(door)guide.position.set(door.x,heightAt(door.x,door.z)+.16,door.z)}
- return {highlight,count:buildingDoors.length,detail:"framed-v2-numbered" as const,numberCount,textures:plateTexture?[plateTexture]:[]};
+ return {highlight,count:buildingDoors.length,detail:"framed-v2-numbered" as const,numberCount,offsetCount:offsets.size,textures:plateTexture?[plateTexture]:[]};
 }
