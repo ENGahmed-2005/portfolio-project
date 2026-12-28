@@ -26,7 +26,7 @@ with sync_playwright() as p:
   if tier=='hd':
    for key,val in [('data-pbr-materials','4'),('data-avatar-model','animated-human'),('data-car-model','tesla-roadster')]:expect(cv).to_have_attribute(key,val,timeout=120000)
   progress=page.evaluate("localStorage.getItem('amk-city-progress-v2')")
-  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00');expect(cv).to_have_attribute('data-player-z','0.00')
+  page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','0.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
   if tier=='hd':
    page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.trafficVisuals).some(v=>v.kind==='taxi'&&!v.local)",timeout=120000)
   else:
@@ -53,7 +53,7 @@ with sync_playwright() as p:
  # Real-time browser-rendered traffic motion: no synthetic setters.
  page=b.new_page(viewport={'width':1280,'height':900},device_scale_factor=1,reduced_motion='no-preference');req=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:req.append(r.url))
  page.goto(BASE+'/ar/',wait_until='domcontentloaded');page.locator('[data-city-start="lite"]').click();expect(page.locator('.city-stage')).to_have_attribute('data-city-mode','world',timeout=90000);cv=page.locator('canvas[data-city-canvas]')
- page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00')
+ page.get_by_role('button',name='انتقال سريع إلى مطعم MenuPilot').click();expect(cv).to_have_attribute('data-player-x','8.00',timeout=90000);expect(cv).to_have_attribute('data-player-z','0.00',timeout=90000);expect(cv.locator('..')).to_have_attribute('data-city-relocating','false',timeout=90000)
  page.wait_for_function("()=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.trafficVisuals||'[]').some(v=>v.kind==='taxi'&&v.speed>1&&v.local&&v.visible)",timeout=90000)
  a=state(cv);t0=a['traffic'][1]
  page.wait_for_function("(z)=>JSON.parse(document.querySelector('canvas[data-city-canvas]').dataset.trafficVisuals||'[]').some(v=>v.kind==='taxi'&&v.z>z+1)",arg=t0['z'],timeout=90000)
