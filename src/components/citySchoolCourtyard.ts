@@ -1,5 +1,6 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {projectStoneUV,setFacadePbr,type PbrPair} from "./cityFacadePbr";
 
 // Fictional project landmark; not a real school, certification, or claim of
 // accessible routing inside the game. Every hard prop outside the shell is
@@ -144,9 +145,9 @@ export function addCitySchoolCourtyard(scene:T.Object3D){
  for(const key of Object.keys(items) as Batch[]){
   const list=items[key];if(!list.length){materials[key].dispose();continue;}
   const g=mergeGeometries(list);list.forEach(o=>o.dispose());if(!g){materials[key].dispose();continue;}
-  triangles+=g.getAttribute("position").count/3;
+  if(key==="stone")projectStoneUV(g);triangles+=g.getAttribute("position").count/3;
   const mesh=new T.Mesh(g,materials[key]);mesh.castShadow=key==="stone"||key==="plant";mesh.receiveShadow=true;group.add(mesh);batches++;
  }
  [...raw,cube,cyl,leaf,plane].forEach(g=>g.dispose());
- return {group,textures:atlas?[atlas]:[],stats:{triangles,batches},obstacles:schoolCourtyardObstacles};
+ return {group,textures:atlas?[atlas]:[],stats:{triangles,batches},obstacles:schoolCourtyardObstacles,setPbr(stone:PbrPair|null){setFacadePbr(materials.stone,stone,.91,.46)}};
 }

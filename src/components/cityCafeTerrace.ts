@@ -162,5 +162,5 @@ export function addCityCafeTerrace(scene:T.Object3D){
   return windState;
  }
  const facade=createCafeFacade();group.add(facade.root);
- return {group,textures:[...(atlas?[atlas]:[]),...facade.textures],stats:{triangles:triangles+facade.triangles,batches:batches+facade.batches,facadeTriangles:facade.triangles,facadeBatches:facade.batches,facade:facade.detail},obstacles:cafeTerraceObstacles,updateWind};
+ return {group,textures:[...(atlas?[atlas]:[]),...facade.textures],stats:{triangles:triangles+facade.triangles,batches:batches+facade.batches,facadeTriangles:facade.triangles,facadeBatches:facade.batches,facade:facade.detail},obstacles:cafeTerraceObstacles,updateWind,setPbr:facade.setPbr};
 }

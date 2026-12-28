@@ -1,5 +1,6 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {projectStoneUV,setFacadePbr,type PbrPair} from "./cityFacadePbr";
 
 /** Authored shallow architectural treatment of the fictional café's original
  * west face. No new footprint, real venue, downloaded texture or brand mark. */
@@ -39,7 +40,7 @@ export function cafeFacadeGeometry(){
  box(shadow,11.452,4.83,0,.09,.315,1.30);
  box(warm,11.396,4.83,0,.065,.24,1.22);
  for(const z of [-.44,0,.44])box(pale,11.355,4.83,z,.045,.14,.065);
- const trim=mergeGeometries(pieces,false);pieces.forEach(g=>g.dispose());unit.dispose();if(!trim)throw Error("Café facade trim merge");trim.computeBoundingBox();
+ const trim=mergeGeometries(pieces,false);pieces.forEach(g=>g.dispose());unit.dispose();if(!trim)throw Error("Café facade trim merge");trim.computeBoundingBox();projectStoneUV(trim);
  // One shared local atlas: long terracotta field and a shaded glazing tile.
  const faces=[
   {x:11.482,y:4.838,z:0,w:9.57,h:.78,u0:2/1024,u1:766/1024},
@@ -74,10 +75,11 @@ function facadeAtlas(){
 export function createCafeFacade(){
  const root=new T.Group();root.name="AMK Café exterior material details";
  const {trim,surface,triangles}=cafeFacadeGeometry(),atlas=facadeAtlas();
- const trimMesh=new T.Mesh(trim,new T.MeshStandardMaterial({vertexColors:true,roughness:.92}));trimMesh.name="Original café limestone trim";trimMesh.receiveShadow=true;trimMesh.castShadow=false;root.add(trimMesh);
+ const trimMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});const trimMesh=new T.Mesh(trim,trimMaterial);trimMesh.name="Original café limestone trim";trimMesh.receiveShadow=true;trimMesh.castShadow=false;root.add(trimMesh);
+ let material:T.MeshStandardMaterial|null=null;
  if(atlas){
-  const material=new T.MeshStandardMaterial({map:atlas,roughness:.63,metalness:.02});
+  material=new T.MeshStandardMaterial({map:atlas,roughness:.63,metalness:.02});
   const mesh=new T.Mesh(surface,material);mesh.name="Original café material atlas surfaces";mesh.receiveShadow=true;root.add(mesh);
  }else surface.dispose();
- return {root,textures:atlas?[atlas]:[],triangles:atlas?triangles:triangles-6,batches:atlas?2:1,detail:atlas?"material-detail-v1":"trim-fallback"};
+ return {root,textures:atlas?[atlas]:[],triangles:atlas?triangles:triangles-6,batches:atlas?2:1,detail:atlas?"material-detail-v1":"trim-fallback",setPbr(finish:PbrPair|null,stone:PbrPair|null){setFacadePbr(trimMaterial,stone,.92,.55);if(material)setFacadePbr(material,finish,.63,.80)}};
 }
