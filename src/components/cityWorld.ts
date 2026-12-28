@@ -6,6 +6,7 @@ import {swimSpawn,swimStep,swimCanReturn} from "@/lib/citySwimming";
 import {hosts} from "@/lib/cityHosts";
 import * as T from "three";
 import {addCityCanalCoping} from "./cityCanalCopingScene";
+import {kioskFurnitureGeometry} from "./cityKioskFurniture";
 import {createCityLocalRoadsterShell,createLocalRoadsterFrontLamp} from "./cityLocalRoadsterShell";
 import {makeSurfaceTile,makePavementNormalTile,SURFACE_SIZE,type SurfaceKind} from "@/lib/citySurfaceGrain";
 import {selectPedestrianPaths,startPedestrian,stepPedestrian,pedestrianFacingYaw,pedestrianPaths,parkingClearOfResidents,residentParkingGap,type ParkedCityPose,type PedestrianPath,type PedestrianState} from "@/lib/cityPedestrian";
@@ -481,13 +482,14 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
  const kioskHits:T.Object3D[]=[];const kioskGroups:T.Group[]=[];const floatingLabels:{id:string;group:T.Group;sprite:T.Sprite}[]=[];const kioskScreens=new Map<CityId,{mesh:T.Mesh;material:T.MeshBasicMaterial;attemptEpoch:number;loading:boolean;shot:HTMLImageElement|null;brand:HTMLImageElement|null;generated?:T.CanvasTexture}>();let kioskNetworkEpoch=0;
  const screenImages:Partial<Record<CityId,string>>={khotwa:"khotwa-home.webp",menupilot:"menupilot-menu.webp",rukza:"rukza-study.webp"};
  const logoImages:Partial<Record<CityId,string>>={khotwa:"/media/project-logos/khotwa.png",menupilot:"/media/project-logos/menupilot.svg",process:"/icon.svg",archive:"/icon.svg"};
+ // One locally authored furniture batch per desk, sharing a single
+ // vertex-color finish. Screen, hit mesh and interactive props stay separate.
+ const kioskFurnitureMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.80,metalness:.045});
+ let kioskFurnitureTriangles=0,kioskFurnitureBatches=0;
  for(const p of places){
   const [kx,kz]=kioskPosition(p),side=p.x<0?1:-1;
   const desk=new T.Group();desk.position.set(kx,0,kz);desk.scale.z=kioskDepthScale(p);scene.add(desk);kioskGroups.push(desk);if(p.id==="khotwa")canvas.dataset.khotwaKiosk=JSON.stringify({x:kx,z:kz,depth:desk.scale.z});
-  box("#594e44",0,.88,0,1.95,.14,3.1,desk);box("#a98c61",0,.98,0,1.96,.06,3.1,desk);
-  for(const x of [-.75,.75])for(const z of [-1.25,1.25])box("#3e4c45",x,.43,z,.13,.87,.13,desk);
-  box("#283a35",-side*.22,1.04,0,1.0,.09,1.53,desk);
-  box("#293a39",-side*.36,1.66,0,.11,1.28,2.5,desk);
+  const furnitureGeometry=kioskFurnitureGeometry(p.color,side),furniture=new T.Mesh(furnitureGeometry,kioskFurnitureMat);furniture.name="Original project kiosk furniture / "+p.id;furniture.castShadow=true;furniture.receiveShadow=true;desk.add(furniture);kioskFurnitureTriangles+=furnitureGeometry.attributes.position.count/3;kioskFurnitureBatches++;
   const defaultTex=texture(p.en.toUpperCase(),p.id==="skills"?"REST AUTH LAB · E":p.id==="archive"?"CASE STUDY GALLERY · E":p.id==="services"?"CLIENT BRIEF STUDIO · E":p.ar,p.color);textures.push(defaultTex);
   const mat=new T.MeshBasicMaterial({map:defaultTex,side:T.DoubleSide});const monitor=new T.Mesh(new T.PlaneGeometry(2.36,1.16),mat);
   monitor.rotation.y=side*Math.PI/2;monitor.position.set(-side*.29,1.66,0);monitor.userData.place=p.id;desk.add(monitor);kioskHits.push(monitor);kioskScreens.set(p.id,{mesh:monitor,material:mat,attemptEpoch:-1,loading:false,shot:null,brand:null});
@@ -503,6 +505,7 @@ export function createCity(host:HTMLElement, callbacks:Callbacks):CityEngine{
   const signPost=cyl("#596b5e",side*.84,1.2,-1.24,.05,.4,desk);
   const marker=mesh(sphereG,p.color,side*.84,1.45,-1.24,.16,.16,.16,desk);marker.userData.place=p.id;kioskHits.push(marker);
  }
+ canvas.dataset.kioskFurnitureCount=String(kioskFurnitureBatches);canvas.dataset.kioskFurnitureTriangles=String(kioskFurnitureTriangles);canvas.dataset.kioskFurnitureMaterials="1";
  function toggleExhibit(id:CityExhibitId){if(disposed||paused||photoPose||!walking||arena.state.status!=="idle"||nearestPlace(x,z,CITY_EXHIBIT_RANGE)?.id!==id||!exhibits.has(id))return false;openExhibit=openExhibit===id?null:id;requestRender();return openExhibit===id}
  // Missing optional media does not turn a locally drawn screen into a
  // permanently failed one. At most one attempt per station/online epoch;
